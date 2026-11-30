@@ -73,7 +73,52 @@ static class Program
         var empty = new TreeAttribute(); new FieldState().ToTree(empty);
         Check(!empty.HasAttribute(FieldState.TreeKey), "clean soil writes nothing");
 
-        Console.WriteLine("4. Harmony patch targets");
+        Console.WriteLine("4. Symptom visuals");
+        {
+            // PNG writer: signature, chunks and pixel data round-trip
+            var rgba = new byte[] { 255,0,0,255,  0,255,0,128,  0,0,255,0,  10,20,30,40 };
+            var png = BlightBlossom.Client.Png.EncodeRgba(2, 2, rgba);
+            Check(png.Length > 33 && png[0] == 137 && png[1] == 80 && png[2] == 78 && png[3] == 71, "PNG signature");
+            int idat = 8 + 25; // after signature and IHDR chunk
+            int len = (png[idat] << 24) | (png[idat + 1] << 16) | (png[idat + 2] << 8) | png[idat + 3];
+            using var zs = new System.IO.Compression.ZLibStream(new MemoryStream(png, idat + 8, len), System.IO.Compression.CompressionMode.Decompress);
+            var raw = new MemoryStream(); zs.CopyTo(raw); var pix = raw.ToArray();
+            Check(pix.Length == 2 * (1 + 8) && pix[0] == 0 && pix[1] == 255 && pix[9] == 0 && pix[10 + 7] == 40, "PNG pixel data round-trips");
+            File.WriteAllBytes(Path.Combine(AppContext.BaseDirectory, "png-check.png"), png);
+
+            // Severity stages match the info text thresholds
+            Check(BlightBlossom.Client.SymptomRegistry.StageFor(0.2f) == 0 && BlightBlossom.Client.SymptomRegistry.StageFor(0.25f) == 1
+                  && BlightBlossom.Client.SymptomRegistry.StageFor(0.5f) == 2 && BlightBlossom.Client.SymptomRegistry.StageFor(0.85f) == 3, "symptom stages 25/50/85%");
+
+            // UV remap: a face inside the original texture moves to the same spot in the tinted copy
+            var tt = typeof(BlightBlossom.Client.TintedTextures);
+            var remapType = tt.GetNestedType("Remap", BindingFlags.NonPublic);
+            var remap = Activator.CreateInstance(remapType);
+            var orig = new Vintagestory.API.Client.TextureAtlasPosition { x1 = 0.1f, y1 = 0.1f, x2 = 0.2f, y2 = 0.2f, atlasTextureId = 7 };
+            var tint = new Vintagestory.API.Client.TextureAtlasPosition { x1 = 0.5f, y1 = 0.6f, x2 = 0.55f, y2 = 0.65f, atlasTextureId = 7 };
+            remapType.GetField("Orig").SetValue(remap, orig);
+            var stages = (Vintagestory.API.Client.TextureAtlasPosition[])remapType.GetField("ByStage").GetValue(remap);
+            stages[2] = tint;
+            var arr = Array.CreateInstance(remapType, 1); arr.SetValue(remap, 0);
+            var dictType = typeof(System.Collections.Generic.Dictionary<,>).MakeGenericType(typeof(int), arr.GetType());
+            var dict = Activator.CreateInstance(dictType);
+            dictType.GetMethod("Add").Invoke(dict, new object[] { 42, arr });
+            tt.GetField("byBlock", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, dict);
+
+            var mesh = new Vintagestory.API.Client.MeshData(4, 6, false, true, true, false);
+            mesh.VerticesPerFace = 4;
+            float[] uvs = { 0.1f,0.1f, 0.2f,0.1f, 0.2f,0.2f, 0.1f,0.2f };
+            for (int i = 0; i < 4; i++) mesh.AddVertex(0, 0, 0, uvs[i * 2], uvs[i * 2 + 1], new byte[] { 255, 255, 255, 255 });
+            var block = new Vintagestory.API.Common.Block { BlockId = 42 };
+            var before = mesh;
+            BlightBlossom.Client.TintedTextures.Apply(block, ref mesh, 2);
+            Check(!ReferenceEquals(before, mesh) && before.Uv[0] == 0.1f, "original mesh left untouched (shared by all crops)");
+            Check(Math.Abs(mesh.Uv[0] - 0.5f) < 1e-5 && Math.Abs(mesh.Uv[4] - 0.55f) < 1e-5 && Math.Abs(mesh.Uv[5] - 0.65f) < 1e-5, "UVs moved onto the tinted texture");
+            var mesh2 = before; BlightBlossom.Client.TintedTextures.Apply(block, ref mesh2, 1);
+            Check(ReferenceEquals(before, mesh2) || mesh2.Uv[0] == 0.1f, "stage with no tinted copy leaves UVs alone");
+        }
+
+        Console.WriteLine("5. Harmony patch targets");
         var asm = typeof(BlightBlossom.BlightBlossomModSystem).Assembly;
         foreach (var t in asm.GetTypes().Where(t => t.GetCustomAttributes<HarmonyPatch>().Any()))
         {

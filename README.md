@@ -9,6 +9,7 @@ Each disease is based on a real plant pathogen. It attacks one plant family (or 
 - **Spread by family**: diseases jump between related crops nearby. Airborne ones travel several blocks.
 - **Soil memory**: soil-borne diseases stay in the farmland, from one season (take-all) to many years (white rot).
 - **Weather and soil triggers**: temperature, farmland moisture, waterlogging and nitrogen all matter.
+- **Visible symptoms**: sick crops turn yellow-brown as the disease worsens and give off spores in the disease's colour (white for moulds, orange for rust, brown for rots).
 - **Crushed lime**: right-click farmland with vanilla crushed lime to raise its pH and fight clubroot.
 - **Works with modded crops**: crops are matched to a family by name, so corn, potatoes, tomatoes, beans, etc. from other mods are picked up automatically.
 - **Handbook**: a *Crop Diseases* category with a start-here guide, rotation chart, family list and a page per disease.
@@ -56,7 +57,8 @@ Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fi
 | `src/Disease/CropRegistry.cs` | Matches every crop block (vanilla or modded) to a family |
 | `src/Disease/FieldState.cs` | Per-farmland disease state, saved inside the vanilla farmland data |
 | `src/Disease/DiseaseCropBehavior.cs` | Crop behavior hooked into vanilla growth (including catch-up growth) |
-| `src/Patches/FarmlandPatches.cs` | Harmony patches: save/load, harvest, yield, info text, lime |
+| `src/Patches/FarmlandPatches.cs` | Harmony patches: save/load, harvest, yield, info text, lime, crop tint |
+| `src/Client/` | Visible symptoms: spore particles and tinted crop textures |
 | `resources/assets/blightblossom/config/families.json` | Families and their wildcard crop-name patterns |
 | `resources/assets/blightblossom/config/pathogens.json` | Every disease's hosts, triggers, spread and soil persistence |
 | `resources/assets/blightblossom/config/handbook/` | Generated handbook pages |
@@ -68,6 +70,7 @@ Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fi
 
 - Disease state lives on the **vanilla farmland block entity**, under a `blightblossom` key in its saved data. No new block types, so nothing changes ID when soil is dug or placed, and the state syncs to clients for the info text.
 - A `DiseaseCropBehavior` is added to every crop block in a disease family at startup. Vanilla farmland calls it every time a crop advances a growth stage, including the catch-up growth that happens when an unloaded chunk reloads, so fields you're away from still get sick.
+- **Symptoms on the client**: the client keeps a list of crops at Light severity or worse from the synced farmland data. Spore particles are spawned near the player. For the colour shift, the mod makes three yellow-brown copies of every tracked crop texture when textures load and adds them to the block atlas; when a sick crop is drawn, its texture coordinates are pointed at the copy for its stage. (The chunk renderer takes block colour only from textures and light, so a texture swap is the way to recolour a crop.) The crop is redrawn only when it moves to a new stage.
 - Breaking farmland destroys it (vanilla behaviour), and its disease state goes with it. Digging out infected soil therefore cures that block, at the cost of its fertility.
 
 ## Config
@@ -87,6 +90,8 @@ Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fi
 | `PhDriftPerYear` | 0.5 | How fast lime washes out |
 | `OverLimePh` / `OverLimeGrowthPenalty` | 7.5 / 0.2 | Over-liming slows phosphorus crops |
 | `LimeItems` | `["game:lime"]` | Items accepted as lime (wildcards allowed) |
+| `SymptomParticles` | true | Client: sick crops give off disease-coloured spores |
+| `SymptomTint` | true | Client: sick crops turn yellow-brown with severity |
 | `LogCropAssignments` | true | Log which crops landed in which family at startup |
 
 ## Admin commands

@@ -49,6 +49,12 @@ namespace BlightBlossom.Data
         /// <summary>Item codes accepted as lime (wildcards allowed).</summary>
         public List<string> LimeItems = new List<string> { "game:lime" };
 
+        /// <summary>Client: sick crops give off disease-coloured particles (Light severity and up).</summary>
+        public bool SymptomParticles = true;
+
+        /// <summary>Client: sick crops turn yellow-brown as severity rises.</summary>
+        public bool SymptomTint = true;
+
         /// <summary>Log which crops were assigned to which family at startup.</summary>
         public bool LogCropAssignments = true;
     }

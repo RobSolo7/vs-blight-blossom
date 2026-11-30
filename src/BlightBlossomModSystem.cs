@@ -5,6 +5,8 @@ using System.Text;
 using BlightBlossom.Data;
 using BlightBlossom.Disease;
 using HarmonyLib;
+using BlightBlossom.Client;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
@@ -25,6 +27,7 @@ namespace BlightBlossom
 
         static Harmony harmony;
         ICoreAPI api;
+        SymptomClient symptoms;
 
         public override void Start(ICoreAPI api)
         {
@@ -95,6 +98,12 @@ namespace BlightBlossom
                 foreach (var kv in summary)
                     Mod.Logger.Notification("  {0}: {1}", kv.Key, string.Join(", ", kv.Value));
             }
+        }
+
+        public override void StartClientSide(ICoreClientAPI capi)
+        {
+            symptoms = new SymptomClient(capi, Config);
+            symptoms.Start();
         }
 
         public override void StartServerSide(ICoreServerAPI sapi)
@@ -194,6 +203,8 @@ namespace BlightBlossom
 
         public override void Dispose()
         {
+            symptoms?.Stop();
+            symptoms = null;
             if (Instance == this) { Instance = null; Engine = null; }
             harmony?.UnpatchAll(ModId);
             harmony = null;

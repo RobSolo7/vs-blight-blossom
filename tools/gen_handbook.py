@@ -161,9 +161,9 @@ def main():
     # ---- 1. Field health guide (start here)
     sev = "\n".join(f'<font color="{c}"><strong>{w}</strong></font>: {d}' for (w, c), d in zip(SEV_COLORS.items(), [
         "infected but no symptoms yet; only shows in the soil line",
-        "first symptoms (spots, yellowing)",
-        "clear damage; harvest already shrinking",
-        "about to die (lethal diseases) or yielding very little",
+        "first symptoms: the plant starts to yellow and gives off a few spores",
+        "clearly sick and brown-tinged, with more spores; harvest already shrinking",
+        "withered brown and thick with spores; about to die (lethal diseases) or yielding very little",
     ]))
     disease_links = "\n".join("• " + page_link(f"disease-{p['code']}", lang_name(lang, p['code'])) for p in pathogens)
     add_page(1, "fieldhealth", "Field health: start here",
@@ -174,7 +174,7 @@ def main():
         f"{EFFECT_LABEL['yield']}: the crop lives but gives less at harvest. Seeds are never reduced.\n\n"
         "<strong>Severity</strong> (shown when you look at a crop or farmland)\n" + sev + "\n\n"
         "<strong>Looking after your fields</strong>\n"
-        "1. <strong>Diagnose.</strong> Look at your crops and farmland. Symptoms show from Light severity; the soil line shows what's left in the ground.\n"
+        "1. <strong>Diagnose.</strong> Watch for yellowing crops and drifting spores; the spore colour hints at the disease. Look at a crop for its name and severity; the soil line shows what's left in the ground.\n"
         "2. <strong>Contain.</strong> Pull up sick plants early, before they die and seed the soil. Stop overwatering. Break up beds of the same family.\n"
         "3. <strong>Clean the soil.</strong> Rotate to another family and wait, lime it (see below), or dig the farmland out and start fresh soil.\n"
         "4. <strong>Prevent.</strong> Rotate families, mix crops, avoid waterlogging, don't over-fertilise.\n\n"

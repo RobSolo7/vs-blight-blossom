@@ -1,5 +1,8 @@
 using System.Text;
+using BlightBlossom.Client;
 using BlightBlossom.Disease;
+using Vintagestory.API.Client;
+using Vintagestory.API.MathTools;
 using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
@@ -20,11 +23,13 @@ namespace BlightBlossom.Patches
     [HarmonyPatch(typeof(BlockEntityFarmland), nameof(BlockEntityFarmland.FromTreeAttributes))]
     public static class Patch_Farmland_FromTree
     {
-        public static void Postfix(BlockEntityFarmland __instance, ITreeAttribute tree)
+        public static void Postfix(BlockEntityFarmland __instance, ITreeAttribute tree, IWorldAccessor worldForResolving)
         {
             if (tree.HasAttribute(FieldState.TreeKey) || FieldStore.TryGet(__instance, out _))
             {
-                FieldStore.Get(__instance).FromTree(tree);
+                var st = FieldStore.Get(__instance);
+                st.FromTree(tree);
+                SymptomRegistry.OnFarmlandSynced(__instance, st, worldForResolving);
             }
         }
     }
@@ -91,6 +96,41 @@ namespace BlightBlossom.Patches
                 __instance.Api.World.PlaySoundAt(new AssetLocation("game:sounds/block/sand"), be.Pos, 0, byPlayer);
             }
             return false;
+        }
+    }
+}
+
+namespace BlightBlossom.Patches
+{
+    /// <summary>Client: forget symptoms of farmland that is removed or unloaded.</summary>
+    [HarmonyPatch(typeof(BlockEntityFarmland), nameof(BlockEntityFarmland.OnBlockRemoved))]
+    public static class Patch_Farmland_OnBlockRemoved
+    {
+        public static void Postfix(BlockEntityFarmland __instance)
+        {
+            if (__instance.Api?.Side == EnumAppSide.Client) SymptomRegistry.Forget(__instance.Pos);
+        }
+    }
+
+    [HarmonyPatch(typeof(BlockEntityFarmland), nameof(BlockEntityFarmland.OnBlockUnloaded))]
+    public static class Patch_Farmland_OnBlockUnloaded
+    {
+        public static void Postfix(BlockEntityFarmland __instance)
+        {
+            if (__instance.Api?.Side == EnumAppSide.Client) SymptomRegistry.Forget(__instance.Pos);
+        }
+    }
+
+    /// <summary>Client, chunk tesselation thread: draw sick crops with their tinted textures.</summary>
+    [HarmonyPatch(typeof(BlockCrop), nameof(BlockCrop.OnJsonTesselation))]
+    public static class Patch_Crop_OnJsonTesselation
+    {
+        public static void Postfix(BlockCrop __instance, ref MeshData sourceMesh, BlockPos pos)
+        {
+            if (pos == null || SymptomRegistry.ByCropPos.IsEmpty) return;
+            if (!SymptomRegistry.TryGet(pos, out var s) || s.Stage <= 0) return;
+            try { TintedTextures.Apply(__instance, ref sourceMesh, s.Stage); }
+            catch { /* never break chunk drawing over a tint */ }
         }
     }
 }
