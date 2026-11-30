@@ -6,3 +6,5 @@ obj/
 .vs/
 .vscode/
 *.swp
+build/
+__pycache__/

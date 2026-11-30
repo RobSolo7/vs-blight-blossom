@@ -1,0 +1,62 @@
+name: Sync handbook to wiki
+
+# Regenerates the in-game handbook from the pathogen data, then publishes it as the GitHub wiki.
+# Generated wiki pages are overwritten; hand-written wiki pages are left alone.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "resources/assets/blightblossom/config/**"
+      - "resources/assets/blightblossom/lang/en.json"
+      - "src/Data/ModConfig.cs"
+      - "tools/gen_handbook.py"
+      - "tools/gen_wiki.py"
+      - "tools/handbook-text.json"
+      - ".github/workflows/wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Regenerate handbook
+        run: |
+          python tools/gen_handbook.py
+          if ! git diff --quiet; then
+            echo "::warning::Committed handbook files are stale. Run 'python tools/gen_handbook.py' and commit. The wiki uses the regenerated text."
+            git diff --stat
+          fi
+
+      - name: Check out wiki
+        run: |
+          git clone "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wiki
+
+      - name: Generate wiki pages
+        run: python tools/gen_wiki.py wiki
+
+      - name: Publish
+        working-directory: wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki already up to date."
+          else
+            git commit -m "Sync handbook from ${GITHUB_SHA::7}"
+            git push
+          fi
