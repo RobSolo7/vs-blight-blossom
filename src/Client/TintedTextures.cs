@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.IO.Compression;
 using HarmonyLib;
@@ -10,12 +12,13 @@ using Vintagestory.GameContent;
 namespace BlightBlossom.Client
 {
     /// <summary>
-    /// Sickly-looking copies of every disease-tracked crop texture, one per symptom stage,
-    /// generated at startup and added to the block texture atlas. When a sick crop is drawn,
-    /// its mesh's texture coordinates are pointed at the tinted copies.
+    /// Sick-looking copies of crop textures, made on demand: the first time a crop shows a
+    /// disease, that crop's textures are copied with that disease's look (all three stages)
+    /// and added to the block texture atlas. Nothing is made for crops that never get sick.
+    /// Built from whatever textures are loaded, so theme/texture packs carry through.
     ///
-    /// (The chunk renderer takes block colour only from the texture and lighting, so tinting
-    /// the texture is the way to change a crop's colour.)
+    /// (The chunk renderer takes block colour only from textures and light, so a texture
+    /// swap is the way to change how a crop looks.)
     /// </summary>
     public static class TintedTextures
     {
@@ -25,44 +28,68 @@ namespace BlightBlossom.Client
             public TextureAtlasPosition[] ByStage = new TextureAtlasPosition[4];
         }
 
-        static Dictionary<int, Remap[]> byBlock = new Dictionary<int, Remap[]>();
-
-        /// <summary>How far each stage is pulled toward the sick colour (index = stage).</summary>
-        static readonly float[] mix = { 0f, 0.3f, 0.55f, 0.8f };
+        // (blockId, look) -> remaps for that block's textures. Written on the main thread,
+        // read on the tesselation thread.
+        static ConcurrentDictionary<(int, string), Remap[]> byBlock = new ConcurrentDictionary<(int, string), Remap[]>();
+        // Requests from the tesselation thread, built on the main thread.
+        static readonly ConcurrentDictionary<(int, string), byte> requested = new ConcurrentDictionary<(int, string), byte>();
+        // (texture, look) -> remap, shared by every block that uses that texture.
+        static readonly Dictionary<(string, string), Remap> byTexture = new Dictionary<(string, string), Remap>();
 
         public static int TexturesMade { get; private set; }
+        public static bool Enabled = true;
 
-        public static void Build(ICoreClientAPI capi, System.Func<Block, bool> isTracked)
+        static System.Reflection.FieldInfo farmlandShapeField;
+
+        /// <summary>Forget everything (texture reload, leaving the world).</summary>
+        public static void Reset()
         {
-            var atlas = capi.BlockTextureAtlas;
-            var shared = new Dictionary<string, Remap>();
-            var newMap = new Dictionary<int, Remap[]>();
-            var farmlandShapeField = AccessTools.Field(typeof(BlockCrop), "onFarmlandCshape");
+            byBlock = new ConcurrentDictionary<(int, string), Remap[]>();
+            requested.Clear();
+            byTexture.Clear();
             TexturesMade = 0;
-
-            foreach (var block in capi.World.Blocks)
-            {
-                if (block?.Code == null || block.CropProps == null || !isTracked(block)) continue;
-
-                var list = new List<Remap>();
-                foreach (var loc in CollectTextures(capi, block, farmlandShapeField))
-                {
-                    string key = loc.ToString();
-                    if (!shared.TryGetValue(key, out var r))
-                    {
-                        r = MakeRemap(capi, atlas, loc);
-                        shared[key] = r;
-                    }
-                    if (r != null && !list.Contains(r)) list.Add(r);
-                }
-                if (list.Count > 0) newMap[block.BlockId] = list.ToArray();
-            }
-
-            for (int i = 0; i < atlas.AtlasTextures.Count; i++) atlas.RegenMipMaps(i);
-            byBlock = newMap;
         }
 
-        static IEnumerable<AssetLocation> CollectTextures(ICoreClientAPI capi, Block block, System.Reflection.FieldInfo farmlandShapeField)
+        public static bool HasPending => !requested.IsEmpty;
+
+        /// <summary>Main thread: build everything the renderer asked for. Returns what was built.</summary>
+        public static List<(int blockId, string look)> BuildPending(ICoreClientAPI capi)
+        {
+            var built = new List<(int, string)>();
+            if (requested.IsEmpty) return built;
+            var atlas = capi.BlockTextureAtlas;
+            farmlandShapeField ??= AccessTools.Field(typeof(BlockCrop), "onFarmlandCshape");
+            var pages = new HashSet<int>();
+
+            foreach (var key in requested.Keys.ToList())
+            {
+                requested.TryRemove(key, out _);
+                if (byBlock.ContainsKey(key)) continue;
+
+                var block = capi.World.GetBlock(key.Item1);
+                var list = new List<Remap>();
+                if (block?.Code != null)
+                {
+                    foreach (var loc in CollectTextures(capi, block))
+                    {
+                        var tkey = (loc.ToString(), key.Item2);
+                        if (!byTexture.TryGetValue(tkey, out var r))
+                        {
+                            r = MakeRemap(capi, atlas, loc, key.Item2, pages);
+                            byTexture[tkey] = r;
+                        }
+                        if (r != null && !list.Contains(r)) list.Add(r);
+                    }
+                }
+                byBlock[key] = list.ToArray();
+                built.Add(key);
+            }
+
+            foreach (int page in pages) atlas.RegenMipMaps(page);
+            return built;
+        }
+
+        static IEnumerable<AssetLocation> CollectTextures(ICoreClientAPI capi, Block block)
         {
             var seen = new HashSet<string>();
             var result = new List<AssetLocation>();
@@ -82,7 +109,6 @@ namespace BlightBlossom.Client
                 if (shape?.Textures == null) return;
                 foreach (var kv in shape.Textures)
                 {
-                    // Block-defined textures override the shape's own.
                     if (block.Textures != null && block.Textures.ContainsKey(kv.Key)) continue;
                     add(kv.Value);
                 }
@@ -93,7 +119,7 @@ namespace BlightBlossom.Client
             return result;
         }
 
-        static Remap MakeRemap(ICoreClientAPI capi, ITextureAtlasAPI atlas, AssetLocation loc)
+        static Remap MakeRemap(ICoreClientAPI capi, ITextureAtlasAPI atlas, AssetLocation loc, string look, HashSet<int> pages)
         {
             try
             {
@@ -112,11 +138,17 @@ namespace BlightBlossom.Client
                 if (px == null || px.Length < w * h) return null;
 
                 var r = new Remap { Orig = orig };
+                int seed = SymptomLooks.SeedFor(loc.ToString());
                 for (int stage = 1; stage <= 3; stage++)
                 {
-                    byte[] png = Png.EncodeRgba(w, h, Tint(px, w * h, mix[stage], stage == 3));
-                    var name = new AssetLocation(BlightBlossomModSystem.ModId, "symptom/" + stage + "/" + loc.Domain + "/" + loc.Path);
-                    if (atlas.InsertTextureCached(name, png, out _, out var pos, 0.005f)) { r.ByStage[stage] = pos; TexturesMade++; }
+                    byte[] png = Png.EncodeRgba(w, h, SymptomLooks.Apply(px, w, h, look, stage, seed));
+                    var name = new AssetLocation(BlightBlossomModSystem.ModId, "symptom/" + look + "/" + stage + "/" + loc.Domain + "/" + loc.Path);
+                    if (atlas.InsertTextureCached(name, png, out _, out var pos, 0.005f))
+                    {
+                        r.ByStage[stage] = pos;
+                        pages.Add(pos.atlasNumber);
+                        TexturesMade++;
+                    }
                 }
                 return r;
             }
@@ -127,36 +159,20 @@ namespace BlightBlossom.Client
             }
         }
 
-        /// <summary>Pixels are ARGB ints. Pulls colour toward a dry yellow-brown, keeping the shading.</summary>
-        static byte[] Tint(int[] argb, int count, float amount, bool darken)
+        /// <summary>
+        /// Chunk tesselation thread. Points a sick crop's mesh at its symptom textures, or asks
+        /// for them to be made if this is the first time this crop has had this disease.
+        /// </summary>
+        public static void Apply(Block block, ref MeshData mesh, string look, int stage)
         {
-            var rgba = new byte[count * 4];
-            for (int i = 0; i < count; i++)
+            if (!Enabled || stage <= 0 || mesh?.Uv == null || block == null) return;
+            var key = (block.BlockId, look ?? SymptomLooks.Wilt);
+            if (!byBlock.TryGetValue(key, out var remaps))
             {
-                int c = argb[i];
-                int a = (c >> 24) & 255, r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-                if (a > 0)
-                {
-                    float lum = 0.3f * r + 0.59f * g + 0.11f * b;
-                    float tr = lum * 1.10f + 22, tg = lum * 0.92f + 8, tb = lum * 0.42f;
-                    float dark = darken ? 0.85f : 1f;
-                    r = Clamp((r + (tr - r) * amount) * dark);
-                    g = Clamp((g + (tg - g) * amount) * dark);
-                    b = Clamp((b + (tb - b) * amount) * dark);
-                }
-                rgba[i * 4] = (byte)r; rgba[i * 4 + 1] = (byte)g; rgba[i * 4 + 2] = (byte)b; rgba[i * 4 + 3] = (byte)a;
+                requested.TryAdd(key, 0);
+                return;
             }
-            return rgba;
-        }
-
-        static int Clamp(float v) => v < 0 ? 0 : v > 255 ? 255 : (int)v;
-
-        /// <summary>Called from the crop tesselation patch (chunk tesselation thread).</summary>
-        public static void Apply(Block block, ref MeshData mesh, int stage)
-        {
-            if (stage <= 0 || mesh?.Uv == null) return;
-            var map = byBlock;
-            if (!map.TryGetValue(block.BlockId, out var remaps)) return;
+            if (remaps.Length == 0) return;
 
             var m = mesh.Clone();
             int vpf = m.VerticesPerFace > 0 ? m.VerticesPerFace : 4;

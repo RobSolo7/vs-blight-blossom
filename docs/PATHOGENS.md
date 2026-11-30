@@ -26,7 +26,8 @@ Every disease is defined in `resources/assets/blightblossom/config/pathogens.jso
 | `trigger.maxStage` | 0 | Only infects up to this growth stage (0 = any) |
 | `ph.suppressAbove` / `ph.infectionMul` | 99 / 1 | At or above this pH, multiply infection chance |
 | `ph.fastDecayAbove` / `ph.decayMul` | 99 / 1 | At or above this pH, soil inoculum decays this many times faster |
-| `color` | | Hex colour for future UI use |
+| `look` | `wilt` | How sick crops look: `wilt`, `dusting`, `blight`, `rust`, `mosaic` or `dieback` |
+| `color` | | Colour of the spores sick crops give off |
 
 ## Infection chance per growth stage
 
@@ -55,3 +56,18 @@ capped at 95%. A healthy crop rolls once per pathogen it can host, each time it 
 | cassavamosaic | Yield 60% | Cassava | Vector 4 | none |
 | heartrot | Lethal | Pineapple | Neighbour 1, soil, 90%+ moisture | 3 months |
 | dampingoff | Lethal | Seedlings of most families | Soil, cold and soggy | 1 month |
+
+## Symptom looks
+
+![Each look through Light, Heavy and Dying](images/symptoms-by-stage.png)
+
+| Look | Diseases | What you see |
+| --- | --- | --- |
+| wilt | Clubroot, Fusarium wilt, take-all, damping-off | Bleaches to pale straw, then dull brown |
+| dusting | White mold, powdery mildew | Grey-white speckles that spread |
+| blight | Late blight, Phytophthora, rice blast, heart rot | Brown blotches with yellow edges that grow and merge |
+| rust | Grain rust | Orange flecks, then rust-coloured leaves |
+| mosaic | Cassava mosaic | Patchy yellow-green mottling |
+| dieback | Onion white rot | Leaf tips yellow, then brown, working down |
+
+Every crop with each disease it can catch: [symptoms-by-crop.png](images/symptoms-by-crop.png). Regenerate both with `python tools/preview_symptoms.py <game assets dir> [mod assets dirs]`.

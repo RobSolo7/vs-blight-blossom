@@ -4,6 +4,7 @@
   "pathogens": [
     {
       "code": "takeall",
+      "look": "wilt",
       "color": "#8a6d3b",
       "hosts": { "family:grasses": 1.0, "rice": 0.6, "rye": 0.3, "corn": 0.2, "maize": 0.2, "sugarcane": 0.1 },
       "effect": "yield",
@@ -21,6 +22,7 @@
     },
     {
       "code": "clubroot",
+      "look": "wilt",
       "color": "#7a8f3b",
       "hosts": { "family:brassicas": 1.0 },
       "effect": "lethal",
@@ -39,6 +41,7 @@
     },
     {
       "code": "whiterot",
+      "look": "dieback",
       "color": "#d8d8d8",
       "hosts": { "family:alliums": 1.0 },
       "effect": "lethal",
@@ -55,6 +58,7 @@
     },
     {
       "code": "fusariumwilt",
+      "look": "wilt",
       "color": "#b5651d",
       "hosts": { "family:flax": 1.0 },
       "effect": "lethal",
@@ -72,6 +76,7 @@
     },
     {
       "code": "whitemold",
+      "look": "dusting",
       "color": "#f0f0f0",
       "hosts": {
         "family:asters": 1.0, "family:legumes": 0.8, "family:umbellifers": 0.6, "family:brassicas": 0.5,
@@ -93,6 +98,7 @@
     },
     {
       "code": "phytophthora",
+      "look": "blight",
       "color": "#4a3b2a",
       "hosts": { "family:cucurbits": 1.0, "family:nightshades": 0.8, "potato*": 0.3, "family:legumes": 0.3 },
       "effect": "lethal",
@@ -110,6 +116,7 @@
     },
     {
       "code": "lateblight",
+      "look": "blight",
       "color": "#3b4a2a",
       "hosts": { "potato*": 1.0, "tomato*": 1.0 },
       "effect": "lethal",
@@ -122,6 +129,7 @@
     },
     {
       "code": "grainrust",
+      "look": "rust",
       "color": "#c0582b",
       "hosts": { "family:grasses": 1.0, "rye": 0.6, "corn": 0.5, "maize": 0.5, "sugarcane": 0.3, "rice": 0, "wildrice": 0 },
       "effect": "yield",
@@ -135,6 +143,7 @@
     },
     {
       "code": "riceblast",
+      "look": "blight",
       "color": "#6b5b4b",
       "hosts": { "rice": 1.0, "wildrice": 0.8 },
       "effect": "lethal",
@@ -148,6 +157,7 @@
     },
     {
       "code": "powderymildew",
+      "look": "dusting",
       "color": "#e8e8e0",
       "hosts": { "family:cucurbits": 1.0 },
       "effect": "yield",
@@ -161,6 +171,7 @@
     },
     {
       "code": "cassavamosaic",
+      "look": "mosaic",
       "color": "#9acd32",
       "hosts": { "family:spurges": 1.0 },
       "effect": "yield",
@@ -174,6 +185,7 @@
     },
     {
       "code": "heartrot",
+      "look": "blight",
       "color": "#5a4632",
       "hosts": { "family:bromeliads": 1.0 },
       "effect": "lethal",
@@ -190,6 +202,7 @@
     },
     {
       "code": "dampingoff",
+      "look": "wilt",
       "color": "#6e6e6e",
       "hosts": {
         "family:amaranths": 0.8, "family:legumes": 0.5, "family:grasses": 0.3, "family:brassicas": 0.4,

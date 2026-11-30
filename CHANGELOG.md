@@ -11,7 +11,7 @@ First playable build (design Phase 1, plus weather-driven airborne diseases).
 - Farmland pH and crushed lime (vanilla `game:lime`): suppresses clubroot and Fusarium wilt, speeds clubroot decay, washes out over years, over-liming slows P crops.
 - Modded crops matched to families by wildcard name (Long-term food corn, potato, sugar beet, sugar cane covered).
 - Disease and soil lines in the block info panel.
-- Visible symptoms: sick crops yellow and brown with severity (generated tinted textures) and give off spores in the disease's colour. Both can be switched off in the config.
+- Visible symptoms: six disease looks (wilt, dusting, blight, rust, mosaic, dieback) drawn into crop textures, growing from Light to Dying, plus spores in the disease's colour. Textures are made on demand from the loaded textures (works with theme packs). Both can be switched off in the config.
 - Handbook category with start-here guide, rotation chart, family list and a page per disease (generated).
 - `/blight` admin commands for testing.
 - Config file for rates, lethality, persistence, extra crop patterns and lime items.

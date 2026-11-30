@@ -12,6 +12,8 @@ namespace BlightBlossom.Client
     public class Symptom
     {
         public string Pathogen;
+        /// <summary>Which symptom look the disease uses (see SymptomLooks).</summary>
+        public string Look;
         public float Severity;
         /// <summary>0 = nothing visible, 1 = light, 2 = heavy, 3 = dying.</summary>
         public int Stage;
@@ -24,6 +26,9 @@ namespace BlightBlossom.Client
     /// </summary>
     public static class SymptomRegistry
     {
+        /// <summary>Pathogen code -> look, loaded on the client.</summary>
+        public static volatile Dictionary<string, string> Looks = new Dictionary<string, string>();
+
         public static readonly ConcurrentDictionary<(int, int, int), Symptom> ByCropPos = new ConcurrentDictionary<(int, int, int), Symptom>();
 
         public static int StageFor(float severity)
@@ -51,10 +56,16 @@ namespace BlightBlossom.Client
             int oldStage = old?.Stage ?? 0;
 
             if (stage == 0) ByCropPos.TryRemove(key, out _);
-            else ByCropPos[key] = new Symptom { Pathogen = st.PlantPathogen, Severity = st.PlantSeverity, Stage = stage };
+            else ByCropPos[key] = new Symptom
+            {
+                Pathogen = st.PlantPathogen,
+                Look = Looks.TryGetValue(st.PlantPathogen, out var look) ? look : "wilt",
+                Severity = st.PlantSeverity,
+                Stage = stage
+            };
 
-            // Redraw the crop so its tint matches the new stage.
-            if (stage != oldStage && be.Api != null)
+            // Redraw the crop so its look matches the new stage (or the new disease).
+            if ((stage != oldStage || (old != null && stage > 0 && old.Pathogen != st.PlantPathogen)) && be.Api != null)
             {
                 world.BlockAccessor.MarkBlockDirty(cropPos);
             }

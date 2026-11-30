@@ -129,7 +129,7 @@ namespace BlightBlossom.Patches
         {
             if (pos == null || SymptomRegistry.ByCropPos.IsEmpty) return;
             if (!SymptomRegistry.TryGet(pos, out var s) || s.Stage <= 0) return;
-            try { TintedTextures.Apply(__instance, ref sourceMesh, s.Stage); }
+            try { TintedTextures.Apply(__instance, ref sourceMesh, s.Look, s.Stage); }
             catch { /* never break chunk drawing over a tint */ }
         }
     }

@@ -109,7 +109,10 @@ namespace BlightBlossom.Data
 
         public PhEffectDef Ph = new PhEffectDef();
 
-        /// <summary>Hex colour used in info text and handbook.</summary>
+        /// <summary>How sick crops look: wilt, dusting, blight, rust, mosaic or dieback.</summary>
+        public string Look = "wilt";
+
+        /// <summary>Hex colour of the spores sick crops give off.</summary>
         public string Color = "#c9a227";
 
         [JsonIgnore] public string LangName => "blightblossom:pathogen-" + Code;

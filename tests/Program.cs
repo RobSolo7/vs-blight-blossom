@@ -20,6 +20,26 @@ static class Program
 
     static int Main(string[] args)
     {
+        // Preview mode: apply every symptom look to raw textures, for the mockup sheets.
+        //   dotnet run -c Release -- preview <indir with .argb files> <outdir>
+        if (args.Length == 3 && args[0] == "preview")
+        {
+            Directory.CreateDirectory(args[2]);
+            foreach (var f in Directory.GetFiles(args[1], "*.argb"))
+            {
+                var data = File.ReadAllBytes(f);
+                int w = BitConverter.ToInt32(data, 0), h = BitConverter.ToInt32(data, 4);
+                var px = new int[w * h];
+                Buffer.BlockCopy(data, 8, px, 0, w * h * 4);
+                string name = Path.GetFileNameWithoutExtension(f);
+                foreach (var look in BlightBlossom.Client.SymptomLooks.All)
+                    for (int stage = 1; stage <= 3; stage++)
+                        File.WriteAllBytes(Path.Combine(args[2], $"{name}__{look}__{stage}.rgba"),
+                            BlightBlossom.Client.SymptomLooks.Apply(px, w, h, look, stage, BlightBlossom.Client.SymptomLooks.SeedFor(name)));
+            }
+            return 0;
+        }
+
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
         string cfgDir = Path.Combine(root, "resources/assets/blightblossom/config");
 
@@ -35,6 +55,7 @@ static class Program
             var badFam = p.Hosts.Keys.Where(k => k.StartsWith("family:") && !famCodes.Contains(k.Substring(7))).ToList();
             Check(badFam.Count == 0, $"{p.Code}: host families exist {string.Join(",", badFam)}");
             Check(lang.ContainsKey("pathogen-" + p.Code), $"{p.Code}: has a lang name");
+            Check(BlightBlossom.Client.SymptomLooks.All.Contains(p.Look), $"{p.Code}: look '{p.Look}' exists");
         }
         Check(pathogens.Pathogens.First(p => p.Code == "clubroot").Effect == EffectType.Lethal, "effect enum parses (clubroot = lethal)");
         Check(pathogens.Pathogens.First(p => p.Code == "clubroot").Ph.SuppressAbove == 7.2f, "nested ph settings parse");
@@ -90,32 +111,54 @@ static class Program
             Check(BlightBlossom.Client.SymptomRegistry.StageFor(0.2f) == 0 && BlightBlossom.Client.SymptomRegistry.StageFor(0.25f) == 1
                   && BlightBlossom.Client.SymptomRegistry.StageFor(0.5f) == 2 && BlightBlossom.Client.SymptomRegistry.StageFor(0.85f) == 3, "symptom stages 25/50/85%");
 
-            // UV remap: a face inside the original texture moves to the same spot in the tinted copy
-            var tt = typeof(BlightBlossom.Client.TintedTextures);
-            var remapType = tt.GetNestedType("Remap", BindingFlags.NonPublic);
-            var remap = Activator.CreateInstance(remapType);
-            var orig = new Vintagestory.API.Client.TextureAtlasPosition { x1 = 0.1f, y1 = 0.1f, x2 = 0.2f, y2 = 0.2f, atlasTextureId = 7 };
-            var tint = new Vintagestory.API.Client.TextureAtlasPosition { x1 = 0.5f, y1 = 0.6f, x2 = 0.55f, y2 = 0.65f, atlasTextureId = 7 };
-            remapType.GetField("Orig").SetValue(remap, orig);
-            var stages = (Vintagestory.API.Client.TextureAtlasPosition[])remapType.GetField("ByStage").GetValue(remap);
-            stages[2] = tint;
-            var arr = Array.CreateInstance(remapType, 1); arr.SetValue(remap, 0);
-            var dictType = typeof(System.Collections.Generic.Dictionary<,>).MakeGenericType(typeof(int), arr.GetType());
-            var dict = Activator.CreateInstance(dictType);
-            dictType.GetMethod("Add").Invoke(dict, new object[] { 42, arr });
-            tt.GetField("byBlock", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, dict);
+            // Looks: alpha kept, deterministic, stronger at later stages, and all six differ
+            var leaf = new int[16 * 16];
+            for (int i = 0; i < leaf.Length; i++) leaf[i] = (i % 5 == 0) ? 0 : unchecked((int)0xFF3C7A2A) + (i % 7) * 0x000500;
+            int seed = BlightBlossom.Client.SymptomLooks.SeedFor("test");
+            double Diff(byte[] a) { double d = 0; for (int i = 0; i < leaf.Length; i++) { int c = leaf[i]; d += Math.Abs(a[i*4] - ((c >> 16) & 255)) + Math.Abs(a[i*4+1] - ((c >> 8) & 255)) + Math.Abs(a[i*4+2] - (c & 255)); } return d; }
+            var outputs = new System.Collections.Generic.List<string>();
+            foreach (var look in BlightBlossom.Client.SymptomLooks.All)
+            {
+                var s1 = BlightBlossom.Client.SymptomLooks.Apply(leaf, 16, 16, look, 1, seed);
+                var s3 = BlightBlossom.Client.SymptomLooks.Apply(leaf, 16, 16, look, 3, seed);
+                var again = BlightBlossom.Client.SymptomLooks.Apply(leaf, 16, 16, look, 3, seed);
+                bool alphaKept = true;
+                for (int i = 0; i < leaf.Length; i++) if (s3[i * 4 + 3] != ((leaf[i] >> 24) & 255)) alphaKept = false;
+                Check(alphaKept && s3.AsSpan().SequenceEqual(again) && Diff(s3) > Diff(s1) && Diff(s1) > 0, $"look '{look}': visible, stronger when worse, stable, keeps transparency");
+                outputs.Add(Convert.ToBase64String(s3));
+            }
+            Check(outputs.Distinct().Count() == BlightBlossom.Client.SymptomLooks.All.Length, "all six looks are different");
 
+            // On demand: the first draw of a sick crop asks for textures and leaves the mesh alone
+            var tt = typeof(BlightBlossom.Client.TintedTextures);
+            BlightBlossom.Client.TintedTextures.Reset();
             var mesh = new Vintagestory.API.Client.MeshData(4, 6, false, true, true, false);
             mesh.VerticesPerFace = 4;
             float[] uvs = { 0.1f,0.1f, 0.2f,0.1f, 0.2f,0.2f, 0.1f,0.2f };
             for (int i = 0; i < 4; i++) mesh.AddVertex(0, 0, 0, uvs[i * 2], uvs[i * 2 + 1], new byte[] { 255, 255, 255, 255 });
             var block = new Vintagestory.API.Common.Block { BlockId = 42 };
-            var before = mesh;
-            BlightBlossom.Client.TintedTextures.Apply(block, ref mesh, 2);
-            Check(!ReferenceEquals(before, mesh) && before.Uv[0] == 0.1f, "original mesh left untouched (shared by all crops)");
-            Check(Math.Abs(mesh.Uv[0] - 0.5f) < 1e-5 && Math.Abs(mesh.Uv[4] - 0.55f) < 1e-5 && Math.Abs(mesh.Uv[5] - 0.65f) < 1e-5, "UVs moved onto the tinted texture");
-            var mesh2 = before; BlightBlossom.Client.TintedTextures.Apply(block, ref mesh2, 1);
-            Check(ReferenceEquals(before, mesh2) || mesh2.Uv[0] == 0.1f, "stage with no tinted copy leaves UVs alone");
+            var first = mesh;
+            BlightBlossom.Client.TintedTextures.Apply(block, ref first, "blight", 2);
+            Check(ReferenceEquals(first, mesh) && BlightBlossom.Client.TintedTextures.HasPending, "first sick draw requests textures, mesh unchanged");
+
+            // Once built: a face inside the original texture moves to the same spot in the copy
+            var remapType = tt.GetNestedType("Remap", BindingFlags.NonPublic);
+            var remap = Activator.CreateInstance(remapType);
+            var orig = new Vintagestory.API.Client.TextureAtlasPosition { x1 = 0.1f, y1 = 0.1f, x2 = 0.2f, y2 = 0.2f, atlasTextureId = 7 };
+            var tint = new Vintagestory.API.Client.TextureAtlasPosition { x1 = 0.5f, y1 = 0.6f, x2 = 0.55f, y2 = 0.65f, atlasTextureId = 7 };
+            remapType.GetField("Orig").SetValue(remap, orig);
+            ((Vintagestory.API.Client.TextureAtlasPosition[])remapType.GetField("ByStage").GetValue(remap))[2] = tint;
+            var arr = Array.CreateInstance(remapType, 1); arr.SetValue(remap, 0);
+            var dict = tt.GetField("byBlock", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            dict.GetType().GetMethod("TryAdd").Invoke(dict, new object[] { (42, "blight"), arr });
+            var m2 = mesh;
+            BlightBlossom.Client.TintedTextures.Apply(block, ref m2, "blight", 2);
+            Check(!ReferenceEquals(m2, mesh) && mesh.Uv[0] == 0.1f, "original mesh left untouched (shared by all crops)");
+            Check(Math.Abs(m2.Uv[0] - 0.5f) < 1e-5 && Math.Abs(m2.Uv[4] - 0.55f) < 1e-5 && Math.Abs(m2.Uv[5] - 0.65f) < 1e-5, "UVs moved onto the symptom texture");
+            var m3 = mesh;
+            BlightBlossom.Client.TintedTextures.Apply(block, ref m3, "rust", 2);
+            Check(ReferenceEquals(m3, mesh), "a different disease look is built separately");
+            BlightBlossom.Client.TintedTextures.Reset();
         }
 
         Console.WriteLine("5. Harmony patch targets");

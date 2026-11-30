@@ -24,7 +24,7 @@ namespace BlightBlossom.Client
         readonly BlightConfig config;
         readonly Dictionary<string, int> colors = new Dictionary<string, int>();
         readonly SimpleParticleProperties particles;
-        long tickId;
+        long tickId, buildTickId;
 
         public SymptomClient(ICoreClientAPI capi, BlightConfig config)
         {
@@ -46,43 +46,73 @@ namespace BlightBlossom.Client
 
         public void Start()
         {
-            capi.Event.BlockTexturesLoaded += BuildTextures;
-            capi.Event.ReloadTextures += BuildTextures;
+            TintedTextures.Reset();
+            TintedTextures.Enabled = config.SymptomTint;
+            LoadPathogens();
+            capi.Event.ReloadTextures += OnTexturesReloaded;
             if (config.SymptomParticles) tickId = capi.Event.RegisterGameTickListener(OnTick, 300);
+            if (config.SymptomTint) buildTickId = capi.Event.RegisterGameTickListener(OnBuildTick, 100);
         }
 
         public void Stop()
         {
-            capi.Event.BlockTexturesLoaded -= BuildTextures;
-            capi.Event.ReloadTextures -= BuildTextures;
+            capi.Event.ReloadTextures -= OnTexturesReloaded;
             if (tickId != 0) capi.Event.UnregisterGameTickListener(tickId);
+            if (buildTickId != 0) capi.Event.UnregisterGameTickListener(buildTickId);
             SymptomRegistry.Clear();
+            TintedTextures.Reset();
         }
 
-        void BuildTextures()
+        void LoadPathogens()
         {
             try
             {
-                var families = capi.Assets.Get(new AssetLocation(BlightBlossomModSystem.ModId, "config/families.json")).ToObject<FamiliesFile>();
                 var pathogens = capi.Assets.Get(new AssetLocation(BlightBlossomModSystem.ModId, "config/pathogens.json")).ToObject<PathogensFile>();
-                var active = pathogens.Pathogens.Where(p => !config.DisabledPathogens.Contains(p.Code)).ToList();
-
+                var looks = new Dictionary<string, string>();
                 colors.Clear();
-                foreach (var p in active) colors[p.Code] = ParseColor(p.Color);
-
-                if (!config.SymptomTint) return;
-
-                var registry = new CropRegistry(families, config);
-                TintedTextures.Build(capi, block =>
+                foreach (var p in pathogens.Pathogens)
                 {
-                    var info = registry.Register(block);
-                    return info.Family != null && active.Any(p => CropRegistry.Susceptibility(p, info) > 0);
-                });
-                capi.Logger.Notification("[blightblossom] Made {0} symptom textures.", TintedTextures.TexturesMade);
+                    colors[p.Code] = ParseColor(p.Color);
+                    looks[p.Code] = string.IsNullOrEmpty(p.Look) ? SymptomLooks.Wilt : p.Look;
+                }
+                SymptomRegistry.Looks = looks;
             }
             catch (Exception e)
             {
-                capi.Logger.Error("[blightblossom] Could not build symptom textures: {0}", e);
+                capi.Logger.Error("[blightblossom] Could not load pathogen looks: {0}", e);
+            }
+        }
+
+        /// <summary>Make any symptom textures the renderer asked for, then redraw those crops.</summary>
+        void OnBuildTick(float dt)
+        {
+            if (!TintedTextures.HasPending) return;
+            var built = TintedTextures.BuildPending(capi);
+            if (built.Count == 0) return;
+
+            var wanted = new HashSet<(int, string)>(built);
+            var ba = capi.World.BlockAccessor;
+            var pos = new BlockPos(0, 0, 0);
+            foreach (var kv in SymptomRegistry.Snapshot())
+            {
+                var (x, y, z) = kv.Key;
+                pos.Set(x, y, z);
+                var block = ba.GetBlock(pos);
+                if (block != null && wanted.Contains((block.BlockId, kv.Value.Look))) ba.MarkBlockDirty(pos);
+            }
+        }
+
+        /// <summary>Atlas positions are invalid after a texture reload: start over and redraw sick crops.</summary>
+        void OnTexturesReloaded()
+        {
+            TintedTextures.Reset();
+            var ba = capi.World.BlockAccessor;
+            var pos = new BlockPos(0, 0, 0);
+            foreach (var kv in SymptomRegistry.Snapshot())
+            {
+                var (x, y, z) = kv.Key;
+                pos.Set(x, y, z);
+                ba.MarkBlockDirty(pos);
             }
         }
 
