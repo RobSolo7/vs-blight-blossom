@@ -329,6 +329,8 @@ namespace BlightBlossom
             }
             sb.Append(" | pH ").Append(st.Ph.ToString("0.00"));
             sb.Append(" | Moisture ").Append((be.MoistureLevel * 100).ToString("0")).Append('%');
+            if (st.Waterlogged) sb.Append(" (waterlogged)");
+            else if (st.Saturated) sb.Append(" (saturated ").Append((be.Api.World.Calendar.TotalDays - st.WetSinceDays).ToString("0.0")).Append(" of ").Append(Config.Disease.WaterloggedAfterDays.ToString("0.#")).Append(" days)");
             sb.Append(" | Soil: ").Append(st.Inoculum.Count == 0 ? "clean" : string.Join(", ", st.Inoculum.Select(kv => kv.Key + " " + (kv.Value * 100).ToString("0") + "%")));
             return sb.ToString();
         }
