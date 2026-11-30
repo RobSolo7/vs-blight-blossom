@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using BlightBlossom.Data;
+using BlightBlossom.Strains;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 using Vintagestory.API.MathTools;
@@ -19,6 +20,9 @@ namespace BlightBlossom.Disease
         public readonly Dictionary<string, PathogenDef> Pathogens;
 
         int deadCropBlockId = -1;
+
+        /// <summary>Seed strains (server). Null if not set up yet.</summary>
+        public StrainService Strains;
 
         public DiseaseEngine(ICoreAPI api, BlightConfig config, CropRegistry crops, IEnumerable<PathogenDef> pathogens)
         {
@@ -83,6 +87,11 @@ namespace BlightBlossom.Disease
             UpdateSoil(st);
 
             bool dirty = false;
+            if (st.HasStrain && Strains != null)
+            {
+                bool worn = Strains.IsWorn(be.Pos, crop, st);
+                if (worn != st.StrainWorn) { st.StrainWorn = worn; dirty = true; }
+            }
             var climate = Api.World.BlockAccessor.GetClimateAt(be.UpPos, EnumGetClimateMode.NowValues);
             float temp = climate?.Temperature ?? 15f;
             float moisture = be.MoistureLevel;
@@ -93,8 +102,8 @@ namespace BlightBlossom.Disease
                 // Disease gets worse.
                 float susc = CropRegistry.Susceptibility(current, crop);
                 float weather = Math.Max(0.3f, WeatherFactor(current, temp, moisture, newStage));
-                st.PlantSeverity = Math.Min(1f, st.PlantSeverity
-                    + current.Progression * Config.ProgressionMultiplier * (float)Math.Sqrt(Math.Max(0.05f, susc)) * weather);
+                st.SetSeverity(Math.Min(1f, st.PlantSeverity
+                    + current.Progression * Config.ProgressionMultiplier * (float)Math.Sqrt(Math.Max(0.05f, susc)) * weather));
                 dirty = true;
 
                 if (current.Effect == EffectType.Lethal && st.PlantSeverity >= 1f)
@@ -105,7 +114,7 @@ namespace BlightBlossom.Disease
                         handling = EnumHandling.PreventSubsequent;
                         return false;
                     }
-                    st.PlantSeverity = 0.99f;
+                    st.SetSeverity(0.99f);
                 }
             }
             else if (st.PlantInfected)
@@ -125,7 +134,7 @@ namespace BlightBlossom.Disease
                     if (chance > 0 && Rand.NextDouble() < chance)
                     {
                         st.PlantPathogen = p.Code;
-                        st.PlantSeverity = 0.05f;
+                        st.SetSeverity(0.05f);
                         dirty = true;
                         break;
                     }
@@ -160,6 +169,7 @@ namespace BlightBlossom.Disease
             if (moisture > 0.8f) chance *= p.WaterloggedMul;
             if (nitrogen > 75f) chance *= p.HighNitrogenMul;
             if (!float.IsNaN(st.Ph) && st.Ph >= p.Ph.SuppressAbove) chance *= p.Ph.InfectionMul;
+            if (st.HasStrain) chance *= StrainCatalog.DiseaseMul(st.Strain, st.StrainDisease, p.Code, st.StrainWorn);
 
             return Math.Min(0.95f, chance);
         }
@@ -205,7 +215,7 @@ namespace BlightBlossom.Disease
         void KillCrop(BlockEntityFarmland be, Block cropBlock, FieldState st, PathogenDef p)
         {
             DepositToSoil(be, st, p, st.PlantSeverity);
-            st.ClearPlant();
+            st.ClearCrop();
             be.MarkDirty();
 
             var ba = Api.World.BlockAccessor;
@@ -249,38 +259,41 @@ namespace BlightBlossom.Disease
         public void OnCropRemoved(BlockEntityFarmland be)
         {
             if (Api.Side != EnumAppSide.Server) return;
-            if (!FieldStore.TryGet(be, out var st) || !st.PlantInfected) return;
+            if (!FieldStore.TryGet(be, out var st) || (!st.PlantInfected && !st.HasStrain && st.PlantMaxSeverity <= 0)) return;
 
-            if (Pathogens.TryGetValue(st.PlantPathogen, out var p)) DepositToSoil(be, st, p, st.PlantSeverity);
-            st.ClearPlant();
+            if (st.HasStrain) Strains?.OnStrainHarvest(be, st, Crops.Get(be.GetCrop()));
+            if (st.PlantInfected && Pathogens.TryGetValue(st.PlantPathogen, out var p)) DepositToSoil(be, st, p, st.PlantSeverity);
+            st.ClearCrop();
             be.MarkDirty();
         }
 
-        /// <summary>Scales produce (not seeds) for yield-reducing diseases.</summary>
+        /// <summary>
+        /// Harvest drops: produce scaled by disease and strain yield (seeds never reduced by
+        /// disease); strain seeds handled by the strain service.
+        /// </summary>
         public ItemStack[] ScaleDrops(BlockEntityFarmland be, ItemStack[] drops)
         {
-            if (drops == null || !FieldStore.TryGet(be, out var st) || !st.PlantInfected) return drops;
-            if (!Pathogens.TryGetValue(st.PlantPathogen, out var p)) return drops;
+            if (drops == null || !FieldStore.TryGet(be, out var st)) return drops;
 
-            float maxLoss = p.Effect == EffectType.Lethal ? 0.8f : p.MaxYieldLoss;
-            float mul = 1f - GameMath.Clamp(st.PlantSeverity, 0, 1) * maxLoss;
-            if (mul >= 0.999f) return drops;
+            float mul = 1f;
+            if (st.PlantInfected && Pathogens.TryGetValue(st.PlantPathogen, out var p))
+            {
+                float maxLoss = p.Effect == EffectType.Lethal ? 0.8f : p.MaxYieldLoss;
+                mul *= 1f - GameMath.Clamp(st.PlantSeverity, 0, 1) * maxLoss;
+            }
+            if (st.HasStrain) mul *= StrainCatalog.YieldMul(st.Strain);
+            if (Math.Abs(mul - 1f) < 0.001f && !st.HasStrain) return drops;
 
             var result = new List<ItemStack>();
             foreach (var stack in drops)
             {
                 if (stack == null) continue;
-                if (IsSeed(stack)) { result.Add(stack); continue; }
+                if (StrainCatalog.IsSeed(stack)) { result.Add(stack); continue; }
                 stack.StackSize = GameMath.RoundRandom(Rand, stack.StackSize * mul);
                 if (stack.StackSize > 0) result.Add(stack);
             }
+            Strains?.ApplyToHarvest(be, st, result);
             return result.ToArray();
-        }
-
-        static bool IsSeed(ItemStack stack)
-        {
-            var path = stack.Collectible?.Code?.Path ?? "";
-            return path.StartsWith("seeds-") || path.StartsWith("seed-") || stack.Collectible is ItemPlantableSeed;
         }
 
         // ------------------------------------------------------------------ lime
@@ -330,6 +343,18 @@ namespace BlightBlossom.Disease
                 dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>",
                     severityColors[word],
                     Lang.Get("blightblossom:info-plant", Lang.Get("blightblossom:pathogen-" + st.PlantPathogen), Lang.Get("blightblossom:severity-" + word))));
+            }
+
+            // Strain
+            if (st != null && st.HasStrain)
+            {
+                var def = StrainCatalog.Get(st.Strain);
+                string label = StrainCatalog.Name(st.Strain);
+                if (!string.IsNullOrEmpty(st.StrainDisease) && def != null && def.HasNamedDisease)
+                    label = Lang.Get("blightblossom:info-strain-against", label, Lang.Get("blightblossom:pathogen-" + st.StrainDisease));
+                string line = Lang.Get("blightblossom:info-strain", label);
+                if (st.StrainWorn) line += " " + Lang.Get("blightblossom:info-strain-worn");
+                dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>", def?.Color ?? "#e0b23c", line));
             }
 
             // Soil

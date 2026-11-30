@@ -20,13 +20,20 @@ namespace BlightBlossom.Disease
 
         public override void OnPlanted(ICoreAPI api, ItemSlot itemslot, EntityAgent byEntity, BlockSelection blockSel)
         {
+            if (api.Side != EnumAppSide.Server) return;
+            if (!(api.World.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityFarmland be)) return;
+
             // A freshly planted crop always starts healthy; the soil decides what happens next.
-            if (api.World.BlockAccessor.GetBlockEntity(blockSel.Position) is BlockEntityFarmland be
-                && FieldStore.TryGet(be, out var st) && st.PlantInfected)
+            // The seed is still in the slot at this point, so its strain can be read.
+            var st = FieldStore.Get(be);
+            st.ClearCrop();
+            if (BlightBlossomModSystem.Instance?.Config?.StrainsEnabled != false
+                && Strains.StrainCatalog.TryGetStrain(itemslot?.Itemstack, out var strain, out var disease))
             {
-                st.ClearPlant();
-                be.MarkDirty();
+                st.Strain = strain;
+                st.StrainDisease = disease;
             }
+            be.MarkDirty();
         }
     }
 }

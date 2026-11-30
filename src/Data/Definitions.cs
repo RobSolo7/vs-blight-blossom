@@ -123,3 +123,44 @@ namespace BlightBlossom.Data
         public PathogenDef[] Pathogens = new PathogenDef[0];
     }
 }
+
+namespace BlightBlossom.Data
+{
+    public class StrainDef
+    {
+        public string Code;
+        /// <summary>1 in N wild crop patches.</summary>
+        public float Odds = 1000;
+        /// <summary>Resistant and Heirloom protect most against one named disease.</summary>
+        public bool HasNamedDisease;
+        public float NamedDiseaseMul = 1;
+        public float OtherDiseaseMul = 1;
+        public float YieldMul = 1;
+        public string Color = "#e0b23c";
+    }
+
+    public class StrainPropagation
+    {
+        /// <summary>Strain seeds from a healthy, fully grown plant.</summary>
+        public int Seeds = 2;
+        public float ExtraSeedChance = 0.5f;
+        /// <summary>A plant that ever reached this severity gives plain seed.</summary>
+        public float LoseAtSeverity = 0.5f;
+    }
+
+    public class StrainFatigue
+    {
+        public int PlantsPerArea = 64;
+        public int AreaChunks = 3;
+        public float ChancePerHarvest = 0.1f;
+        public float Years = 2;
+    }
+
+    public class StrainsFile
+    {
+        public int PatchSize = 8;
+        public StrainDef[] Strains = new StrainDef[0];
+        public StrainPropagation Propagation = new StrainPropagation();
+        public StrainFatigue Fatigue = new StrainFatigue();
+    }
+}

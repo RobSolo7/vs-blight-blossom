@@ -10,6 +10,7 @@ Each disease is based on a real plant pathogen. It attacks one plant family (or 
 - **Soil memory**: soil-borne diseases stay in the farmland, from one season (take-all) to many years (white rot).
 - **Weather and soil triggers**: temperature, farmland moisture, waterlogging and nitrogen all matter.
 - **Visible symptoms**: each type of disease has its own look (bleached wilt, white dusting, brown blight blotches, orange rust, mosaic mottling, tip dieback) that grows from Light to Dying, and sick crops give off spores in the disease's colour. Works with theme/texture packs. See [docs/PATHOGENS.md](docs/PATHOGENS.md#symptom-looks).
+- **Rare wild seed strains**: about 1 in 105 wild crop patches carries Resistant, Hardy, Bountiful or Heirloom seed. Traders never sell them. Healthy strain plants give extra strain seed so one find can become a field, but no strain is immune, and planting one too widely wears it out. See [docs/STRAINS.md](docs/STRAINS.md).
 - **Crushed lime**: right-click farmland with vanilla crushed lime to raise its pH and fight clubroot.
 - **Works with modded crops**: crops are matched to a family by name, so corn, potatoes, tomatoes, beans, etc. from other mods are picked up automatically.
 - **Handbook**: a *Crop Diseases* category with a start-here guide, rotation chart, family list and a page per disease.
@@ -58,6 +59,8 @@ Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fi
 | `src/Disease/FieldState.cs` | Per-farmland disease state, saved inside the vanilla farmland data |
 | `src/Disease/DiseaseCropBehavior.cs` | Crop behavior hooked into vanilla growth (including catch-up growth) |
 | `src/Patches/FarmlandPatches.cs` | Harmony patches: save/load, harvest, yield, info text, lime, crop tint |
+| `src/Strains/` | Seed strains: wild patch rolls, strain seed drops, effects, fatigue |
+| `resources/assets/blightblossom/config/strains.json` | Strain odds, effects, propagation and fatigue rules |
 | `src/Client/` | Visible symptoms: spore particles and tinted crop textures |
 | `resources/assets/blightblossom/config/families.json` | Families and their wildcard crop-name patterns |
 | `resources/assets/blightblossom/config/pathogens.json` | Every disease's hosts, triggers, spread and soil persistence |
@@ -90,6 +93,8 @@ Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fi
 | `PhDriftPerYear` | 0.5 | How fast lime washes out |
 | `OverLimePh` / `OverLimeGrowthPenalty` | 7.5 / 0.2 | Over-liming slows phosphorus crops |
 | `LimeItems` | `["game:lime"]` | Items accepted as lime (wildcards allowed) |
+| `StrainsEnabled` | true | Wild crop patches can carry seed strains |
+| `StrainChanceMultiplier` | 1.0 | Multiplies every strain's chance (2 = twice as common) |
 | `SymptomParticles` | true | Client: sick crops give off disease-coloured spores |
 | `SymptomTint` | true | Client: sick crops show their disease's look |
 | `LogCropAssignments` | true | Log which crops landed in which family at startup |
@@ -106,11 +111,15 @@ Look at a farmland or crop block. Requires `controlserver`.
 | `/blight clear` | Remove all disease from that block |
 | `/blight grow` | Force the next growth stage (rolls disease) |
 | `/blight crops` | List every crop's family assignment |
+| `/blight strain <strain> [disease]` | Tag the seeds in your hand with a strain (`none` removes it) |
+| `/blight strainhere` | Show which strain a wild crop of the type you're looking at would carry at this spot |
+| `/blight strainodds <croptype> [cells]` | Scan wild-patch cells around you and count strains (checks rarity) |
+| `/blight fatigue` | Clear all strain fatigue |
 
 ## Roadmap
 
-- **Phase 2**: contamination effects (ergot in rye, aflatoxin in peanuts) with brine sorting, seed-borne spread, copper spray, first-discovery messages and a hotkey to open a disease's handbook page.
-- **Phase 3**: cultivars (landrace / improved / resistant seeds), field diversity bonus, resistance breakdown.
+- **Next**: contamination effects (ergot in rye, aflatoxin in peanuts) with brine sorting, seed-borne spread, copper spray, first-discovery messages for diseases, a hotkey to open a disease's handbook page, and symptoms on pumpkin vines and fruit.
+- **Later**: field diversity bonus, suppressive soil after take-all.
 
 ## License
 

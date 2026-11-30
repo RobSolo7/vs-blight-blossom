@@ -161,7 +161,60 @@ static class Program
             BlightBlossom.Client.TintedTextures.Reset();
         }
 
-        Console.WriteLine("5. Harmony patch targets");
+        Console.WriteLine("5. Seed strains");
+        {
+            var strains = JsonConvert.DeserializeObject<StrainsFile>(File.ReadAllText(Path.Combine(cfgDir, "strains.json")));
+            BlightBlossom.Strains.StrainCatalog.Set(strains);
+            Check(strains.Strains.Length == 4 && strains.Strains.All(x => lang.ContainsKey("strain-" + x.Code)), "4 strains, each with a name");
+            double any = strains.Strains.Sum(x => 1.0 / x.Odds);
+            Check(Math.Abs(1 / any - 105) < 2, $"any strain about 1 in 105 ({1 / any:0})");
+
+            // Rarity: roll a million wild patch cells with the real hash and count
+            var counts = new System.Collections.Generic.Dictionary<string, int>();
+            int n = 1_000_000;
+            for (int i = 0; i < n; i++)
+            {
+                float r = BlightBlossom.Strains.StrainService.Hash01(12345, i % 1000, i / 1000, 777);
+                var d = BlightBlossom.Strains.StrainService.Roll(r, strains.Strains, 1f);
+                if (d != null) counts[d.Code] = counts.TryGetValue(d.Code, out var c) ? c + 1 : 1;
+            }
+            foreach (var def in strains.Strains)
+            {
+                double expected = n / def.Odds;
+                int got = counts.TryGetValue(def.Code, out var c) ? c : 0;
+                Check(Math.Abs(got - expected) < expected * 0.15 + 10, $"{def.Code}: 1 in {def.Odds} -> {got} of {n} (expected ~{expected:0})");
+            }
+            var doubled = BlightBlossom.Strains.StrainService.Roll(0.012f, strains.Strains, 2f);
+            Check(doubled != null && BlightBlossom.Strains.StrainService.Roll(0.012f, strains.Strains, 1f) == null, "StrainChanceMultiplier 2 makes strains twice as common");
+
+            // Effects
+            float M(string strain, string named, string p, bool worn = false) => BlightBlossom.Strains.StrainCatalog.DiseaseMul(strain, named, p, worn);
+            Check(M("resistant", "clubroot", "clubroot") == 0.15f && M("resistant", "clubroot", "whitemold") == 1f, "Resistant: 85% less of its disease, normal for others");
+            Check(M("hardy", null, "clubroot") == 0.6f && M("hardy", null, "whitemold") == 0.6f, "Hardy: 40% less of everything");
+            Check(M("bountiful", null, "clubroot") == 1f && BlightBlossom.Strains.StrainCatalog.YieldMul("bountiful") == 1.25f, "Bountiful: no protection, 25% more produce");
+            Check(M("heirloom", "clubroot", "clubroot") == 0.15f && M("heirloom", "clubroot", "whitemold") == 0.6f && BlightBlossom.Strains.StrainCatalog.YieldMul("heirloom") == 1.1f, "Heirloom: both protections and 10% more produce");
+            Check(M("resistant", "clubroot", "clubroot", true) == 1f && M("hardy", null, "clubroot", true) == 1f, "worn-out strain loses its protection");
+
+            // Seeds carry the strain
+            var seed = new Vintagestory.API.Common.ItemStack();
+            BlightBlossom.Strains.StrainCatalog.Tag(seed, "resistant", "clubroot");
+            Check(BlightBlossom.Strains.StrainCatalog.TryGetStrain(seed, out var sn, out var sd) && sn == "resistant" && sd == "clubroot", "seed stack carries strain and disease");
+            var plain = new Vintagestory.API.Common.ItemStack();
+            Check(!seed.Attributes.Equals(null, plain.Attributes), "strain seed attributes differ from plain seed (won't stack)");
+            BlightBlossom.Strains.StrainCatalog.Tag(seed, null, null);
+            Check(!BlightBlossom.Strains.StrainCatalog.TryGetStrain(seed, out _, out _), "strain can be removed");
+
+            // Field state remembers strain, worst severity and wear
+            var fs = new FieldState { Strain = "heirloom", StrainDisease = "whiterot", StrainWorn = true };
+            fs.SetSeverity(0.6f); fs.SetSeverity(0.2f);
+            var ft = new TreeAttribute(); fs.ToTree(ft);
+            var fs2 = new FieldState(); fs2.FromTree(TreeAttribute.CreateFromBytes(ft.ToBytes()));
+            Check(fs2.Strain == "heirloom" && fs2.StrainDisease == "whiterot" && fs2.StrainWorn && Math.Abs(fs2.PlantMaxSeverity - 0.6f) < 1e-5, "strain, worst severity and wear survive save/load");
+            fs2.ClearCrop();
+            Check(!fs2.HasStrain && fs2.PlantMaxSeverity == 0 && !fs2.PlantInfected, "harvest clears the plant's strain and history");
+        }
+
+        Console.WriteLine("6. Harmony patch targets");
         var asm = typeof(BlightBlossom.BlightBlossomModSystem).Assembly;
         foreach (var t in asm.GetTypes().Where(t => t.GetCustomAttributes<HarmonyPatch>().Any()))
         {

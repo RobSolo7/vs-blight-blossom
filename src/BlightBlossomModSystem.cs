@@ -6,6 +6,7 @@ using BlightBlossom.Data;
 using BlightBlossom.Disease;
 using HarmonyLib;
 using BlightBlossom.Client;
+using BlightBlossom.Strains;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
@@ -70,6 +71,12 @@ namespace BlightBlossom
 
             var registry = new CropRegistry(families, Config);
             Engine = new DiseaseEngine(api, Config, registry, pathogens.Pathogens);
+            StrainCatalog.Load(api);
+            if (api is ICoreServerAPI sapiForStrains)
+            {
+                Engine.Strains = new StrainService(sapiForStrains, Config, Engine);
+                Engine.Strains.Load();
+            }
 
             int attached = 0;
             var summary = new SortedDictionary<string, SortedSet<string>>();
@@ -102,12 +109,16 @@ namespace BlightBlossom
 
         public override void StartClientSide(ICoreClientAPI capi)
         {
+            capi.Event.BlockTexturesLoaded += () => StrainCatalog.Load(capi);
             symptoms = new SymptomClient(capi, Config);
             symptoms.Start();
         }
 
         public override void StartServerSide(ICoreServerAPI sapi)
         {
+            sapi.Event.SaveGameLoaded += () => Engine?.Strains?.Load();
+            sapi.Event.GameWorldSave += () => Engine?.Strains?.Save();
+
             var parsers = sapi.ChatCommands.Parsers;
             sapi.ChatCommands.Create("blight")
                 .WithDescription("Blight & Blossom admin and test tools. Look at a farmland or crop block.")
@@ -125,7 +136,7 @@ namespace BlightBlossom
                         string code = (string)args[0];
                         if (!Engine.Pathogens.ContainsKey(code)) return "Unknown pathogen. Known: " + string.Join(", ", Engine.Pathogens.Keys);
                         st.PlantPathogen = code;
-                        st.PlantSeverity = Math.Clamp((float)args[1], 0.01f, 1f);
+                        st.SetSeverity(Math.Clamp((float)args[1], 0.01f, 1f));
                         be.MarkDirty(true);
                         return "Infected with " + code;
                     }))
@@ -161,6 +172,65 @@ namespace BlightBlossom
                         return (grew ? "Grew. " : "Did not grow. ") + Describe(be, FieldStore.Get(be));
                     }))
                 .EndSubCommand()
+                .BeginSubCommand("strain")
+                    .WithDescription("Tag the seeds in your hand with a strain (none to remove). Resistant and heirloom need a disease.")
+                    .WithArgs(parsers.Word("strain"), parsers.OptionalWord("disease"))
+                    .HandleWith(args =>
+                    {
+                        var slot = args.Caller.Player?.InventoryManager?.ActiveHotbarSlot;
+                        if (slot?.Itemstack == null || !StrainCatalog.IsSeed(slot.Itemstack)) return TextCommandResult.Error("Hold some seeds");
+                        string strain = ((string)args[0])?.ToLowerInvariant();
+                        string disease = args.Parsers[1].IsMissing ? null : ((string)args[1])?.ToLowerInvariant();
+                        if (strain == "none") { StrainCatalog.Tag(slot.Itemstack, null, null); slot.MarkDirty(); return TextCommandResult.Success("Strain removed"); }
+                        var def = StrainCatalog.Get(strain);
+                        if (def == null) return TextCommandResult.Error("Unknown strain. Known: " + string.Join(", ", StrainCatalog.All.Select(d => d.Code)) + ", none");
+                        if (def.HasNamedDisease && (disease == null || !Engine.Pathogens.ContainsKey(disease)))
+                            return TextCommandResult.Error(strain + " needs a disease: " + string.Join(", ", Engine.Pathogens.Keys));
+                        StrainCatalog.Tag(slot.Itemstack, strain, def.HasNamedDisease ? disease : null);
+                        slot.MarkDirty();
+                        return TextCommandResult.Success("Seeds tagged: " + strain + (def.HasNamedDisease ? " (" + disease + ")" : ""));
+                    })
+                .EndSubCommand()
+                .BeginSubCommand("strainhere")
+                    .WithDescription("Show which strain a wild crop of the type you are looking at would carry here")
+                    .HandleWith(args =>
+                    {
+                        var sel = args.Caller.Player?.CurrentBlockSelection;
+                        var block = sel == null ? null : api.World.BlockAccessor.GetBlock(sel.Position);
+                        var crop = Engine?.Crops.Get(block);
+                        if (crop == null) return TextCommandResult.Error("Look at a crop");
+                        var found = Engine.Strains?.WildStrainAt(crop, sel.Position);
+                        return TextCommandResult.Success(found == null ? "No strain in this patch" : "Strain here: " + found.Value.strain + (found.Value.disease != null ? " (" + found.Value.disease + ")" : ""));
+                    })
+                .EndSubCommand()
+                .BeginSubCommand("strainodds")
+                    .WithDescription("Scan wild-patch cells around you for a crop type and count strains (tests rarity)")
+                    .WithArgs(parsers.Word("croptype"), parsers.OptionalInt("cells", 2000))
+                    .HandleWith(args =>
+                    {
+                        string type = (string)args[0];
+                        var crop = Engine?.Crops.All.FirstOrDefault(c => c.TypeName == type && c.Family != null);
+                        if (crop == null) return TextCommandResult.Error("Unknown or untracked crop type");
+                        int cells = Math.Clamp((int)args[1], 100, 200000);
+                        int size = StrainCatalog.File.PatchSize;
+                        var p0 = args.Caller.Player.Entity.Pos.AsBlockPos;
+                        var counts = new Dictionary<string, int>();
+                        int side = (int)Math.Ceiling(Math.Sqrt(cells));
+                        var pos = p0.Copy();
+                        for (int i = 0; i < side * side; i++)
+                        {
+                            pos.Set(p0.X + (i % side) * size, p0.Y, p0.Z + (i / side) * size);
+                            var f = Engine.Strains.WildStrainAt(crop, pos);
+                            string k = f == null ? "none" : f.Value.strain;
+                            counts[k] = counts.TryGetValue(k, out var c) ? c + 1 : 1;
+                        }
+                        return TextCommandResult.Success("Patches checked: " + side * side + ". " + string.Join(", ", counts.OrderBy(kv => kv.Key).Select(kv => kv.Key + " " + kv.Value + (kv.Key == "none" ? "" : " (1 in " + Math.Round(side * side / (double)kv.Value) + ")"))));
+                    })
+                .EndSubCommand()
+                .BeginSubCommand("fatigue")
+                    .WithDescription("Clear all strain fatigue")
+                    .HandleWith(args => { Engine?.Strains?.ClearFatigue(); return TextCommandResult.Success("Strain fatigue cleared"); })
+                .EndSubCommand()
                 .BeginSubCommand("crops")
                     .WithDescription("List which family each crop was assigned to")
                     .HandleWith(args =>
@@ -195,6 +265,15 @@ namespace BlightBlossom
             var sb = new StringBuilder();
             sb.Append("Crop: ").Append(crop == null ? "none" : crop.TypeName + " (" + (crop.Family ?? "no family") + ")");
             sb.Append(" | Plant: ").Append(st.PlantInfected ? st.PlantPathogen + " " + (st.PlantSeverity * 100).ToString("0") + "%" : "healthy");
+            sb.Append(" (worst ").Append((st.PlantMaxSeverity * 100).ToString("0")).Append("%)");
+            if (st.HasStrain)
+            {
+                sb.Append(" | Strain: ").Append(st.Strain);
+                if (!string.IsNullOrEmpty(st.StrainDisease)) sb.Append(" vs ").Append(st.StrainDisease);
+                if (st.StrainWorn) sb.Append(" (worn out here)");
+                var crop2 = Engine.Crops.Get(be.GetCrop());
+                if (crop2 != null) sb.Append(", ").Append(Engine.Strains?.CountInArea(be.Pos, crop2.TypeName, st.Strain, st.StrainDisease) ?? 0).Append(" in this area");
+            }
             sb.Append(" | pH ").Append(st.Ph.ToString("0.00"));
             sb.Append(" | Moisture ").Append((be.MoistureLevel * 100).ToString("0")).Append('%');
             sb.Append(" | Soil: ").Append(st.Inoculum.Count == 0 ? "clean" : string.Join(", ", st.Inoculum.Select(kv => kv.Key + " " + (kv.Value * 100).ToString("0") + "%")));

@@ -49,6 +49,12 @@ namespace BlightBlossom.Data
         /// <summary>Item codes accepted as lime (wildcards allowed).</summary>
         public List<string> LimeItems = new List<string> { "game:lime" };
 
+        /// <summary>Wild crop patches can carry seed strains.</summary>
+        public bool StrainsEnabled = true;
+
+        /// <summary>Multiplies the chance of every strain. 2 = twice as common, 0.5 = half.</summary>
+        public float StrainChanceMultiplier = 1f;
+
         /// <summary>Client: sick crops give off disease-coloured particles (Light severity and up).</summary>
         public bool SymptomParticles = true;
 

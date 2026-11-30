@@ -18,6 +18,14 @@ namespace BlightBlossom.Disease
         // Plant
         public string PlantPathogen;
         public float PlantSeverity;
+        /// <summary>Worst severity this plant ever reached (decides whether its seed keeps a strain).</summary>
+        public float PlantMaxSeverity;
+
+        // Seed strain of the plant growing here (null = ordinary seed)
+        public string Strain;
+        public string StrainDisease;
+        /// <summary>Server-computed: the local disease has adapted to this strain here.</summary>
+        public bool StrainWorn;
 
         // Soil
         public Dictionary<string, float> Inoculum = new Dictionary<string, float>();
@@ -28,12 +36,31 @@ namespace BlightBlossom.Disease
 
         public bool PlantInfected => !string.IsNullOrEmpty(PlantPathogen);
 
-        public bool IsEmpty => !PlantInfected && Inoculum.Count == 0 && float.IsNaN(Ph);
+        public bool HasStrain => !string.IsNullOrEmpty(Strain);
 
+        public bool IsEmpty => !PlantInfected && !HasStrain && PlantMaxSeverity <= 0 && Inoculum.Count == 0 && float.IsNaN(Ph);
+
+        /// <summary>Clears the disease on the current plant.</summary>
         public void ClearPlant()
         {
             PlantPathogen = null;
             PlantSeverity = 0;
+        }
+
+        /// <summary>The plant is gone (harvested, broken, died): clear disease, strain and history.</summary>
+        public void ClearCrop()
+        {
+            ClearPlant();
+            PlantMaxSeverity = 0;
+            Strain = null;
+            StrainDisease = null;
+            StrainWorn = false;
+        }
+
+        public void SetSeverity(float s)
+        {
+            PlantSeverity = s;
+            if (s > PlantMaxSeverity) PlantMaxSeverity = s;
         }
 
         public float GetInoculum(string pathogen) => Inoculum.TryGetValue(pathogen, out var v) ? v : 0f;
@@ -54,6 +81,13 @@ namespace BlightBlossom.Disease
                 t.SetString("pp", PlantPathogen);
                 t.SetFloat("ps", PlantSeverity);
             }
+            if (PlantMaxSeverity > 0) t.SetFloat("pm", PlantMaxSeverity);
+            if (HasStrain)
+            {
+                t.SetString("sn", Strain);
+                if (!string.IsNullOrEmpty(StrainDisease)) t.SetString("sd", StrainDisease);
+                if (StrainWorn) t.SetBool("sw", true);
+            }
             if (!float.IsNaN(Ph)) t.SetFloat("ph", Ph);
             t.SetDouble("lu", LastSoilUpdateHours);
 
@@ -67,7 +101,7 @@ namespace BlightBlossom.Disease
         public void FromTree(ITreeAttribute parent)
         {
             Inoculum.Clear();
-            ClearPlant();
+            ClearCrop();
             Ph = float.NaN;
             LastSoilUpdateHours = -1;
 
@@ -75,6 +109,10 @@ namespace BlightBlossom.Disease
 
             PlantPathogen = t.GetString("pp");
             PlantSeverity = t.GetFloat("ps");
+            PlantMaxSeverity = t.GetFloat("pm");
+            Strain = t.GetString("sn");
+            StrainDisease = t.GetString("sd");
+            StrainWorn = t.GetBool("sw");
             Ph = t.HasAttribute("ph") ? t.GetFloat("ph") : float.NaN;
             LastSoilUpdateHours = t.GetDouble("lu", -1);
 

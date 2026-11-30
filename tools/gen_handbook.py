@@ -215,7 +215,59 @@ def main():
         "Diseases spread between crops of the same family. A field mixing families is a firebreak; "
         "a field of one family is a powder keg. Crops from other mods join a family by name.\n\n" + "\n\n".join(fam_lines))
 
-    # ---- 4. One page per disease
+    # ---- 4. Seed strains
+    strains = load_json5ish(os.path.join(ASSETS, "config", "strains.json"))
+    sdefs = strains["strains"]
+    prop, fat = strains["propagation"], strains["fatigue"]
+    any_odds = round(1 / sum(1 / d["odds"] for d in sdefs))
+
+    def effect(d):
+        bits = []
+        if d.get("hasNamedDisease") and d["namedDiseaseMul"] < 1:
+            bits.append(f"{round((1 - d['namedDiseaseMul']) * 100)}% less likely to catch one named disease")
+        other = d["otherDiseaseMul"] if d.get("hasNamedDisease") else d["namedDiseaseMul"]
+        if other < 1:
+            bits.append(f"{round((1 - other) * 100)}% less likely to catch {'any other' if d.get('hasNamedDisease') else 'any'} disease")
+        if d["yieldMul"] > 1:
+            bits.append(f"{round((d['yieldMul'] - 1) * 100)}% more produce")
+        if d["yieldMul"] < 1:
+            bits.append(f"{round((1 - d['yieldMul']) * 100)}% less produce")
+        if not bits or (d["yieldMul"] > 1 and other >= 1 and not d.get("hasNamedDisease")):
+            bits.append("no protection from disease")
+        return "; ".join(bits)
+
+    strain_lines = "\n".join(
+        f'<font color="{d["color"]}"><strong>{lang.get("strain-" + d["code"], d["code"])}</strong></font> (1 in {d["odds"]:,} wild patches): {effect(d)}.'
+        for d in sorted(sdefs, key=lambda d: d["odds"]))
+    seeds_avg = prop["seeds"] + prop["extraSeedChance"]
+    growth = [1.0]
+    for _ in range(4):
+        growth.append(growth[-1] * seeds_avg)
+    growth_txt = " \u2192 ".join(str(round(g)) for g in growth)
+    add_page(4, "seedstrains", "Seed strains",
+        "Now and then a wild crop patch carries better seed. Strains are only found by exploring: traders never sell them, "
+        f"and only about 1 in {any_odds} wild patches has one.\n\n"
+        "<strong>The strains</strong>\n" + strain_lines + "\n\n"
+        "<strong>Finding one</strong>\n"
+        "\u2022 Break a wild crop. If its patch carries a strain, its seeds come out named for it, such as \"Cabbage seeds (Bountiful)\", and a message tells you.\n"
+        "\u2022 The whole patch shares the strain, and it never changes, so it's worth remembering where you found it.\n"
+        "\u2022 Resistant strains turn up where their disease is at home: look for clubroot-resistant cabbage in cool, wet places and rust-resistant grain in warm, humid ones.\n"
+        "\u2022 Strain seeds don't stack with plain seeds. Hover over them to see what the strain does.\n\n"
+        "<strong>Multiplying it</strong>\n"
+        f"A strain plant harvested fully grown drops {prop['seeds']} strain seeds, with a {round(prop['extraSeedChance'] * 100)}% chance of one more. "
+        f"Starting from one seed, that's about {growth_txt} seeds over four harvests.\n"
+        f"\u2022 Keep strain plants healthy. A plant that ever reached Heavy severity drops plain seed: the strain is lost from that plant.\n"
+        "\u2022 Give a new strain your best, cleanest soil, away from crops of the same family, and save every seed until you have a full bed.\n"
+        "\u2022 Looking at a planted strain crop shows its strain in the info panel.\n\n"
+        "<strong>Never immune</strong>\n"
+        "Strains lower the odds; they don't stop disease. Infected soil, wet weather and sick neighbours can still get through.\n"
+        f"\u2022 <strong>Strain fatigue:</strong> if more than {fat['plantsPerArea']} plants of the same strain grow in one area "
+        f"(about {fat['areaChunks']}x{fat['areaChunks']} chunks), each harvest has a {round(fat['chancePerHarvest'] * 100)}% chance the local disease adapts. "
+        f"The strain then loses its protection in that area for {fat['years']:g} years, and the info panel says \"worn out here\".\n"
+        "\u2022 Rotation and mixed planting are still your main defence. Use strains as an extra layer, and spread them across more than one field.\n\n"
+        f"See also: {page_link('fieldhealth', 'Field health: start here')}")
+
+    # ---- 5. One page per disease
     for i, p in enumerate(pathogens):
         t = texts.get(p["code"], {})
         sym = []

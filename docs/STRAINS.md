@@ -1,0 +1,39 @@
+# Seed strains
+
+Rare wild crop patches carry better seed. Strains are only found by exploring: traders never sell them.
+
+| Strain | Odds per wild patch | Effect |
+| --- | --- | --- |
+| Resistant | 1 in 150 | 85% less likely to catch one named disease |
+| Hardy | 1 in 500 | 40% less likely to catch any disease; 10% less produce |
+| Bountiful | 1 in 1,500 | 25% more produce; no protection |
+| Heirloom | 1 in 5,000 | 85% less of one named disease, 40% less of all others; 10% more produce |
+| Any strain | about 1 in 105 | |
+
+`StrainChanceMultiplier` in the mod config scales every chance.
+
+## How it works
+
+- **Wild patches.** When a wild crop (one not on farmland) is broken, the mod works out its patch's strain from the world seed, an 8x8-block cell and the crop type. The same patch always gives the same strain, and breaking and replanting can't reroll it. Seed drops are tagged; the player gets a chat message the first time per patch.
+- **Named disease.** Resistant and Heirloom are tied to one disease the crop can catch. It's picked with a bias toward diseases the local world-gen climate suits. If the crop has nothing to resist, the patch gives Hardy instead.
+- **Seeds.** The strain lives in the seed stack's attributes (`blightblossomStrain`, `blightblossomStrainDisease`), so strain seeds don't stack with plain ones. The seed name shows the strain and the tooltip lists its effects.
+- **Planting.** The farmland remembers the strain of the seed planted in it.
+- **Effects.** Infection chance is multiplied by the strain's multiplier; produce (not seeds) by its yield multiplier.
+- **Propagation.** A strain plant harvested fully grown drops 2 strain seeds plus a 50% chance of a third (vanilla is about 1.2). If the plant ever reached Heavy (50%) severity, its seeds come out plain.
+- **Strain fatigue.** When a strain plant is harvested and more than 64 plants of the same crop and strain grow in its area (3x3 chunks), there's a 10% chance the local disease adapts: that strain loses its protection in that area for 2 in-game years. The info panel shows "worn out here". Fatigue is saved with the world.
+- **Handbook.** The Seed strains page is generated from `strains.json`.
+
+## strains.json
+
+| Field | Meaning |
+| --- | --- |
+| `patchSize` | Size in blocks of the cell that shares one strain |
+| `strains[].odds` | 1 in N wild patches |
+| `strains[].hasNamedDisease` | Tied to one disease (Resistant, Heirloom) |
+| `strains[].namedDiseaseMul` | Infection multiplier for the named disease (or for all diseases if not named) |
+| `strains[].otherDiseaseMul` | Infection multiplier for every other disease (named strains only) |
+| `strains[].yieldMul` | Produce multiplier |
+| `strains[].color` | Colour in tooltips, info text and handbook |
+| `propagation.seeds` / `extraSeedChance` | Strain seeds from a healthy, fully grown plant |
+| `propagation.loseAtSeverity` | Worst severity at which seeds stop carrying the strain |
+| `fatigue.plantsPerArea` / `areaChunks` / `chancePerHarvest` / `years` | Strain fatigue rules |
