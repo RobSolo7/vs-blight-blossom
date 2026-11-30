@@ -99,7 +99,7 @@ def hosts_lines(p, families, lang):
             continue
         if key.startswith("family:"):
             fam = key[7:]
-            crops = ", ".join(x.strip("*") for x in families[fam]["patterns"][:6])
+            crops = ", ".join(crop_names(families[fam], 6))
             lines.append(f"{lang.get('family-' + fam, fam)} ({susc_word(val)}): {crops}…")
         else:
             lines.append(f"{key.strip('*').capitalize()} ({susc_word(val)})")
@@ -107,6 +107,15 @@ def hosts_lines(p, families, lang):
     if not_hosts:
         lines.append("Not affected: " + ", ".join(not_hosts))
     return lines
+
+
+def crop_names(fam, n):
+    out = []
+    for x in fam["patterns"]:
+        x = x.strip("*")
+        if x and x not in out and x.rstrip("s") not in out:
+            out.append(x)
+    return out[:n]
 
 
 def bullet(lines):
@@ -197,9 +206,10 @@ def main():
     # ---- 3. Families
     fam_lines = []
     for code, fam in families.items():
+        names = [x.strip("*") for x in fam["patterns"]]
         ds = [lang_name(lang, p["code"]) for p in pathogens if p["hosts"].get("family:" + code, 0) > 0
-              or any(not k.startswith("family:") and v > 0 and k.strip("*") in fam["patterns"] for k, v in p["hosts"].items())]
-        crops = ", ".join(x.strip("*") for x in fam["patterns"][:8])
+              or any(not k.startswith("family:") and v > 0 and k.strip("*") in names for k, v in p["hosts"].items())]
+        crops = ", ".join(crop_names(fam, 8))
         fam_lines.append(f"<strong>{lang.get('family-' + code, code)}</strong>: {crops}\nDiseases: {', '.join(ds) or 'none'}")
     add_page(3, "families", "Crop families",
         "Diseases spread between crops of the same family. A field mixing families is a firebreak; "
