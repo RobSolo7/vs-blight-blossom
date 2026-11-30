@@ -198,7 +198,8 @@ def main():
         "Breaking farmland destroys it and anything in it. That cures the block, but you lose its fertility, and "
         "the blocks around it are probably infected too.\n\n"
         f"See also: {page_link('spread', 'How disease spreads')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')} · {page_link('families', 'Crop families')} · {page_link('seedstrains', 'Seed strains')}\n\n"
-        "<strong>Diseases</strong>\n" + disease_links)
+        "<strong>Diseases</strong>\n" + disease_links + "\n\n"
+        "<i>Blight & Blossom is made with AI (Claude), directed by RobSolo7.</i>")
 
     # ---- 2. Rotation chart
     rot_lines = []

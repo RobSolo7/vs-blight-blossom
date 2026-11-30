@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Renders mockup sheets of every crop with each disease it can catch, using the mod's own
+Renders preview sheets of every crop with each disease it can catch, using the mod's own
 symptom code (tests/ preview mode), so the sheets match what the game draws.
 
 Usage:  python tools/preview_symptoms.py <game assets dir> [extra mod assets dirs...]

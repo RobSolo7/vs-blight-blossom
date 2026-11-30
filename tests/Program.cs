@@ -20,7 +20,7 @@ static class Program
 
     static int Main(string[] args)
     {
-        // Preview mode: apply every symptom look to raw textures, for the mockup sheets.
+        // Preview mode: apply every symptom look to raw textures, for the preview sheets.
         //   dotnet run -c Release -- preview <indir with .argb files> <outdir>
         if (args.Length == 3 && args[0] == "preview")
         {

@@ -33,3 +33,7 @@ Players change strains in the mod config (full list in [CONFIG.md](CONFIG.md)):
 | `Strains` | `Enabled`, `ChanceMultiplier`, `FoundMessage`, `PatchSize`, `SeedsPerHarvest`, `ExtraSeedChance`, `LoseAtSeverity`, `FatigueEnabled`, `FatiguePlantsPerArea`, `FatigueAreaChunks`, `FatigueChancePerHarvest`, `FatigueYears` |
 
 `resources/assets/blightblossom/config/strains.json` holds the mod's default strain types and each one's colour (used in tooltips, info text and the handbook).
+
+---
+
+*Blight & Blossom is made with AI. See [Made with AI](../README.md#made-with-ai).*

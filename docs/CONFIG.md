@@ -187,3 +187,7 @@ One entry per strain type: resistant, hardy, bountiful, heirloom.
 | --- | --- | --- |
 | `LogCropAssignments` | true | Write which crops landed in which family to the server log at startup. |
 | `ConfigVersion` | 2 | Used by the mod to update older files. Don't change it. |
+
+---
+
+*Blight & Blossom is made with AI. See [Made with AI](../README.md#made-with-ai).*

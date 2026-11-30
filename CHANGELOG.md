@@ -2,7 +2,7 @@
 
 ## 0.1.0 - unreleased
 
-First playable build (design Phase 1, plus weather-driven airborne diseases).
+First playable build.
 
 - 13 diseases across 12 crop families, data-driven in `config/pathogens.json`.
 - Infection from soil inoculum, sick neighbours and a small base chance, gated by temperature, moisture, waterlogging and nitrogen.

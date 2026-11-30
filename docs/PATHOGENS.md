@@ -72,3 +72,7 @@ capped at 95%. (The 80%, 75% and 95% limits, and multipliers for soil and neighb
 | dieback | Onion white rot | Leaf tips yellow, then brown, working down |
 
 Every crop with each disease it can catch: [symptoms-by-crop.png](images/symptoms-by-crop.png). Regenerate both with `python tools/preview_symptoms.py <game assets dir> [mod assets dirs]`.
+
+---
+
+*Blight & Blossom is made with AI. See [Made with AI](../README.md#made-with-ai).*

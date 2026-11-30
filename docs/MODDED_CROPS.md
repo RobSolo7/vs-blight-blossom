@@ -1,6 +1,6 @@
-# Modded crop survey
+# Modded crops
 
-How crops from other mods are picked up, and what was found in RobSolo7's modpack (Vintage Story 1.22.7, scanned 2026-11-30).
+How crops from other mods are picked up, and which popular mods add crops (checked on Vintage Story 1.22.7).
 
 ## How matching works
 
@@ -31,9 +31,11 @@ To add a crop the patterns miss, use `Crops.ExtraFamilyPatterns` in `ModConfig/b
 
 There is no farmable bell pepper in 1.22.
 
-## Crops found in the modpack
+## Crops from other mods
 
-Only **Long-term food** (`pemmican`, v0.7.3) adds farmland crops. The other food and farming mods (Primitive Survival, Ecosystem Flora, Fablewood Foods, Material Needs, Steep and Brew, Expanded Matter, Alchemy, Canned Goods, Natural Fertilizer, Terra Prety, Sheyder, From Golden Combs, Cellarworks, AstraTerra, Scarecrow, Stone Bake Oven and others) add no `cropProps` blocks.
+**Long-term food** (`pemmican`, v0.7.3) adds farmland crops, all covered below. These food and farming mods add no farmland crops, so there's nothing to match: Primitive Survival, Ecosystem Flora, Fablewood Foods, Material Needs, Steep and Brew, Expanded Matter, Alchemy, Canned Goods, Natural Fertilizer, Terra Prety, Sheyder, From Golden Combs, Cellarworks, AstraTerra, Scarecrow, Stone Bake Oven.
+
+Primitive Survival's irrigation vessels and furrows do change farmland moisture, and work with waterlogging: see the *Wet soil and waterlogging* handbook page.
 
 | Crop | Block | Family | Diseases |
 | --- | --- | --- | --- |
@@ -49,3 +51,7 @@ Only **Long-term food** (`pemmican`, v0.7.3) adds farmland crops. The other food
 Wheat, barley, oats, millet, sorghum, maize; kale, broccoli, cauliflower, radish, mustard; celery, dill, coriander, parsley; garlic, leek, shallot, chives; beans, peas, chickpeas, lentils; squash, zucchini, cucumber, melons, gourds; potato, tomato, peppers, chili, eggplant, tobacco; lettuce, artichoke; beet, chard, spinach, quinoa.
 
 Explicitly excluded because a pattern would misfile them: sweet potato, peppermint, coffee and cocoa beans, vanilla.
+
+---
+
+*Blight & Blossom is made with AI. See [Made with AI](../README.md#made-with-ai).*
