@@ -1,25 +1,10 @@
 {
-  "_comment": "Seed strains found in wild crop patches. odds = 1 in N wild patches (scaled by StrainChanceMultiplier in the mod config). namedDiseaseMul applies to the strain's own disease (Resistant/Heirloom); otherDiseaseMul to every other disease. The handbook's Seed strains page is generated from this file.",
-
-  "patchSize": 8,
+  "_comment": "Seed strains found in wild crop patches. These are the mod defaults: players change them in ModConfig/blightblossom.json (StrainTypes section), where propagation, fatigue and patch size also live (Strains section). odds = 1 in N wild patches (scaled by Strains.ChanceMultiplier). namedDiseaseMul applies to the strain's own disease (Resistant/Heirloom); otherDiseaseMul to every other disease. The handbook's Seed strains page is generated from this file.",
 
   "strains": [
     { "code": "resistant", "odds": 150,  "hasNamedDisease": true,  "namedDiseaseMul": 0.15, "otherDiseaseMul": 1.0, "yieldMul": 1.0,  "color": "#6fb3d2" },
     { "code": "hardy",     "odds": 500,  "hasNamedDisease": false, "namedDiseaseMul": 0.6,  "otherDiseaseMul": 0.6, "yieldMul": 0.9,  "color": "#8fbf6a" },
     { "code": "bountiful", "odds": 1500, "hasNamedDisease": false, "namedDiseaseMul": 1.0,  "otherDiseaseMul": 1.0, "yieldMul": 1.25, "color": "#e0b23c" },
     { "code": "heirloom",  "odds": 5000, "hasNamedDisease": true,  "namedDiseaseMul": 0.15, "otherDiseaseMul": 0.6, "yieldMul": 1.1,  "color": "#c07be0" }
-  ],
-
-  "propagation": {
-    "seeds": 2,
-    "extraSeedChance": 0.5,
-    "loseAtSeverity": 0.5
-  },
-
-  "fatigue": {
-    "plantsPerArea": 64,
-    "areaChunks": 3,
-    "chancePerHarvest": 0.1,
-    "years": 2
-  }
+  ]
 }

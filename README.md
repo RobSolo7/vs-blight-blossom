@@ -53,14 +53,15 @@ Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fi
 
 | Path | What it is |
 | --- | --- |
-| `src/BlightBlossomModSystem.cs` | Startup: loads config and data, attaches disease tracking to crops, `/blight` commands |
+| `src/BlightBlossomModSystem.cs` | Startup: loads config and data, attaches disease tracking to crops, sends server settings to players, `/blight` commands |
+| `src/Data/ModConfig.cs`, `ConfigLoader.cs` | The config file: sections, defaults, per-disease and per-strain entries, updating older files |
 | `src/Disease/DiseaseEngine.cs` | All disease rules: infection rolls, progression, death, soil decay, lime, yield loss |
 | `src/Disease/CropRegistry.cs` | Matches every crop block (vanilla or modded) to a family |
 | `src/Disease/FieldState.cs` | Per-farmland disease state, saved inside the vanilla farmland data |
 | `src/Disease/DiseaseCropBehavior.cs` | Crop behavior hooked into vanilla growth (including catch-up growth) |
 | `src/Patches/FarmlandPatches.cs` | Harmony patches: save/load, harvest, yield, info text, lime, crop tint |
 | `src/Strains/` | Seed strains: wild patch rolls, strain seed drops, effects, fatigue |
-| `resources/assets/blightblossom/config/strains.json` | Strain odds, effects, propagation and fatigue rules |
+| `resources/assets/blightblossom/config/strains.json` | Default strain odds and effects (players change them in the config) |
 | `src/Client/` | Visible symptoms: spore particles and tinted crop textures |
 | `resources/assets/blightblossom/config/families.json` | Families and their wildcard crop-name patterns |
 | `resources/assets/blightblossom/config/pathogens.json` | Every disease's hosts, triggers, spread and soil persistence |
@@ -78,26 +79,20 @@ Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fi
 
 ## Config
 
-`VintagestoryData/ModConfig/blightblossom.json` is created on first run:
+`VintagestoryData/ModConfig/blightblossom.json` is created on first run with every setting filled in. It's split into sections:
 
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `DiseaseRateMultiplier` | 1.0 | Multiplies every infection chance; 0 stops new infections |
-| `ProgressionMultiplier` | 1.0 | How fast sick plants get worse |
-| `LethalDiseases` | true | If false, lethal diseases stop at 99% and only cut yield |
-| `SoilPersistenceMultiplier` | 1.0 | Multiplies every soil half-life |
-| `DisabledPathogens` | [] | Pathogen codes to switch off |
-| `ExtraFamilyPatterns` | {} | Add modded crops to a family, e.g. `{ "nightshades": ["*eggplant*"] }` |
-| `ExtraExcludedCrops` | [] | Crop patterns that never get diseases |
-| `DefaultSoilPh` / `LimePhPerUse` / `MaxSoilPh` | 6.3 / 0.5 / 8.0 | Soil pH and liming |
-| `PhDriftPerYear` | 0.5 | How fast lime washes out |
-| `OverLimePh` / `OverLimeGrowthPenalty` | 7.5 / 0.2 | Over-liming slows phosphorus crops |
-| `LimeItems` | `["game:lime"]` | Items accepted as lime (wildcards allowed) |
-| `StrainsEnabled` | true | Wild crop patches can carry seed strains |
-| `StrainChanceMultiplier` | 1.0 | Multiplies every strain's chance (2 = twice as common) |
-| `SymptomParticles` | true | Client: sick crops give off disease-coloured spores |
-| `SymptomTint` | true | Client: sick crops show their disease's look |
-| `LogCropAssignments` | true | Log which crops landed in which family at startup |
+| Section | Covers |
+| --- | --- |
+| `Disease` | Infection rate, how fast plants worsen, whether diseases kill, yield loss, spread between neighbours, severity thresholds |
+| `Soil` | How long disease lasts in the soil and how much a sick plant leaves behind |
+| `Lime` | Which items count as lime, pH per use, pH limits, wash-out, over-liming |
+| `Strains` | Rarity, chat message, seeds per harvest, losing a strain, strain fatigue |
+| `Visuals` | Particles and symptom textures (each player's own choice, even on a server) |
+| `Crops` | Add modded crops to a family, or exclude crops |
+| `Pathogens` | Every disease, with all its numbers: on/off, hosts, deadly or yield, chances, spread, soil, weather window, lime effects |
+| `StrainTypes` | Every strain: on/off, odds, protection, yield |
+
+**[docs/CONFIG.md](docs/CONFIG.md)** explains every setting, with quick recipes ("fewer diseases", "turn off one disease", "strains twice as common"). In multiplayer the server's file sets the rules. Restart after editing.
 
 ## Admin commands
 

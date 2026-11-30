@@ -32,6 +32,24 @@ namespace BlightBlossom.Strains
                 api.Logger.Error("[blightblossom] Could not read strains.json: {0}", e.Message);
                 file = new StrainsFile();
             }
+            ApplyConfig(api, BlightBlossomModSystem.Instance?.Config);
+            byCode = file.Strains.ToDictionary(s => s.Code);
+        }
+
+        /// <summary>Applies the StrainTypes section of the mod config on top of the mod defaults (and lists every strain there).</summary>
+        public static void ApplyConfig(ICoreAPI api, BlightConfig config)
+        {
+            if (config == null || file == null) return;
+            config.StrainTypes ??= new Dictionary<string, Newtonsoft.Json.Linq.JObject>();
+            try
+            {
+                var unknown = BlightConfig.MergeEntries(config.StrainTypes, file.Strains, s => s.Code, "Code", "Color");
+                foreach (var u in unknown) api?.Logger.Warning("[blightblossom] Config StrainTypes has '{0}', which is not a strain. Ignored.", u);
+            }
+            catch (Exception e)
+            {
+                api?.Logger.Error("[blightblossom] Could not apply StrainTypes from the config: {0}", e.Message);
+            }
             byCode = file.Strains.ToDictionary(s => s.Code);
         }
 

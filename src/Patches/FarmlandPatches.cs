@@ -66,7 +66,7 @@ namespace BlightBlossom.Patches
         {
             var config = BlightBlossomModSystem.Instance?.Config;
             if (config == null) return;
-            DiseaseEngine.AppendInfo(__instance, dsc, config.DefaultSoilPh);
+            DiseaseEngine.AppendInfo(__instance, dsc, config.Lime.DefaultSoilPh, config.Soil.ShowInInfoAbove);
         }
     }
 

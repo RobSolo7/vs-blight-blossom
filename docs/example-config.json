@@ -1,0 +1,551 @@
+{
+  "_readme": "Blight & Blossom settings. Every option is explained at https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md . Restart the game (or server) after editing. Delete this file to restore all defaults; delete one entry under Pathogens or StrainTypes to reset just that one.",
+  "ConfigVersion": 2,
+  "Disease": {
+    "RateMultiplier": 1.0,
+    "ProgressionMultiplier": 1.0,
+    "LethalDiseases": true,
+    "YieldLossMultiplier": 1.0,
+    "LethalHarvestYieldLoss": 0.8,
+    "MaxInfectionChance": 0.95,
+    "StartingSeverity": 0.05,
+    "MinProgressionInBadWeather": 0.3,
+    "TemperatureFadeDegrees": 5.0,
+    "WaterloggedAbove": 0.8,
+    "HighNitrogenAbove": 75.0,
+    "NeighbourSpreadMultiplier": 1.0,
+    "NeighbourMinSeverity": 0.1,
+    "SymptomsShowAt": 0.25,
+    "HeavyAt": 0.5,
+    "DyingAt": 0.85
+  },
+  "Soil": {
+    "PersistenceMultiplier": 1.0,
+    "InfectionMultiplier": 1.0,
+    "DepositMultiplier": 1.0,
+    "SpillMultiplier": 1.0,
+    "ClearBelow": 0.002,
+    "ShowInInfoAbove": 0.02
+  },
+  "Lime": {
+    "Items": [
+      "game:lime"
+    ],
+    "DefaultSoilPh": 6.3,
+    "PhPerUse": 0.5,
+    "MaxPh": 8.0,
+    "PhDriftPerYear": 0.5,
+    "OverLimePh": 7.5,
+    "OverLimeGrowthPenalty": 0.2
+  },
+  "Strains": {
+    "Enabled": true,
+    "ChanceMultiplier": 1.0,
+    "FoundMessage": true,
+    "PatchSize": 8,
+    "SeedsPerHarvest": 2,
+    "ExtraSeedChance": 0.5,
+    "LoseAtSeverity": 0.5,
+    "FatigueEnabled": true,
+    "FatiguePlantsPerArea": 64,
+    "FatigueAreaChunks": 3,
+    "FatigueChancePerHarvest": 0.1,
+    "FatigueYears": 2.0
+  },
+  "Visuals": {
+    "Particles": true,
+    "ParticleAmount": 1.0,
+    "ParticleRange": 48.0,
+    "ParticleIntervalMs": 300,
+    "SymptomTextures": true
+  },
+  "Crops": {
+    "ExtraFamilyPatterns": {},
+    "ExtraExcludedCrops": []
+  },
+  "Pathogens": {
+    "takeall": {
+      "Enabled": true,
+      "Hosts": {
+        "family:grasses": 1.0,
+        "rice": 0.6,
+        "rye": 0.3,
+        "corn": 0.2,
+        "maize": 0.2,
+        "sugarcane": 0.1
+      },
+      "Effect": "Yield",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.005,
+      "Progression": 0.15,
+      "NeighbourRadius": 1,
+      "NeighbourWeight": 0.1,
+      "SoilBorne": true,
+      "SoilWeight": 0.7,
+      "SoilHalfLifeMonths": 2.0,
+      "SoilDeposit": 0.7,
+      "SpillToNeighbours": 0.3,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 5.0,
+        "TempMax": 28.0,
+        "MoistureMin": 0.3,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "clubroot": {
+      "Enabled": true,
+      "Hosts": {
+        "family:brassicas": 1.0
+      },
+      "Effect": "Lethal",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.006,
+      "Progression": 0.15,
+      "NeighbourRadius": 1,
+      "NeighbourWeight": 0.15,
+      "SoilBorne": true,
+      "SoilWeight": 0.6,
+      "SoilHalfLifeMonths": 18.0,
+      "SoilDeposit": 0.6,
+      "SpillToNeighbours": 0.25,
+      "WaterloggedMul": 1.5,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 12.0,
+        "TempMax": 30.0,
+        "MoistureMin": 0.5,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 7.2,
+        "InfectionMul": 0.2,
+        "FastDecayAbove": 7.0,
+        "DecayMul": 2.0
+      }
+    },
+    "whiterot": {
+      "Enabled": true,
+      "Hosts": {
+        "family:alliums": 1.0
+      },
+      "Effect": "Lethal",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.004,
+      "Progression": 0.2,
+      "NeighbourRadius": 2,
+      "NeighbourWeight": 0.2,
+      "SoilBorne": true,
+      "SoilWeight": 0.7,
+      "SoilHalfLifeMonths": 60.0,
+      "SoilDeposit": 0.8,
+      "SpillToNeighbours": 0.35,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 8.0,
+        "TempMax": 24.0,
+        "MoistureMin": 0.4,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "fusariumwilt": {
+      "Enabled": true,
+      "Hosts": {
+        "family:flax": 1.0
+      },
+      "Effect": "Lethal",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.006,
+      "Progression": 0.18,
+      "NeighbourRadius": 1,
+      "NeighbourWeight": 0.12,
+      "SoilBorne": true,
+      "SoilWeight": 0.6,
+      "SoilHalfLifeMonths": 30.0,
+      "SoilDeposit": 0.7,
+      "SpillToNeighbours": 0.25,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 15.0,
+        "TempMax": 32.0,
+        "MoistureMin": 0.0,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 7.2,
+        "InfectionMul": 0.7,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "whitemold": {
+      "Enabled": true,
+      "Hosts": {
+        "family:asters": 1.0,
+        "family:legumes": 0.8,
+        "family:umbellifers": 0.6,
+        "family:brassicas": 0.5,
+        "family:nightshades": 0.5,
+        "family:cucurbits": 0.4,
+        "licorice": 0.3
+      },
+      "Effect": "Yield",
+      "MaxYieldLoss": 0.7,
+      "BaseChance": 0.005,
+      "Progression": 0.2,
+      "NeighbourRadius": 2,
+      "NeighbourWeight": 0.12,
+      "SoilBorne": true,
+      "SoilWeight": 0.5,
+      "SoilHalfLifeMonths": 12.0,
+      "SoilDeposit": 0.5,
+      "SpillToNeighbours": 0.2,
+      "WaterloggedMul": 1.5,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 10.0,
+        "TempMax": 25.0,
+        "MoistureMin": 0.6,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "phytophthora": {
+      "Enabled": true,
+      "Hosts": {
+        "family:cucurbits": 1.0,
+        "family:nightshades": 0.8,
+        "potato*": 0.3,
+        "family:legumes": 0.3
+      },
+      "Effect": "Lethal",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.004,
+      "Progression": 0.3,
+      "NeighbourRadius": 2,
+      "NeighbourWeight": 0.2,
+      "SoilBorne": true,
+      "SoilWeight": 0.6,
+      "SoilHalfLifeMonths": 9.0,
+      "SoilDeposit": 0.6,
+      "SpillToNeighbours": 0.4,
+      "WaterloggedMul": 3.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 20.0,
+        "TempMax": 32.0,
+        "MoistureMin": 0.75,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "lateblight": {
+      "Enabled": true,
+      "Hosts": {
+        "potato*": 1.0,
+        "tomato*": 1.0
+      },
+      "Effect": "Lethal",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.006,
+      "Progression": 0.3,
+      "NeighbourRadius": 6,
+      "NeighbourWeight": 0.08,
+      "SoilBorne": false,
+      "SoilWeight": 0.6,
+      "SoilHalfLifeMonths": 3.0,
+      "SoilDeposit": 0.6,
+      "SpillToNeighbours": 0.25,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 10.0,
+        "TempMax": 24.0,
+        "MoistureMin": 0.5,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "grainrust": {
+      "Enabled": true,
+      "Hosts": {
+        "family:grasses": 1.0,
+        "rye": 0.6,
+        "corn": 0.5,
+        "maize": 0.5,
+        "sugarcane": 0.3,
+        "rice": 0.0,
+        "wildrice": 0.0
+      },
+      "Effect": "Yield",
+      "MaxYieldLoss": 0.4,
+      "BaseChance": 0.006,
+      "Progression": 0.2,
+      "NeighbourRadius": 5,
+      "NeighbourWeight": 0.06,
+      "SoilBorne": false,
+      "SoilWeight": 0.6,
+      "SoilHalfLifeMonths": 3.0,
+      "SoilDeposit": 0.6,
+      "SpillToNeighbours": 0.25,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 15.0,
+        "TempMax": 30.0,
+        "MoistureMin": 0.4,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "riceblast": {
+      "Enabled": true,
+      "Hosts": {
+        "rice": 1.0,
+        "wildrice": 0.8
+      },
+      "Effect": "Lethal",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.006,
+      "Progression": 0.2,
+      "NeighbourRadius": 4,
+      "NeighbourWeight": 0.1,
+      "SoilBorne": false,
+      "SoilWeight": 0.6,
+      "SoilHalfLifeMonths": 3.0,
+      "SoilDeposit": 0.6,
+      "SpillToNeighbours": 0.25,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 3.0,
+      "Trigger": {
+        "TempMin": 20.0,
+        "TempMax": 30.0,
+        "MoistureMin": 0.0,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "powderymildew": {
+      "Enabled": true,
+      "Hosts": {
+        "family:cucurbits": 1.0
+      },
+      "Effect": "Yield",
+      "MaxYieldLoss": 0.2,
+      "BaseChance": 0.01,
+      "Progression": 0.2,
+      "NeighbourRadius": 3,
+      "NeighbourWeight": 0.08,
+      "SoilBorne": false,
+      "SoilWeight": 0.6,
+      "SoilHalfLifeMonths": 3.0,
+      "SoilDeposit": 0.6,
+      "SpillToNeighbours": 0.25,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 20.0,
+        "TempMax": 32.0,
+        "MoistureMin": 0.0,
+        "MoistureMax": 0.6,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "cassavamosaic": {
+      "Enabled": true,
+      "Hosts": {
+        "family:spurges": 1.0
+      },
+      "Effect": "Yield",
+      "MaxYieldLoss": 0.6,
+      "BaseChance": 0.006,
+      "Progression": 0.15,
+      "NeighbourRadius": 4,
+      "NeighbourWeight": 0.12,
+      "SoilBorne": false,
+      "SoilWeight": 0.6,
+      "SoilHalfLifeMonths": 3.0,
+      "SoilDeposit": 0.6,
+      "SpillToNeighbours": 0.25,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 20.0,
+        "TempMax": 40.0,
+        "MoistureMin": 0.0,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "heartrot": {
+      "Enabled": true,
+      "Hosts": {
+        "family:bromeliads": 1.0
+      },
+      "Effect": "Lethal",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.02,
+      "Progression": 0.3,
+      "NeighbourRadius": 1,
+      "NeighbourWeight": 0.05,
+      "SoilBorne": true,
+      "SoilWeight": 0.3,
+      "SoilHalfLifeMonths": 3.0,
+      "SoilDeposit": 0.4,
+      "SpillToNeighbours": 0.2,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": 15.0,
+        "TempMax": 40.0,
+        "MoistureMin": 0.9,
+        "MoistureMax": 1.0,
+        "MaxStage": 0
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    },
+    "dampingoff": {
+      "Enabled": true,
+      "Hosts": {
+        "family:amaranths": 0.8,
+        "family:legumes": 0.5,
+        "family:grasses": 0.3,
+        "family:brassicas": 0.4,
+        "family:umbellifers": 0.4,
+        "family:alliums": 0.3,
+        "family:cucurbits": 0.5,
+        "family:nightshades": 0.5,
+        "family:asters": 0.4,
+        "family:flax": 0.3,
+        "family:spurges": 0.2
+      },
+      "Effect": "Lethal",
+      "MaxYieldLoss": 0.5,
+      "BaseChance": 0.01,
+      "Progression": 0.6,
+      "NeighbourRadius": 0,
+      "NeighbourWeight": 0.15,
+      "SoilBorne": true,
+      "SoilWeight": 0.4,
+      "SoilHalfLifeMonths": 1.0,
+      "SoilDeposit": 0.3,
+      "SpillToNeighbours": 0.1,
+      "WaterloggedMul": 1.0,
+      "HighNitrogenMul": 1.0,
+      "Trigger": {
+        "TempMin": -5.0,
+        "TempMax": 18.0,
+        "MoistureMin": 0.85,
+        "MoistureMax": 1.0,
+        "MaxStage": 3
+      },
+      "Ph": {
+        "SuppressAbove": 99.0,
+        "InfectionMul": 1.0,
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0
+      }
+    }
+  },
+  "StrainTypes": {
+    "resistant": {
+      "Enabled": true,
+      "Odds": 150.0,
+      "HasNamedDisease": true,
+      "NamedDiseaseMul": 0.15,
+      "OtherDiseaseMul": 1.0,
+      "YieldMul": 1.0
+    },
+    "hardy": {
+      "Enabled": true,
+      "Odds": 500.0,
+      "HasNamedDisease": false,
+      "NamedDiseaseMul": 0.6,
+      "OtherDiseaseMul": 0.6,
+      "YieldMul": 0.9
+    },
+    "bountiful": {
+      "Enabled": true,
+      "Odds": 1500.0,
+      "HasNamedDisease": false,
+      "NamedDiseaseMul": 1.0,
+      "OtherDiseaseMul": 1.0,
+      "YieldMul": 1.25
+    },
+    "heirloom": {
+      "Enabled": true,
+      "Odds": 5000.0,
+      "HasNamedDisease": true,
+      "NamedDiseaseMul": 0.15,
+      "OtherDiseaseMul": 0.6,
+      "YieldMul": 1.1
+    }
+  },
+  "LogCropAssignments": true
+}

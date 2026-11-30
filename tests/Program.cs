@@ -43,6 +43,17 @@ static class Program
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
         string cfgDir = Path.Combine(root, "resources/assets/blightblossom/config");
 
+        // Example config: the file a new world writes, with every disease and strain filled in.
+        //   dotnet run -c Release -- example-config <out.json>
+        if (args.Length == 2 && args[0] == "example-config")
+        {
+            var ex = new BlightConfig();
+            BlightConfig.MergeEntries(ex.Pathogens, JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens, p => p.Code, "Code", "Look", "Color");
+            BlightConfig.MergeEntries(ex.StrainTypes, JsonConvert.DeserializeObject<StrainsFile>(File.ReadAllText(Path.Combine(cfgDir, "strains.json"))).Strains, x => x.Code, "Code", "Color");
+            File.WriteAllText(args[1], ConfigLoader.Serialize(ex));
+            return 0;
+        }
+
         Console.WriteLine("1. Data files");
         var families = JsonConvert.DeserializeObject<FamiliesFile>(File.ReadAllText(Path.Combine(cfgDir, "families.json")));
         var pathogens = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json")));
@@ -214,7 +225,82 @@ static class Program
             Check(!fs2.HasStrain && fs2.PlantMaxSeverity == 0 && !fs2.PlantInfected, "harvest clears the plant's strain and history");
         }
 
-        Console.WriteLine("6. Harmony patch targets");
+        Console.WriteLine("6. Config");
+        {
+            // Defaults round-trip and every section is present
+            var def = new BlightConfig();
+            var back = ConfigLoader.Parse(ConfigLoader.Serialize(def));
+            Check(back.Disease.RateMultiplier == 1 && back.Lime.Items.Count == 1 && back.Strains.SeedsPerHarvest == 2 && back.Visuals.ParticleRange == 48,
+                "default config saves and loads unchanged (lime list not duplicated)");
+
+            // Old flat layout moves into sections
+            var v1 = "{ \"DiseaseRateMultiplier\": 2.5, \"LimeItems\": [\"game:lime\", \"mymod:chalk\"], \"StrainsEnabled\": false, \"SymptomTint\": false, \"DisabledPathogens\": [\"whiterot\"], \"ExtraExcludedCrops\": [\"*mint*\"] }";
+            var m = ConfigLoader.Parse(v1);
+            Check(m.Disease.RateMultiplier == 2.5f && m.Lime.Items.SequenceEqual(new[] { "game:lime", "mymod:chalk" }) && !m.Strains.Enabled
+                  && !m.Visuals.SymptomTextures && m.Crops.ExtraExcludedCrops.Contains("*mint*") && m.ConfigVersion == def.ConfigVersion,
+                "old flat config is moved into the new sections");
+            var defs = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            BlightConfig.MergeEntries(m.Pathogens, defs, p => p.Code, "Code", "Look", "Color");
+            Check(!defs.First(p => p.Code == "whiterot").Enabled && defs.Where(p => p.Code != "whiterot").All(p => p.Enabled), "old DisabledPathogens becomes Enabled: false");
+
+            // Per-disease entries: user values win, everything else is listed with its default
+            var cfg2 = new BlightConfig();
+            cfg2.Pathogens["clubroot"] = Newtonsoft.Json.Linq.JObject.Parse("{ \"BaseChance\": 0.5, \"Effect\": \"Yield\", \"Hosts\": { \"family:brassicas\": 0.2 }, \"Trigger\": { \"TempMin\": 2 } }");
+            cfg2.Pathogens["nosuchthing"] = new Newtonsoft.Json.Linq.JObject();
+            var defs2 = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            var club0 = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens.First(p => p.Code == "clubroot");
+            var unknown = BlightConfig.MergeEntries(cfg2.Pathogens, defs2, p => p.Code, "Code", "Look", "Color");
+            var club = defs2.First(p => p.Code == "clubroot");
+            Check(club.BaseChance == 0.5f && club.Effect == EffectType.Yield && club.Hosts["family:brassicas"] == 0.2f && club.Trigger.TempMin == 2,
+                "a disease's config entry overrides its defaults (incl. hosts and trigger)");
+            Check(club.Trigger.TempMax == club0.Trigger.TempMax && club.SoilHalfLifeMonths == club0.SoilHalfLifeMonths && club.Ph.SuppressAbove == club0.Ph.SuppressAbove,
+                "fields left out of the entry keep their defaults");
+            Check(cfg2.Pathogens.Count == defs2.Length + 1 && unknown.SequenceEqual(new[] { "nosuchthing" }), "every disease is listed in the config; unknown entries are reported");
+            var entry = cfg2.Pathogens["clubroot"];
+            Check(entry["Effect"]?.ToString() == "Yield" && entry["Code"] == null && entry["Look"] == null && entry["Trigger"]?["TempMax"] != null && entry["Enabled"] != null,
+                "written entry is complete and readable (effect as a word, no internal fields)");
+
+            // Per-strain entries
+            var sf = JsonConvert.DeserializeObject<StrainsFile>(File.ReadAllText(Path.Combine(cfgDir, "strains.json")));
+            var cfg3 = new BlightConfig();
+            cfg3.StrainTypes["bountiful"] = Newtonsoft.Json.Linq.JObject.Parse("{ \"Odds\": 3000, \"YieldMul\": 1.5 }");
+            cfg3.StrainTypes["hardy"] = Newtonsoft.Json.Linq.JObject.Parse("{ \"Enabled\": false }");
+            BlightBlossom.Strains.StrainCatalog.Set(sf);
+            BlightBlossom.Strains.StrainCatalog.ApplyConfig(null, cfg3);
+            Check(BlightBlossom.Strains.StrainCatalog.Get("bountiful").Odds == 3000 && BlightBlossom.Strains.StrainCatalog.YieldMul("bountiful") == 1.5f,
+                "strain config entry changes odds and yield");
+            int hardyHits = 0;
+            for (int i = 0; i < 200000; i++)
+                if (BlightBlossom.Strains.StrainService.Roll(BlightBlossom.Strains.StrainService.Hash01(1, i, 0, 3), sf.Strains, 1f)?.Code == "hardy") hardyHits++;
+            Check(hardyHits == 0 && cfg3.StrainTypes.Count == 4 && cfg3.StrainTypes["resistant"]["Color"] == null, "a disabled strain is never found; all four strains listed");
+
+            // Severity bands
+            var d = new DiseaseSettings { SymptomsShowAt = 0.4f, HeavyAt = 0.6f, DyingAt = 0.9f };
+            SeverityBands.Set(d);
+            Check(SeverityBands.Stage(0.3f) == 0 && SeverityBands.Stage(0.45f) == 1 && SeverityBands.Stage(0.7f) == 2 && SeverityBands.Word(0.95f) == "dying",
+                "severity thresholds follow the config");
+            SeverityBands.Set(new DiseaseSettings { SymptomsShowAt = 0.7f, HeavyAt = 0.2f, DyingAt = 0.1f });
+            Check(SeverityBands.HeavyAt >= SeverityBands.ShowAt && SeverityBands.DyingAt >= SeverityBands.HeavyAt, "out-of-order thresholds are kept in order");
+            SeverityBands.Set(new DiseaseSettings());
+
+            // Multiplayer: server settings, client's own visuals
+            var server = new BlightConfig(); server.Disease.HeavyAt = 0.7f; server.Visuals.Particles = true;
+            var client = new BlightConfig(); client.Visuals.Particles = false; client.Visuals.ParticleRange = 20;
+            var merged = ConfigLoader.FromServer(ConfigLoader.Serialize(server), client);
+            Check(merged.Disease.HeavyAt == 0.7f && !merged.Visuals.Particles && merged.Visuals.ParticleRange == 20, "client takes the server's rules but keeps its own visuals");
+
+            // Every config field is documented
+            string doc = File.ReadAllText(Path.Combine(root, "docs/CONFIG.md"));
+            var missing = new[] { typeof(DiseaseSettings), typeof(SoilSettings), typeof(LimeSettings), typeof(StrainSettings), typeof(VisualSettings), typeof(CropSettings) }
+                .SelectMany(t => t.GetFields().Select(f => t.Name.Replace("Settings", "") + "." + f.Name))
+                .Concat(typeof(PathogenDef).GetFields().Select(f => "Pathogens." + f.Name).Where(n => !n.EndsWith(".Code") && !n.EndsWith(".Look") && !n.EndsWith(".Color")))
+                .Concat(typeof(StrainDef).GetFields().Select(f => "StrainTypes." + f.Name).Where(n => !n.EndsWith(".Code") && !n.EndsWith(".Color")))
+                .Where(n => !doc.Contains("`" + n.Substring(n.IndexOf('.') + 1) + "`"))
+                .ToList();
+            Check(missing.Count == 0, "every config setting is in docs/CONFIG.md " + string.Join(", ", missing));
+        }
+
+        Console.WriteLine("7. Harmony patch targets");
         var asm = typeof(BlightBlossom.BlightBlossomModSystem).Assembly;
         foreach (var t in asm.GetTypes().Where(t => t.GetCustomAttributes<HarmonyPatch>().Any()))
         {

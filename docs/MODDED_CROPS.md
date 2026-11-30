@@ -11,7 +11,7 @@ At startup every block with `cropProps` (vanilla or modded) gets a **type name**
 
 The type name and the full block code are matched against the wildcard patterns in `config/families.json`, first match wins. Anything that matches no family, or matches `exclude`, gets no diseases.
 
-To add a crop the patterns miss, use `ExtraFamilyPatterns` in `ModConfig/blightblossom.json`. Run `/blight crops` in game, or check the server log at startup, to see every assignment.
+To add a crop the patterns miss, use `Crops.ExtraFamilyPatterns` in `ModConfig/blightblossom.json`. Run `/blight crops` in game, or check the server log at startup, to see every assignment.
 
 ## Vanilla crops (1.22)
 

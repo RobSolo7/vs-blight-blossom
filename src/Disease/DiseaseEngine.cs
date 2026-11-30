@@ -30,7 +30,7 @@ namespace BlightBlossom.Disease
             Config = config;
             Crops = crops;
             Pathogens = pathogens
-                .Where(p => !config.DisabledPathogens.Contains(p.Code))
+                .Where(p => p.Enabled)
                 .ToDictionary(p => p.Code);
         }
 
@@ -43,7 +43,7 @@ namespace BlightBlossom.Disease
         public void UpdateSoil(FieldState st)
         {
             double now = NowHours;
-            if (float.IsNaN(st.Ph)) st.Ph = Config.DefaultSoilPh;
+            if (float.IsNaN(st.Ph)) st.Ph = Config.Lime.DefaultSoilPh;
             if (st.LastSoilUpdateHours < 0) { st.LastSoilUpdateHours = now; return; }
 
             double hours = now - st.LastSoilUpdateHours;
@@ -56,17 +56,17 @@ namespace BlightBlossom.Disease
             foreach (var code in st.Inoculum.Keys.ToList())
             {
                 if (!Pathogens.TryGetValue(code, out var p)) { st.Inoculum.Remove(code); continue; }
-                double halfLife = Math.Max(0.1, p.SoilHalfLifeMonths * Api.World.Calendar.DaysPerMonth * Config.SoilPersistenceMultiplier);
+                double halfLife = Math.Max(0.1, p.SoilHalfLifeMonths * Api.World.Calendar.DaysPerMonth * Config.Soil.PersistenceMultiplier);
                 if (st.Ph >= p.Ph.FastDecayAbove) halfLife /= Math.Max(1, p.Ph.DecayMul);
                 float v = (float)(st.Inoculum[code] * Math.Pow(0.5, days / halfLife));
-                if (v < 0.002f) st.Inoculum.Remove(code); else st.Inoculum[code] = v;
+                if (v < Config.Soil.ClearBelow) st.Inoculum.Remove(code); else st.Inoculum[code] = v;
             }
 
             // Lime slowly leaches out, never below the default pH.
-            if (st.Ph > Config.DefaultSoilPh)
+            if (st.Ph > Config.Lime.DefaultSoilPh)
             {
                 double years = days / Math.Max(1, Api.World.Calendar.DaysPerYear);
-                st.Ph = (float)Math.Max(Config.DefaultSoilPh, st.Ph - years * Config.PhDriftPerYear);
+                st.Ph = (float)Math.Max(Config.Lime.DefaultSoilPh, st.Ph - years * Config.Lime.PhDriftPerYear);
             }
         }
 
@@ -101,14 +101,14 @@ namespace BlightBlossom.Disease
             {
                 // Disease gets worse.
                 float susc = CropRegistry.Susceptibility(current, crop);
-                float weather = Math.Max(0.3f, WeatherFactor(current, temp, moisture, newStage));
+                float weather = Math.Max(Config.Disease.MinProgressionInBadWeather, WeatherFactor(current, temp, moisture, newStage, Config.Disease.TemperatureFadeDegrees));
                 st.SetSeverity(Math.Min(1f, st.PlantSeverity
-                    + current.Progression * Config.ProgressionMultiplier * (float)Math.Sqrt(Math.Max(0.05f, susc)) * weather));
+                    + current.Progression * Config.Disease.ProgressionMultiplier * (float)Math.Sqrt(Math.Max(0.05f, susc)) * weather));
                 dirty = true;
 
                 if (current.Effect == EffectType.Lethal && st.PlantSeverity >= 1f)
                 {
-                    if (Config.LethalDiseases)
+                    if (Config.Disease.LethalDiseases)
                     {
                         KillCrop(be, cropBlock, st, current);
                         handling = EnumHandling.PreventSubsequent;
@@ -134,7 +134,7 @@ namespace BlightBlossom.Disease
                     if (chance > 0 && Rand.NextDouble() < chance)
                     {
                         st.PlantPathogen = p.Code;
-                        st.SetSeverity(0.05f);
+                        st.SetSeverity(Math.Clamp(Config.Disease.StartingSeverity, 0.001f, 1f));
                         dirty = true;
                         break;
                     }
@@ -145,8 +145,8 @@ namespace BlightBlossom.Disease
 
             // Over-liming locks up phosphorus.
             if (cropBlock.CropProps?.RequiredNutrient == EnumSoilNutrient.P
-                && st.Ph > Config.OverLimePh
-                && Rand.NextDouble() < Config.OverLimeGrowthPenalty)
+                && st.Ph > Config.Lime.OverLimePh
+                && Rand.NextDouble() < Config.Lime.OverLimeGrowthPenalty)
             {
                 handling = EnumHandling.PreventSubsequent;
                 return false;
@@ -158,31 +158,32 @@ namespace BlightBlossom.Disease
         public float InfectionChance(BlockEntityFarmland be, FieldState st, PathogenDef p, CropInfo crop, float susc,
             float temp, float moisture, float nitrogen, int stage)
         {
-            float weather = WeatherFactor(p, temp, moisture, stage);
+            float weather = WeatherFactor(p, temp, moisture, stage, Config.Disease.TemperatureFadeDegrees);
             if (weather <= 0) return 0;
 
-            float soil = p.SoilBorne ? st.GetInoculum(p.Code) * p.SoilWeight : 0;
+            float soil = p.SoilBorne ? st.GetInoculum(p.Code) * p.SoilWeight * Config.Soil.InfectionMultiplier : 0;
             float neighbours = NeighbourPressure(be.Pos, p);
 
-            float chance = (p.BaseChance + soil + neighbours) * susc * weather * Config.DiseaseRateMultiplier;
+            float chance = (p.BaseChance + soil + neighbours) * susc * weather * Config.Disease.RateMultiplier;
 
-            if (moisture > 0.8f) chance *= p.WaterloggedMul;
-            if (nitrogen > 75f) chance *= p.HighNitrogenMul;
+            if (moisture > Config.Disease.WaterloggedAbove) chance *= p.WaterloggedMul;
+            if (nitrogen > Config.Disease.HighNitrogenAbove) chance *= p.HighNitrogenMul;
             if (!float.IsNaN(st.Ph) && st.Ph >= p.Ph.SuppressAbove) chance *= p.Ph.InfectionMul;
             if (st.HasStrain) chance *= StrainCatalog.DiseaseMul(st.Strain, st.StrainDisease, p.Code, st.StrainWorn);
 
-            return Math.Min(0.95f, chance);
+            return Math.Min(Config.Disease.MaxInfectionChance, chance);
         }
 
-        /// <summary>0..1: how well current conditions suit the pathogen. Soft 5°C edges.</summary>
-        public static float WeatherFactor(PathogenDef p, float temp, float moisture, int stage)
+        /// <summary>0..1: how well current conditions suit the pathogen. Fades out over fadeDegrees °C past its range.</summary>
+        public static float WeatherFactor(PathogenDef p, float temp, float moisture, int stage, float fadeDegrees = 5f)
         {
+            float fade = Math.Max(0.1f, fadeDegrees);
             var t = p.Trigger;
             if (t.MaxStage > 0 && stage > t.MaxStage) return 0;
 
             float f = 1;
-            if (temp < t.TempMin) f *= Math.Max(0, 1 - (t.TempMin - temp) / 5f);
-            if (temp > t.TempMax) f *= Math.Max(0, 1 - (temp - t.TempMax) / 5f);
+            if (temp < t.TempMin) f *= Math.Max(0, 1 - (t.TempMin - temp) / fade);
+            if (temp > t.TempMax) f *= Math.Max(0, 1 - (temp - t.TempMax) / fade);
             if (t.MoistureMin > 0 && moisture < t.MoistureMin) f *= Math.Max(0, 1 - (t.MoistureMin - moisture) * 4f);
             if (t.MoistureMax < 1 && moisture > t.MoistureMax) f *= Math.Max(0, 1 - (moisture - t.MoistureMax) * 4f);
             return f;
@@ -191,7 +192,8 @@ namespace BlightBlossom.Disease
         float NeighbourPressure(BlockPos center, PathogenDef p)
         {
             int r = Math.Max(0, p.NeighbourRadius);
-            if (r == 0 || p.NeighbourWeight <= 0) return 0;
+            float weight = p.NeighbourWeight * Config.Disease.NeighbourSpreadMultiplier;
+            if (r == 0 || weight <= 0) return 0;
 
             float sum = 0;
             var ba = Api.World.BlockAccessor;
@@ -204,10 +206,10 @@ namespace BlightBlossom.Disease
                 pos.Set(center.X + dx, center.Y + dy, center.Z + dz);
                 if (!(ba.GetBlockEntity(pos) is BlockEntityFarmland nb)) continue;
                 if (!FieldStore.TryGet(nb, out var ns) || ns.PlantPathogen != p.Code) continue;
-                if (ns.PlantSeverity < 0.1f) continue;
+                if (ns.PlantSeverity < Config.Disease.NeighbourMinSeverity) continue;
 
                 float dist = Math.Max(1f, (float)Math.Sqrt(dx * dx + dz * dz));
-                sum += p.NeighbourWeight * ns.PlantSeverity / dist;
+                sum += weight * ns.PlantSeverity / dist;
             }
             return sum;
         }
@@ -235,11 +237,12 @@ namespace BlightBlossom.Disease
         void DepositToSoil(BlockEntityFarmland be, FieldState st, PathogenDef p, float severity)
         {
             if (!p.SoilBorne || severity <= 0) return;
-            float amount = severity * p.SoilDeposit;
+            float amount = severity * p.SoilDeposit * Config.Soil.DepositMultiplier;
             UpdateSoil(st);
             st.AddInoculum(p.Code, amount);
 
-            if (p.SpillToNeighbours <= 0) return;
+            float spill = p.SpillToNeighbours * Config.Soil.SpillMultiplier;
+            if (spill <= 0) return;
             var ba = Api.World.BlockAccessor;
             foreach (var face in BlockFacing.HORIZONTALS)
             {
@@ -247,7 +250,7 @@ namespace BlightBlossom.Disease
                 {
                     var ns = FieldStore.Get(nb);
                     UpdateSoil(ns);
-                    ns.AddInoculum(p.Code, amount * p.SpillToNeighbours);
+                    ns.AddInoculum(p.Code, amount * spill);
                     nb.MarkDirty();
                 }
             }
@@ -278,7 +281,8 @@ namespace BlightBlossom.Disease
             float mul = 1f;
             if (st.PlantInfected && Pathogens.TryGetValue(st.PlantPathogen, out var p))
             {
-                float maxLoss = p.Effect == EffectType.Lethal ? 0.8f : p.MaxYieldLoss;
+                float maxLoss = p.Effect == EffectType.Lethal ? Config.Disease.LethalHarvestYieldLoss : p.MaxYieldLoss * Config.Disease.YieldLossMultiplier;
+                maxLoss = GameMath.Clamp(maxLoss, 0, 1);
                 mul *= 1f - GameMath.Clamp(st.PlantSeverity, 0, 1) * maxLoss;
             }
             if (st.HasStrain) mul *= StrainCatalog.YieldMul(st.Strain);
@@ -302,7 +306,7 @@ namespace BlightBlossom.Disease
         {
             if (config == null || stack?.Collectible?.Code == null) return false;
             string code = stack.Collectible.Code.ToString();
-            return config.LimeItems.Any(pat => Wildcard.Match(pat, code));
+            return config.Lime.Items.Any(pat => Wildcard.Match(pat, code));
         }
 
         /// <summary>Applies one lime to the farmland. Returns false if the soil is already at max pH.</summary>
@@ -310,21 +314,15 @@ namespace BlightBlossom.Disease
         {
             var st = FieldStore.Get(be);
             UpdateSoil(st);
-            if (st.Ph >= Config.MaxSoilPh - 0.01f) return false;
-            st.Ph = Math.Min(Config.MaxSoilPh, st.Ph + Config.LimePhPerUse);
+            if (st.Ph >= Config.Lime.MaxPh - 0.01f || Config.Lime.PhPerUse <= 0) return false;
+            st.Ph = Math.Min(Config.Lime.MaxPh, st.Ph + Config.Lime.PhPerUse);
             be.MarkDirty(true);
             return true;
         }
 
         // ------------------------------------------------------------------ info text
 
-        public static string SeverityWord(float s)
-        {
-            if (s >= 0.85f) return "dying";
-            if (s >= 0.5f) return "heavy";
-            if (s >= 0.25f) return "light";
-            return "trace";
-        }
+        public static string SeverityWord(float s) => SeverityBands.Word(s);
 
         static readonly Dictionary<string, string> severityColors = new Dictionary<string, string>
         {
@@ -332,12 +330,12 @@ namespace BlightBlossom.Disease
         };
 
         /// <summary>Client and server: extra lines for the block info panel.</summary>
-        public static void AppendInfo(BlockEntityFarmland be, StringBuilder dsc, float defaultPh)
+        public static void AppendInfo(BlockEntityFarmland be, StringBuilder dsc, float defaultPh, float soilShowAbove = 0.02f)
         {
             if (!FieldStore.TryGet(be, out var st)) st = null;
 
-            // Plant: only visible once symptoms show (25%+).
-            if (st != null && st.PlantInfected && st.PlantSeverity >= 0.25f)
+            // Plant: only visible once symptoms show.
+            if (st != null && st.PlantInfected && SeverityBands.Stage(st.PlantSeverity) > 0)
             {
                 string word = SeverityWord(st.PlantSeverity);
                 dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>",
@@ -362,7 +360,7 @@ namespace BlightBlossom.Disease
             {
                 foreach (var kv in st.Inoculum.OrderByDescending(k => k.Value))
                 {
-                    if (kv.Value < 0.02f) continue;
+                    if (kv.Value < soilShowAbove) continue;
                     string word = SeverityWord(kv.Value);
                     dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>",
                         severityColors[word],

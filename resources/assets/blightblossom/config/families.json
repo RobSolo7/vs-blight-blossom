@@ -1,5 +1,5 @@
 {
-  "_comment": "Botanical families = disease spread groups. Each pattern is matched (case-insensitive, * = wildcard) against a crop's type name (e.g. 'corn' from 'pemmican:crop-corn-5') and its full block code. First match wins, in the order below. Crops from other mods join automatically when their name matches. Add your own in ModConfig/blightblossom.json -> ExtraFamilyPatterns.",
+  "_comment": "Botanical families = disease spread groups. Each pattern is matched (case-insensitive, * = wildcard) against a crop's type name (e.g. 'corn' from 'pemmican:crop-corn-5') and its full block code. First match wins, in the order below. Crops from other mods join automatically when their name matches. Add your own in ModConfig/blightblossom.json -> Crops.ExtraFamilyPatterns.",
 
   "families": [
     {

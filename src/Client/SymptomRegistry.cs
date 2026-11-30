@@ -31,13 +31,7 @@ namespace BlightBlossom.Client
 
         public static readonly ConcurrentDictionary<(int, int, int), Symptom> ByCropPos = new ConcurrentDictionary<(int, int, int), Symptom>();
 
-        public static int StageFor(float severity)
-        {
-            if (severity >= 0.85f) return 3;
-            if (severity >= 0.5f) return 2;
-            if (severity >= 0.25f) return 1;
-            return 0;
-        }
+        public static int StageFor(float severity) => BlightBlossom.Data.SeverityBands.Stage(severity);
 
         public static (int, int, int) Key(BlockPos cropPos) => (cropPos.X, cropPos.Y, cropPos.Z);
 

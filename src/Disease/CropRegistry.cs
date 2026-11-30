@@ -27,10 +27,10 @@ namespace BlightBlossom.Disease
         public CropRegistry(FamiliesFile families, BlightConfig config)
         {
             excludes.AddRange(families.Exclude);
-            excludes.AddRange(config.ExtraExcludedCrops);
+            excludes.AddRange(config.Crops.ExtraExcludedCrops);
 
             // Config-supplied patterns are checked first so players can re-home a crop.
-            foreach (var kv in config.ExtraFamilyPatterns)
+            foreach (var kv in config.Crops.ExtraFamilyPatterns)
                 foreach (var p in kv.Value) patterns.Add((kv.Key, p));
             foreach (var fam in families.Families)
                 foreach (var p in fam.Patterns) patterns.Add((fam.Code, p));

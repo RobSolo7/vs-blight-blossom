@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using BlightBlossom.Data;
@@ -9,6 +10,7 @@ using BlightBlossom.Client;
 using BlightBlossom.Strains;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 using Vintagestory.API.Server;
 using Vintagestory.GameContent;
 
@@ -45,21 +47,40 @@ namespace BlightBlossom
 
         BlightConfig LoadConfig(ICoreAPI api)
         {
+            string path = Path.Combine(GamePaths.ModConfig, ConfigFile);
+            BlightConfig cfg;
             try
             {
-                var cfg = api.LoadModConfig<BlightConfig>(ConfigFile);
-                if (cfg == null)
+                if (!File.Exists(path))
                 {
                     cfg = new BlightConfig();
-                    api.StoreModConfig(cfg, ConfigFile);
+                    configReadOk = true;
                 }
-                return cfg;
+                else
+                {
+                    cfg = ConfigLoader.Parse(File.ReadAllText(path));
+                    configReadOk = true;
+                }
             }
             catch (Exception e)
             {
-                Mod.Logger.Error("Could not read {0}, using defaults: {1}", ConfigFile, e.Message);
-                return new BlightConfig();
+                // Don't overwrite a file the player is halfway through editing.
+                Mod.Logger.Error("Could not read {0} ({1}). Using defaults for this session; fix or delete the file.", ConfigFile, e.Message);
+                cfg = new BlightConfig();
+                configReadOk = false;
             }
+            SeverityBands.Set(cfg.Disease);
+            return cfg;
+        }
+
+        bool configReadOk;
+
+        /// <summary>Writes the config back with every current setting listed (new ones included).</summary>
+        void SaveConfig(ICoreAPI api)
+        {
+            if (!configReadOk) return;
+            try { api.StoreModConfig(Config, ConfigFile); }
+            catch (Exception e) { Mod.Logger.Warning("Could not save {0}: {1}", ConfigFile, e.Message); }
         }
 
         public override void AssetsFinalize(ICoreAPI api)
@@ -68,6 +89,11 @@ namespace BlightBlossom
 
             var families = api.Assets.Get(new AssetLocation(ModId, "config/families.json")).ToObject<FamiliesFile>();
             var pathogens = api.Assets.Get(new AssetLocation(ModId, "config/pathogens.json")).ToObject<PathogensFile>();
+
+            // Per-disease settings: mod defaults, then the player's config on top.
+            Config.Pathogens ??= new Dictionary<string, Newtonsoft.Json.Linq.JObject>();
+            foreach (var u in BlightConfig.MergeEntries(Config.Pathogens, pathogens.Pathogens, p => p.Code, "Code", "Look", "Color"))
+                Mod.Logger.Warning("Config Pathogens has '{0}', which is not a disease in this version. Ignored.", u);
 
             var registry = new CropRegistry(families, Config);
             Engine = new DiseaseEngine(api, Config, registry, pathogens.Pathogens);
@@ -99,6 +125,7 @@ namespace BlightBlossom
                 attached++;
             }
 
+            SaveConfig(api);
             Mod.Logger.Notification("Loaded {0} pathogens; disease tracking added to {1} crop blocks.", Engine.Pathogens.Count, attached);
             if (Config.LogCropAssignments)
             {
@@ -109,13 +136,39 @@ namespace BlightBlossom
 
         public override void StartClientSide(ICoreClientAPI capi)
         {
+            // A client connected to someone else's server writes its own file only for Visuals.
+            if (!capi.IsSinglePlayer && !File.Exists(Path.Combine(GamePaths.ModConfig, ConfigFile))) SaveConfig(capi);
+
+            capi.Network.RegisterChannel(ModId)
+                .RegisterMessageType<ConfigSyncPacket>()
+                .SetMessageHandler<ConfigSyncPacket>(packet => OnServerConfig(capi, packet));
+
             capi.Event.BlockTexturesLoaded += () => StrainCatalog.Load(capi);
             symptoms = new SymptomClient(capi, Config);
             symptoms.Start();
         }
 
+        void OnServerConfig(ICoreClientAPI capi, ConfigSyncPacket packet)
+        {
+            if (capi.IsSinglePlayer || string.IsNullOrEmpty(packet?.Json)) return; // same file on both sides
+            try
+            {
+                Config = ConfigLoader.FromServer(packet.Json, Config);
+                SeverityBands.Set(Config.Disease);
+                if (StrainCatalog.File != null) StrainCatalog.ApplyConfig(capi, Config);
+            }
+            catch (Exception e)
+            {
+                Mod.Logger.Warning("Could not apply the server's settings: {0}", e.Message);
+            }
+        }
+
         public override void StartServerSide(ICoreServerAPI sapi)
         {
+            var channel = sapi.Network.RegisterChannel(ModId).RegisterMessageType<ConfigSyncPacket>();
+            sapi.Event.PlayerJoin += player =>
+                channel.SendPacket(new ConfigSyncPacket { Json = ConfigLoader.Serialize(Config) }, player);
+
             sapi.Event.SaveGameLoaded += () => Engine?.Strains?.Load();
             sapi.Event.GameWorldSave += () => Engine?.Strains?.Save();
 
@@ -212,7 +265,7 @@ namespace BlightBlossom
                         var crop = Engine?.Crops.All.FirstOrDefault(c => c.TypeName == type && c.Family != null);
                         if (crop == null) return TextCommandResult.Error("Unknown or untracked crop type");
                         int cells = Math.Clamp((int)args[1], 100, 200000);
-                        int size = StrainCatalog.File.PatchSize;
+                        int size = Math.Max(1, Config.Strains.PatchSize);
                         var p0 = args.Caller.Player.Entity.Pos.AsBlockPos;
                         var counts = new Dictionary<string, int>();
                         int side = (int)Math.Ceiling(Math.Sqrt(cells));

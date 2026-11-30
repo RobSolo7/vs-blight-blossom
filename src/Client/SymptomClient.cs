@@ -16,7 +16,6 @@ namespace BlightBlossom.Client
     /// </summary>
     public class SymptomClient
     {
-        const double Range = 48;
         static readonly float[] spawnChance = { 0f, 0.15f, 0.4f, 0.8f };
         static readonly int[] maxParticles = { 0, 1, 2, 4 };
 
@@ -47,11 +46,12 @@ namespace BlightBlossom.Client
         public void Start()
         {
             TintedTextures.Reset();
-            TintedTextures.Enabled = config.SymptomTint;
+            TintedTextures.Enabled = config.Visuals.SymptomTextures;
             LoadPathogens();
             capi.Event.ReloadTextures += OnTexturesReloaded;
-            if (config.SymptomParticles) tickId = capi.Event.RegisterGameTickListener(OnTick, 300);
-            if (config.SymptomTint) buildTickId = capi.Event.RegisterGameTickListener(OnBuildTick, 100);
+            if (config.Visuals.Particles && config.Visuals.ParticleAmount > 0)
+                tickId = capi.Event.RegisterGameTickListener(OnTick, Math.Max(50, config.Visuals.ParticleIntervalMs));
+            if (config.Visuals.SymptomTextures) buildTickId = capi.Event.RegisterGameTickListener(OnBuildTick, 100);
         }
 
         public void Stop()
@@ -137,12 +137,14 @@ namespace BlightBlossom.Client
             var ba = capi.World.BlockAccessor;
             var rand = capi.World.Rand;
             var farmPos = new BlockPos(0, 0, 0);
+            double range = Math.Max(1, config.Visuals.ParticleRange);
+            float amount = Math.Max(0, config.Visuals.ParticleAmount);
 
             foreach (var kv in SymptomRegistry.Snapshot())
             {
                 var (x, y, z) = kv.Key;
                 double dx = x + 0.5 - px, dy = y - py, dz = z + 0.5 - pz;
-                if (dx * dx + dy * dy + dz * dz > Range * Range) continue;
+                if (dx * dx + dy * dy + dz * dz > range * range) continue;
 
                 // Drop entries whose farmland is gone, unloaded or healed.
                 farmPos.Set(x, y - 1, z);
@@ -156,11 +158,11 @@ namespace BlightBlossom.Client
                 }
 
                 var s = kv.Value;
-                if (rand.NextDouble() > spawnChance[s.Stage]) continue;
+                if (rand.NextDouble() > Math.Min(1f, spawnChance[s.Stage] * amount)) continue;
 
                 particles.Color = colors.TryGetValue(s.Pathogen, out var c) ? c : ColorUtil.ToRgba(170, 200, 160, 40);
                 particles.MinQuantity = 1;
-                particles.AddQuantity = maxParticles[s.Stage] - 1;
+                particles.AddQuantity = Math.Max(0, (int)Math.Round(maxParticles[s.Stage] * Math.Max(1f, amount)) - 1);
                 particles.MinPos.Set(x + 0.15, y + 0.05, z + 0.15);
                 particles.AddPos.Set(0.7, 0.5, 0.7);
                 capi.World.SpawnParticles(particles);

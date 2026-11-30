@@ -1,0 +1,100 @@
+using System.Collections.Generic;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using ProtoBuf;
+
+namespace BlightBlossom.Data
+{
+    /// <summary>Reads the config text, moving settings from older layouts into the current one.</summary>
+    public static class ConfigLoader
+    {
+        /// <summary>Old flat 0.1.0-dev keys -> (section, new key).</summary>
+        static readonly Dictionary<string, (string, string)> v1Keys = new Dictionary<string, (string, string)>
+        {
+            { "DiseaseRateMultiplier", ("Disease", "RateMultiplier") },
+            { "ProgressionMultiplier", ("Disease", "ProgressionMultiplier") },
+            { "LethalDiseases", ("Disease", "LethalDiseases") },
+            { "SoilPersistenceMultiplier", ("Soil", "PersistenceMultiplier") },
+            { "DefaultSoilPh", ("Lime", "DefaultSoilPh") },
+            { "LimePhPerUse", ("Lime", "PhPerUse") },
+            { "MaxSoilPh", ("Lime", "MaxPh") },
+            { "PhDriftPerYear", ("Lime", "PhDriftPerYear") },
+            { "OverLimePh", ("Lime", "OverLimePh") },
+            { "OverLimeGrowthPenalty", ("Lime", "OverLimeGrowthPenalty") },
+            { "LimeItems", ("Lime", "Items") },
+            { "StrainsEnabled", ("Strains", "Enabled") },
+            { "StrainChanceMultiplier", ("Strains", "ChanceMultiplier") },
+            { "SymptomParticles", ("Visuals", "Particles") },
+            { "SymptomTint", ("Visuals", "SymptomTextures") },
+            { "ExtraFamilyPatterns", ("Crops", "ExtraFamilyPatterns") },
+            { "ExtraExcludedCrops", ("Crops", "ExtraExcludedCrops") },
+        };
+
+        public static BlightConfig Parse(string json)
+        {
+            var root = JObject.Parse(json);
+            int version = root.Value<int?>("ConfigVersion") ?? 1;
+            if (version < 2) MigrateV1(root);
+            var cfg = root.ToObject<BlightConfig>(JsonSerializer.Create(new JsonSerializerSettings
+            {
+                ObjectCreationHandling = ObjectCreationHandling.Replace
+            })) ?? new BlightConfig();
+            cfg.ConfigVersion = new BlightConfig().ConfigVersion;
+            cfg.Pathogens ??= new Dictionary<string, JObject>();
+            cfg.StrainTypes ??= new Dictionary<string, JObject>();
+            cfg.Disease ??= new DiseaseSettings();
+            cfg.Soil ??= new SoilSettings();
+            cfg.Lime ??= new LimeSettings();
+            cfg.Strains ??= new StrainSettings();
+            cfg.Visuals ??= new VisualSettings();
+            cfg.Crops ??= new CropSettings();
+            return cfg;
+        }
+
+        static void MigrateV1(JObject root)
+        {
+            foreach (var kv in v1Keys)
+            {
+                var token = root[kv.Key];
+                if (token == null) continue;
+                root.Remove(kv.Key);
+                var (section, key) = kv.Value;
+                if (!(root[section] is JObject sec)) root[section] = sec = new JObject();
+                sec[key] = token;
+            }
+            // DisabledPathogens -> Pathogens.<code>.Enabled = false
+            if (root["DisabledPathogens"] is JArray disabled)
+            {
+                root.Remove("DisabledPathogens");
+                if (!(root["Pathogens"] is JObject paths)) root["Pathogens"] = paths = new JObject();
+                foreach (var code in disabled.Values<string>())
+                {
+                    if (string.IsNullOrEmpty(code)) continue;
+                    if (!(paths[code] is JObject entry)) paths[code] = entry = new JObject();
+                    entry["Enabled"] = false;
+                }
+            }
+            root.Remove("_comment");
+        }
+
+        public static string Serialize(BlightConfig cfg) => JsonConvert.SerializeObject(cfg, Formatting.Indented);
+
+        /// <summary>
+        /// The server's config replaces the client's in multiplayer (so tooltips, severity bands
+        /// and lime checks match the server), except the client's own Visuals.
+        /// </summary>
+        public static BlightConfig FromServer(string serverJson, BlightConfig client)
+        {
+            var cfg = Parse(serverJson);
+            if (client?.Visuals != null) cfg.Visuals = client.Visuals;
+            cfg.LogCropAssignments = client?.LogCropAssignments ?? cfg.LogCropAssignments;
+            return cfg;
+        }
+    }
+
+    [ProtoContract]
+    public class ConfigSyncPacket
+    {
+        [ProtoMember(1)] public string Json;
+    }
+}

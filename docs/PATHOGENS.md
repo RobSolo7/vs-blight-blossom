@@ -1,12 +1,13 @@
 # Pathogen reference
 
-Every disease is defined in `resources/assets/blightblossom/config/pathogens.json`. Other mods can add or change pathogens with a normal JSON patch to that file.
+Every disease is defined in `resources/assets/blightblossom/config/pathogens.json`. Other mods can add or change pathogens with a normal JSON patch to that file. Players change any of these numbers per world in the mod config under `Pathogens` (see [CONFIG.md](CONFIG.md)), which takes priority over this file.
 
 ## Fields
 
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `code` | | Unique id. Needs a `pathogen-<code>` lang entry and handbook text |
+| `enabled` | true | false switches the disease off |
 | `hosts` | | Susceptibility 0-1 by `family:<code>` or crop-name pattern. Crop patterns override the family; 0 = not a host |
 | `effect` | `yield` | `lethal` (crop dies at 100%) or `yield` (harvest reduced) |
 | `maxYieldLoss` | 0.5 | For `yield`: share of produce lost at 100%. Lethal diseases cut up to 80% if harvested before death |
@@ -33,11 +34,11 @@ Every disease is defined in `resources/assets/blightblossom/config/pathogens.jso
 
 ```
 chance = (baseChance + soilInoculum * soilWeight + neighbourPressure)
-         * susceptibility * weather * DiseaseRateMultiplier
+         * susceptibility * weather * Disease.RateMultiplier
          * waterloggedMul (if moisture > 80%) * highNitrogenMul (if N > 75%) * ph.infectionMul (if limed)
 ```
 
-capped at 95%. A healthy crop rolls once per pathogen it can host, each time it advances a stage. Once infected it carries one disease until it dies or is harvested.
+capped at 95%. (The 80%, 75% and 95% limits, and multipliers for soil and neighbour spread, are all in the mod config: see [CONFIG.md](CONFIG.md).) A healthy crop rolls once per pathogen it can host, each time it advances a stage. Once infected it carries one disease until it dies or is harvested.
 
 ## Current diseases
 

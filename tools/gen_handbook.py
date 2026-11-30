@@ -24,6 +24,18 @@ EFFECT_LABEL = {
 }
 
 
+
+def config_defaults(cls):
+    """Default values of one settings class in src/Data/ModConfig.cs (the single source for these numbers)."""
+    src = open(os.path.join(ROOT, "src", "Data", "ModConfig.cs"), encoding="utf-8").read()
+    body = src[src.index("public class " + cls):]
+    body = body[:body.index("\n    }")]
+    out = {}
+    for m in re.finditer(r"public (?:int|float|bool) (\w+) = ([^;]+);", body):
+        v = m.group(2).strip().rstrip("f")
+        out[m.group(1)] = v == "true" if v in ("true", "false") else (float(v) if "." in v else int(v))
+    return out
+
 def load_json5ish(path):
     with open(path, encoding="utf-8") as f:
         text = f.read()
@@ -218,7 +230,10 @@ def main():
     # ---- 4. Seed strains
     strains = load_json5ish(os.path.join(ASSETS, "config", "strains.json"))
     sdefs = strains["strains"]
-    prop, fat = strains["propagation"], strains["fatigue"]
+    rules = config_defaults("StrainSettings")
+    prop = {"seeds": rules["SeedsPerHarvest"], "extraSeedChance": rules["ExtraSeedChance"]}
+    fat = {"plantsPerArea": rules["FatiguePlantsPerArea"], "areaChunks": rules["FatigueAreaChunks"],
+           "chancePerHarvest": rules["FatigueChancePerHarvest"], "years": rules["FatigueYears"]}
     any_odds = round(1 / sum(1 / d["odds"] for d in sdefs))
 
     def effect(d):

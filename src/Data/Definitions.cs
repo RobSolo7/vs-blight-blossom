@@ -60,6 +60,9 @@ namespace BlightBlossom.Data
     {
         public string Code;
 
+        /// <summary>False switches this disease off completely.</summary>
+        public bool Enabled = true;
+
         /// <summary>
         /// Host susceptibility, keyed by "family:&lt;code&gt;" or a crop pattern ("corn", "*wheat*").
         /// Crop patterns override family entries. 0 = not a host.
@@ -129,6 +132,8 @@ namespace BlightBlossom.Data
     public class StrainDef
     {
         public string Code;
+        /// <summary>False means this strain is never found.</summary>
+        public bool Enabled = true;
         /// <summary>1 in N wild crop patches.</summary>
         public float Odds = 1000;
         /// <summary>Resistant and Heirloom protect most against one named disease.</summary>
@@ -139,28 +144,9 @@ namespace BlightBlossom.Data
         public string Color = "#e0b23c";
     }
 
-    public class StrainPropagation
-    {
-        /// <summary>Strain seeds from a healthy, fully grown plant.</summary>
-        public int Seeds = 2;
-        public float ExtraSeedChance = 0.5f;
-        /// <summary>A plant that ever reached this severity gives plain seed.</summary>
-        public float LoseAtSeverity = 0.5f;
-    }
-
-    public class StrainFatigue
-    {
-        public int PlantsPerArea = 64;
-        public int AreaChunks = 3;
-        public float ChancePerHarvest = 0.1f;
-        public float Years = 2;
-    }
-
     public class StrainsFile
     {
-        public int PatchSize = 8;
+        /// <summary>Strain types. Propagation, fatigue and patch size live in the mod config (Strains section).</summary>
         public StrainDef[] Strains = new StrainDef[0];
-        public StrainPropagation Propagation = new StrainPropagation();
-        public StrainFatigue Fatigue = new StrainFatigue();
     }
 }

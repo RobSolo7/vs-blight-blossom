@@ -1,0 +1,186 @@
+# Blight & Blossom config
+
+The config file is `VintagestoryData/ModConfig/blightblossom.json`. The game creates it the first time you start a world with the mod, already filled in with every setting and its default value.
+
+- **Editing:** open it in any text editor, change a number, save, then restart the game (or the server). Changes are not picked up while a world is running.
+- **Resetting:** delete the whole file to go back to defaults. To reset one disease or one strain, delete just its entry under `Pathogens` or `StrainTypes`; it comes back with default values next start.
+- **Mistakes:** if the file has a typo the game can't read, the mod logs an error, uses defaults for that session and leaves your file alone so you can fix it.
+- **Multiplayer:** the server's file decides the rules. Players' own files only matter for the `Visuals` section, which is each player's choice.
+- **Mod updates:** new settings are added to your file automatically with their default values. Your changes are kept.
+
+> The in-game handbook shows the mod's default numbers. If you change rarity, seed counts or fatigue, the handbook page won't reflect it.
+
+Values written as 0–1 are fractions: `0.25` means 25%.
+
+---
+
+## Quick recipes
+
+| I want… | Change |
+| --- | --- |
+| Fewer diseases overall | `Disease.RateMultiplier` to `0.5` |
+| No diseases at all, just lime/pH | `Disease.RateMultiplier` to `0` |
+| Diseases that never kill crops | `Disease.LethalDiseases` to `false` |
+| Disease never costs produce (cosmetic only) | `Disease.LethalDiseases` `false` and `Disease.YieldLossMultiplier` `0` |
+| Soil that clears in half the time | `Soil.PersistenceMultiplier` to `0.5` |
+| Turn off one disease | `Pathogens.<code>.Enabled` to `false`, e.g. `Pathogens.whiterot.Enabled` |
+| Strains twice as common | `Strains.ChanceMultiplier` to `2` |
+| Bountiful even rarer | `StrainTypes.bountiful.Odds` to `3000` |
+| Strains that never wear out | `Strains.FatigueEnabled` to `false` |
+| Never lose a strain to disease | `Strains.LoseAtSeverity` to `1.01` |
+| Accept another mod's lime item | add its code to `Lime.Items`, e.g. `"othermod:chalk-*"` |
+| A modded crop isn't getting diseases | add it under `Crops.ExtraFamilyPatterns` (see [MODDED_CROPS.md](MODDED_CROPS.md)) |
+| Less visual noise | `Visuals.ParticleAmount` to `0.5`, or `Visuals.Particles` to `false` |
+
+---
+
+## Disease
+
+Global rules for how diseases start, spread and do damage.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `RateMultiplier` | 1 | Multiplies every infection chance. 0 = no new infections, 2 = twice as many. |
+| `ProgressionMultiplier` | 1 | Multiplies how fast infected plants get worse. |
+| `LethalDiseases` | true | If false, deadly diseases stop at 99% and only cut the harvest. |
+| `YieldLossMultiplier` | 1 | Multiplies the produce lost to yield-reducing diseases. 0 = they never cost produce. |
+| `LethalHarvestYieldLoss` | 0.8 | Produce lost (at 100% severity) if you harvest a plant with a deadly disease before it dies. |
+| `MaxInfectionChance` | 0.95 | Highest chance a plant can catch a disease in one growth stage, however bad things are. |
+| `StartingSeverity` | 0.05 | How sick a plant is the moment it catches something. |
+| `MinProgressionInBadWeather` | 0.3 | Even in weather the disease dislikes, an infected plant still worsens at this fraction of normal speed. |
+| `TemperatureFadeDegrees` | 5 | How many °C outside a disease's temperature range it fades out over (soft edges instead of a hard cut-off). |
+| `WaterloggedAbove` | 0.8 | Farmland moisture above which soil counts as waterlogged (boosts clubroot, white mould and Phytophthora root rot). |
+| `HighNitrogenAbove` | 75 | Farmland nitrogen (0–100) above which growth counts as lush (boosts rice blast). |
+| `NeighbourSpreadMultiplier` | 1 | Multiplies how strongly sick neighbours spread disease. 0 = no plant-to-plant spread. |
+| `NeighbourMinSeverity` | 0.1 | Neighbours less sick than this don't spread anything. |
+| `SymptomsShowAt` | 0.25 | Severity where symptoms appear (info panel, crop textures, particles). Below this an infection is hidden. |
+| `HeavyAt` | 0.5 | Severity counted as Heavy. |
+| `DyingAt` | 0.85 | Severity counted as Dying. |
+
+## Soil
+
+How disease lingers in the ground.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `PersistenceMultiplier` | 1 | Multiplies every disease's soil half-life. 0.5 = soil clears twice as fast. |
+| `InfectionMultiplier` | 1 | Multiplies how much infected soil adds to the chance of catching a disease. |
+| `DepositMultiplier` | 1 | Multiplies how much disease a sick plant leaves in the soil when it dies or is harvested. |
+| `SpillMultiplier` | 1 | Multiplies how much of that also spills into the four neighbouring farmland blocks. |
+| `ClearBelow` | 0.002 | Soil disease below this level is wiped completely. |
+| `ShowInInfoAbove` | 0.02 | Soil disease below this level isn't listed in the info panel. |
+
+## Lime
+
+Crushed lime raises soil pH, which suppresses some diseases and clears some from the soil faster.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `Items` | `["game:lime"]` | Item codes that count as lime. Wildcards allowed. An empty list turns liming off. |
+| `DefaultSoilPh` | 6.3 | pH of farmland that's never been limed. |
+| `PhPerUse` | 0.5 | pH added per lime. |
+| `MaxPh` | 8.0 | Lime can't raise pH above this. |
+| `PhDriftPerYear` | 0.5 | pH lost each in-game year as lime washes out (never below `DefaultSoilPh`). |
+| `OverLimePh` | 7.5 | Above this pH, phosphorus-feeding crops grow slower. |
+| `OverLimeGrowthPenalty` | 0.2 | Chance per growth stage that a phosphorus crop on over-limed soil skips growing. 0 = no penalty. |
+
+## Strains
+
+Rules for rare seed strains found on wild crops. The strain types themselves are under `StrainTypes`.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `Enabled` | true | Wild crops can carry strains at all. |
+| `ChanceMultiplier` | 1 | Multiplies how common every strain is. 2 = twice as common. |
+| `FoundMessage` | true | Tell the player in chat when they find a strain. |
+| `PatchSize` | 8 | Wild patch size in blocks. Every wild crop of one type inside a square this size shares a strain. Changing it reshuffles where strains are. |
+| `SeedsPerHarvest` | 2 | Strain seeds from a healthy, fully grown strain plant. |
+| `ExtraSeedChance` | 0.5 | Chance of one more strain seed on top. |
+| `LoseAtSeverity` | 0.5 | A strain plant that ever got this sick gives plain seed. 1.01 = never lose a strain. |
+| `FatigueEnabled` | true | Overplanted strains stop protecting for a while. |
+| `FatiguePlantsPerArea` | 64 | Plants of one strain allowed in an area before the local disease can adapt. |
+| `FatigueAreaChunks` | 3 | Area size, in chunks (32 blocks) per side. 3 = 96×96 blocks. |
+| `FatigueChancePerHarvest` | 0.1 | Once over the limit, chance per harvest that the disease adapts. |
+| `FatigueYears` | 2 | In-game years the strain stops protecting in that area. |
+
+## Visuals
+
+Client side: each player chooses these for themselves, even on a server.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `Particles` | true | Sick crops give off disease-coloured particles. |
+| `ParticleAmount` | 1 | Multiplies how many particles. 0.5 = half. |
+| `ParticleRange` | 48 | Only crops within this many blocks give off particles. |
+| `ParticleIntervalMs` | 300 | Milliseconds between particle updates. Higher is lighter on the CPU. |
+| `SymptomTextures` | true | Sick crops change colour and show their disease's symptoms. Off = they look healthy (use the info panel). |
+
+## Crops
+
+Which crops get diseases. Vanilla crops and the crops from Long-term food are covered already.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `ExtraFamilyPatterns` | `{}` | Add crop name patterns to a family, e.g. `{ "nightshades": ["*eggplant*"] }`. Family codes: grasses, brassicas, umbellifers, alliums, legumes, cucurbits, nightshades, asters, flax, amaranths, spurges, bromeliads. |
+| `ExtraExcludedCrops` | `[]` | Crop name patterns that never get diseases, e.g. `["*mint*"]`. |
+
+Start a world and type `/blight crops` to see which family every crop landed in. The server log lists it too while `LogCropAssignments` is `true`.
+
+---
+
+## Pathogens
+
+One entry per disease, filled in with the mod's values. The disease codes are listed in [PATHOGENS.md](PATHOGENS.md). Chances are per growth stage. A crop has about 6–9 growth stages.
+
+| Setting | What it does |
+| --- | --- |
+| `Enabled` | false turns this disease off completely. |
+| `Hosts` | Which crops it attacks and how badly: `"family:brassicas": 1` for a whole family, or a crop pattern like `"potato": 1.3`. Crop patterns override the family. 0 = immune. To remove a host, set it to 0 (deleting the line brings the default back). |
+| `Effect` | `"Lethal"` (kills the crop at 100%) or `"Yield"` (only cuts the harvest). |
+| `MaxYieldLoss` | For Yield diseases: share of produce lost at 100% severity. |
+| `BaseChance` | Chance a healthy host catches it with no sick neighbours or infected soil. |
+| `Progression` | Severity gained per growth stage once infected (before weather and susceptibility). |
+| `NeighbourRadius` | How far, in blocks, sick neighbours can pass it on. 0 = no plant-to-plant spread. |
+| `NeighbourWeight` | How much each sick neighbour adds to the chance (scaled by its severity and distance). |
+| `SoilBorne` | Whether it stays in the soil after the plant is gone. |
+| `SoilWeight` | How much infected soil adds to the chance. |
+| `SoilHalfLifeMonths` | In-game months for soil disease to halve. |
+| `SoilDeposit` | Soil disease left by a plant at 100% severity. |
+| `SpillToNeighbours` | Share of that which also goes into the four neighbouring blocks. |
+| `WaterloggedMul` | Chance multiplier on waterlogged soil. |
+| `HighNitrogenMul` | Chance multiplier on very rich (high-nitrogen) soil. |
+| `Trigger` | The weather window: `TempMin` and `TempMax` (°C), `MoistureMin` and `MoistureMax` (farmland moisture 0–1), `MaxStage` (only the first N growth stages, 0 = all). |
+| `Ph` | Lime effects: at or above `SuppressAbove`, the chance is multiplied by `InfectionMul`. At or above `FastDecayAbove`, soil disease clears `DecayMul` times faster. 99 = no effect. |
+
+Example: make late blight less punishing and stop it attacking tomatoes.
+
+```json
+"lateblight": {
+  "Enabled": true,
+  "Hosts": { "potato": 1.0, "tomato": 0 },
+  "MaxYieldLoss": 0.4,
+  ...
+}
+```
+
+## StrainTypes
+
+One entry per strain type: resistant, hardy, bountiful, heirloom.
+
+| Setting | What it does |
+| --- | --- |
+| `Enabled` | false means this strain is never found. Seeds players already have keep working. |
+| `Odds` | 1 in this many wild patches carry it (before `Strains.ChanceMultiplier`). |
+| `HasNamedDisease` | true for strains that resist one particular disease, picked to suit the local climate. |
+| `NamedDiseaseMul` | Infection chance multiplier for that disease. 0.15 = 85% less likely. For strains without a named disease, this applies to every disease. |
+| `OtherDiseaseMul` | For strains with a named disease: multiplier for every other disease. |
+| `YieldMul` | Produce multiplier. 1.25 = 25% more. |
+
+---
+
+## Other
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `LogCropAssignments` | true | Write which crops landed in which family to the server log at startup. |
+| `ConfigVersion` | 2 | Used by the mod to update older files. Don't change it. |

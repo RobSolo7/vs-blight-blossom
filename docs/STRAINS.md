@@ -10,7 +10,7 @@ Rare wild crop patches carry better seed. Strains are only found by exploring: t
 | Heirloom | 1 in 5,000 | 85% less of one named disease, 40% less of all others; 10% more produce |
 | Any strain | about 1 in 105 | |
 
-`StrainChanceMultiplier` in the mod config scales every chance.
+`Strains.ChanceMultiplier` in the mod config scales every chance, and each strain's odds and effects can be changed under `StrainTypes`. See [CONFIG.md](CONFIG.md).
 
 ## How it works
 
@@ -21,19 +21,15 @@ Rare wild crop patches carry better seed. Strains are only found by exploring: t
 - **Effects.** Infection chance is multiplied by the strain's multiplier; produce (not seeds) by its yield multiplier.
 - **Propagation.** A strain plant harvested fully grown drops 2 strain seeds plus a 50% chance of a third (vanilla is about 1.2). If the plant ever reached Heavy (50%) severity, its seeds come out plain.
 - **Strain fatigue.** When a strain plant is harvested and more than 64 plants of the same crop and strain grow in its area (3x3 chunks), there's a 10% chance the local disease adapts: that strain loses its protection in that area for 2 in-game years. The info panel shows "worn out here". Fatigue is saved with the world.
-- **Handbook.** The Seed strains page is generated from `strains.json`.
+- **Handbook.** The Seed strains page is generated from `strains.json` and the config defaults, so it shows default numbers.
 
-## strains.json
+## Settings
 
-| Field | Meaning |
+Players change strains in the mod config (full list in [CONFIG.md](CONFIG.md)):
+
+| Config | Fields |
 | --- | --- |
-| `patchSize` | Size in blocks of the cell that shares one strain |
-| `strains[].odds` | 1 in N wild patches |
-| `strains[].hasNamedDisease` | Tied to one disease (Resistant, Heirloom) |
-| `strains[].namedDiseaseMul` | Infection multiplier for the named disease (or for all diseases if not named) |
-| `strains[].otherDiseaseMul` | Infection multiplier for every other disease (named strains only) |
-| `strains[].yieldMul` | Produce multiplier |
-| `strains[].color` | Colour in tooltips, info text and handbook |
-| `propagation.seeds` / `extraSeedChance` | Strain seeds from a healthy, fully grown plant |
-| `propagation.loseAtSeverity` | Worst severity at which seeds stop carrying the strain |
-| `fatigue.plantsPerArea` / `areaChunks` / `chancePerHarvest` / `years` | Strain fatigue rules |
+| `StrainTypes.<strain>` | `Enabled`, `Odds`, `HasNamedDisease`, `NamedDiseaseMul`, `OtherDiseaseMul`, `YieldMul` |
+| `Strains` | `Enabled`, `ChanceMultiplier`, `FoundMessage`, `PatchSize`, `SeedsPerHarvest`, `ExtraSeedChance`, `LoseAtSeverity`, `FatigueEnabled`, `FatiguePlantsPerArea`, `FatigueAreaChunks`, `FatigueChancePerHarvest`, `FatigueYears` |
+
+`resources/assets/blightblossom/config/strains.json` holds the mod's default strain types and each one's colour (used in tooltips, info text and the handbook).
