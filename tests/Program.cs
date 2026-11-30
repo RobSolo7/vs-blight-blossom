@@ -225,6 +225,26 @@ static class Program
             Check(!fs2.HasStrain && fs2.PlantMaxSeverity == 0 && !fs2.PlantInfected, "harvest clears the plant's strain and history");
         }
 
+        Console.WriteLine("5b. Waterlogging");
+        {
+            var w = new FieldState();
+            w.UpdateWetness(true, 10, 3);
+            Check(w.Saturated && !w.Waterlogged, "saturated soil isn't waterlogged straight away");
+            w.UpdateWetness(true, 12.9, 3);
+            Check(!w.Waterlogged, "still not waterlogged after 2.9 days");
+            w.UpdateWetness(true, 13.1, 3);
+            Check(w.Waterlogged, "waterlogged after 3 days of saturation");
+            w.UpdateWetness(false, 13.2, 3);
+            Check(!w.Waterlogged && !w.Saturated, "one drier reading clears it");
+            w.UpdateWetness(true, 14, 3); w.UpdateWetness(true, 15, 3);
+            Check(!w.Waterlogged, "a rainy spell shorter than 3 days doesn't count");
+            var wt = new TreeAttribute(); w.UpdateWetness(true, 18, 3); w.ToTree(wt);
+            var w2 = new FieldState(); w2.FromTree(TreeAttribute.CreateFromBytes(wt.ToBytes()));
+            Check(w2.Waterlogged && w2.WetSinceDays == 14, "waterlogging survives save/load and syncs to clients");
+            var w3 = new FieldState(); w3.UpdateWetness(true, 5, 0);
+            Check(w3.Waterlogged, "WaterloggedAfterDays 0 = immediate");
+        }
+
         Console.WriteLine("6. Config");
         {
             // Defaults round-trip and every section is present

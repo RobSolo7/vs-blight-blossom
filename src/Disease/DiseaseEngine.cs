@@ -70,6 +70,24 @@ namespace BlightBlossom.Disease
             }
         }
 
+        // ------------------------------------------------------------------ waterlogging
+
+        /// <summary>
+        /// Called whenever vanilla updates the farmland's moisture (including catch-up after a chunk
+        /// was unloaded, with the in-game day being simulated). Soil saturated for long enough
+        /// becomes waterlogged; any drier reading resets the clock.
+        /// </summary>
+        public void OnMoistureUpdated(BlockEntityFarmland be, double totalDays)
+        {
+            var d = Config.Disease;
+            bool wet = be.MoistureLevel > d.WaterloggedAbove;
+            FieldState st;
+            if (wet) st = FieldStore.Get(be);
+            else if (!FieldStore.TryGet(be, out st) || (!st.Saturated && !st.Waterlogged)) return;
+
+            if (st.UpdateWetness(wet, totalDays, d.WaterloggedAfterDays)) be.MarkDirty();
+        }
+
         // ------------------------------------------------------------------ growth
 
         /// <summary>
@@ -166,7 +184,7 @@ namespace BlightBlossom.Disease
 
             float chance = (p.BaseChance + soil + neighbours) * susc * weather * Config.Disease.RateMultiplier;
 
-            if (moisture > Config.Disease.WaterloggedAbove) chance *= p.WaterloggedMul;
+            if (st.Waterlogged) chance *= p.WaterloggedMul;
             if (nitrogen > Config.Disease.HighNitrogenAbove) chance *= p.HighNitrogenMul;
             if (!float.IsNaN(st.Ph) && st.Ph >= p.Ph.SuppressAbove) chance *= p.Ph.InfectionMul;
             if (st.HasStrain) chance *= StrainCatalog.DiseaseMul(st.Strain, st.StrainDisease, p.Code, st.StrainWorn);
@@ -367,6 +385,12 @@ namespace BlightBlossom.Disease
                         Lang.Get("blightblossom:info-soil", Lang.Get("blightblossom:pathogen-" + kv.Key), Lang.Get("blightblossom:severity-" + word))));
                 }
             }
+
+            // Water
+            if (st != null && st.Waterlogged)
+                dsc.AppendLine("<font color=\"#5b9bd5\">" + Lang.Get("blightblossom:info-waterlogged") + "</font>");
+            else if (st != null && st.Saturated)
+                dsc.AppendLine("<font color=\"#8fb8de\">" + Lang.Get("blightblossom:info-saturated") + "</font>");
 
             float ph = st == null || float.IsNaN(st.Ph) ? defaultPh : st.Ph;
             dsc.AppendLine(Lang.Get("blightblossom:info-ph", ph.ToString("0.0")));

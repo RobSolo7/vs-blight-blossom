@@ -70,6 +70,17 @@ namespace BlightBlossom.Patches
         }
     }
 
+    /// <summary>Tracks how long farmland stays saturated (waterlogging). Runs on every vanilla moisture update, including catch-up.</summary>
+    [HarmonyPatch(typeof(BlockEntitySoilNutrition), "updateMoistureLevel", new[] { typeof(double), typeof(float), typeof(bool), typeof(ClimateCondition) })]
+    public static class Patch_SoilNutrition_UpdateMoisture
+    {
+        public static void Postfix(BlockEntitySoilNutrition __instance, double totalDays)
+        {
+            if (!(__instance is BlockEntityFarmland be) || be.Api?.Side != EnumAppSide.Server) return;
+            BlightBlossomModSystem.Engine?.OnMoistureUpdated(be, totalDays);
+        }
+    }
+
     /// <summary>Right-click farmland with crushed lime to raise its pH.</summary>
     [HarmonyPatch(typeof(BlockEntitySoilNutrition), nameof(BlockEntitySoilNutrition.OnBlockInteract))]
     public static class Patch_SoilNutrition_OnBlockInteract

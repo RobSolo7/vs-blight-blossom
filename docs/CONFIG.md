@@ -30,6 +30,8 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | Never lose a strain to disease | `Strains.LoseAtSeverity` to `1.01` |
 | Accept another mod's lime item | add its code to `Lime.Items`, e.g. `"othermod:chalk-*"` |
 | A modded crop isn't getting diseases | add it under `Crops.ExtraFamilyPatterns` (see [MODDED_CROPS.md](MODDED_CROPS.md)) |
+| Waterlogging only from standing water, not long rain | `Disease.WaterloggedAfterDays` to `6` |
+| No waterlogging at all | `Disease.WaterloggedAbove` to `1.1` |
 | Less visual noise | `Visuals.ParticleAmount` to `0.5`, or `Visuals.Particles` to `false` |
 
 ---
@@ -49,7 +51,8 @@ Global rules for how diseases start, spread and do damage.
 | `StartingSeverity` | 0.05 | How sick a plant is the moment it catches something. |
 | `MinProgressionInBadWeather` | 0.3 | Even in weather the disease dislikes, an infected plant still worsens at this fraction of normal speed. |
 | `TemperatureFadeDegrees` | 5 | How many °C outside a disease's temperature range it fades out over (soft edges instead of a hard cut-off). |
-| `WaterloggedAbove` | 0.8 | Farmland moisture above which soil counts as waterlogged (boosts clubroot, white mould and Phytophthora root rot). |
+| `WaterloggedAbove` | 0.8 | Farmland moisture above which soil is saturated. |
+| `WaterloggedAfterDays` | 3 | In-game days soil has to stay saturated without a break before it counts as waterlogged (boosts clubroot, white mold and Phytophthora root rot). A drier reading resets the count. 0 = straight away. |
 | `HighNitrogenAbove` | 75 | Farmland nitrogen (0–100) above which growth counts as lush (boosts rice blast). |
 | `NeighbourSpreadMultiplier` | 1 | Multiplies how strongly sick neighbours spread disease. 0 = no plant-to-plant spread. |
 | `NeighbourMinSeverity` | 0.1 | Neighbours less sick than this don't spread anything. |

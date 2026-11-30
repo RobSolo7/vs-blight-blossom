@@ -34,11 +34,37 @@ namespace BlightBlossom.Disease
         /// <summary>Total game hours at last soil decay update.</summary>
         public double LastSoilUpdateHours = -1;
 
+        /// <summary>In-game day the soil became saturated (moisture above the waterlogged line), or -1 if it isn't.</summary>
+        public double WetSinceDays = -1;
+
+        /// <summary>Saturated for long enough to count as waterlogged.</summary>
+        public bool Waterlogged;
+
+        public bool Saturated => WetSinceDays >= 0;
+
+        /// <summary>
+        /// One moisture reading. Saturated soil becomes waterlogged after afterDays of unbroken
+        /// saturation; any drier reading resets it. Returns true if anything changed.
+        /// </summary>
+        public bool UpdateWetness(bool wet, double totalDays, float afterDays)
+        {
+            bool changed = false;
+            if (wet)
+            {
+                if (!Saturated || totalDays < WetSinceDays) { WetSinceDays = totalDays; changed = true; }
+            }
+            else if (Saturated) { WetSinceDays = -1; changed = true; }
+
+            bool logged = wet && totalDays - WetSinceDays >= System.Math.Max(0, afterDays);
+            if (logged != Waterlogged) { Waterlogged = logged; changed = true; }
+            return changed;
+        }
+
         public bool PlantInfected => !string.IsNullOrEmpty(PlantPathogen);
 
         public bool HasStrain => !string.IsNullOrEmpty(Strain);
 
-        public bool IsEmpty => !PlantInfected && !HasStrain && PlantMaxSeverity <= 0 && Inoculum.Count == 0 && float.IsNaN(Ph);
+        public bool IsEmpty => !PlantInfected && !HasStrain && PlantMaxSeverity <= 0 && Inoculum.Count == 0 && float.IsNaN(Ph) && !Saturated && !Waterlogged;
 
         /// <summary>Clears the disease on the current plant.</summary>
         public void ClearPlant()
@@ -90,6 +116,8 @@ namespace BlightBlossom.Disease
             }
             if (!float.IsNaN(Ph)) t.SetFloat("ph", Ph);
             t.SetDouble("lu", LastSoilUpdateHours);
+            if (Saturated) t.SetDouble("ws", WetSinceDays);
+            if (Waterlogged) t.SetBool("wl", true);
 
             var inoc = new TreeAttribute();
             foreach (var kv in Inoculum) inoc.SetFloat(kv.Key, kv.Value);
@@ -104,6 +132,8 @@ namespace BlightBlossom.Disease
             ClearCrop();
             Ph = float.NaN;
             LastSoilUpdateHours = -1;
+            WetSinceDays = -1;
+            Waterlogged = false;
 
             if (!(parent[TreeKey] is ITreeAttribute t)) return;
 
@@ -115,6 +145,8 @@ namespace BlightBlossom.Disease
             StrainWorn = t.GetBool("sw");
             Ph = t.HasAttribute("ph") ? t.GetFloat("ph") : float.NaN;
             LastSoilUpdateHours = t.GetDouble("lu", -1);
+            WetSinceDays = t.GetDouble("ws", -1);
+            Waterlogged = t.GetBool("wl");
 
             if (t["inoc"] is ITreeAttribute inoc)
             {

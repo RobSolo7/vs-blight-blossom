@@ -98,8 +98,11 @@ namespace BlightBlossom.Data
         /// <summary>How many °C outside a disease's temperature range it fades out over.</summary>
         public float TemperatureFadeDegrees = 5f;
 
-        /// <summary>Farmland moisture (0-1) above which soil counts as waterlogged.</summary>
+        /// <summary>Farmland moisture (0-1) above which soil is saturated.</summary>
         public float WaterloggedAbove = 0.8f;
+
+        /// <summary>In-game days soil must stay saturated before it counts as waterlogged. 0 = straight away.</summary>
+        public float WaterloggedAfterDays = 3f;
 
         /// <summary>Farmland nitrogen (0-100) above which growth counts as lush.</summary>
         public float HighNitrogenAbove = 75f;

@@ -35,7 +35,7 @@ Every disease is defined in `resources/assets/blightblossom/config/pathogens.jso
 ```
 chance = (baseChance + soilInoculum * soilWeight + neighbourPressure)
          * susceptibility * weather * Disease.RateMultiplier
-         * waterloggedMul (if moisture > 80%) * highNitrogenMul (if N > 75%) * ph.infectionMul (if limed)
+         * waterloggedMul (if waterlogged: moisture above 80% for 3 days) * highNitrogenMul (if N > 75%) * ph.infectionMul (if limed)
 ```
 
 capped at 95%. (The 80%, 75% and 95% limits, and multipliers for soil and neighbour spread, are all in the mod config: see [CONFIG.md](CONFIG.md).) A healthy crop rolls once per pathogen it can host, each time it advances a stage. Once infected it carries one disease until it dies or is harvested.

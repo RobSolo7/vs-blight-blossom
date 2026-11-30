@@ -95,7 +95,7 @@ def conditions(p):
     if t.get("maxStage", 0) > 0:
         bits.append(f"seedlings only (first {t['maxStage']} growth stages)")
     if p.get("waterloggedMul", 1) > 1:
-        bits.append(f"{p['waterloggedMul']:g}x worse in waterlogged soil (80%+)")
+        bits.append(f"{p['waterloggedMul']:g}x worse in {page_link('wetsoil', 'waterlogged soil')}")
     if p.get("highNitrogenMul", 1) > 1:
         bits.append(f"{p['highNitrogenMul']:g}x worse when nitrogen is above 75%")
     ph = p.get("ph", {})
@@ -189,7 +189,7 @@ def main():
         "1. <strong>Diagnose.</strong> Watch for yellowing crops and drifting spores; the spore colour hints at the disease. Look at a crop for its name and severity; the soil line shows what's left in the ground.\n"
         "2. <strong>Contain.</strong> Pull up sick plants early, before they die and seed the soil. Stop overwatering. Break up beds of the same family.\n"
         "3. <strong>Clean the soil.</strong> Rotate to another family and wait, lime it (see below), or dig the farmland out and start fresh soil.\n"
-        "4. <strong>Prevent.</strong> Rotate families, mix crops, avoid waterlogging, don't over-fertilise.\n\n"
+        "4. <strong>Prevent.</strong> Rotate families, mix crops, keep sensitive crops out of waterlogged soil, don't over-fertilise.\n\n"
         "<strong>Crushed lime</strong>\n"
         "Right-click farmland with crushed lime to raise its pH by 0.5 (up to 8.0). At pH 7.2 and above, clubroot "
         "struggles to infect and clears from the soil faster. Lime washes out over the years. Above pH 7.5, "
@@ -197,7 +197,7 @@ def main():
         "<strong>Digging out soil</strong>\n"
         "Breaking farmland destroys it and anything in it. That cures the block, but you lose its fertility, and "
         "the blocks around it are probably infected too.\n\n"
-        f"See also: {page_link('rotation', 'Rotation chart')} · {page_link('families', 'Crop families')}\n\n"
+        f"See also: {page_link('spread', 'How disease spreads')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')} · {page_link('families', 'Crop families')} · {page_link('seedstrains', 'Seed strains')}\n\n"
         "<strong>Diseases</strong>\n" + disease_links)
 
     # ---- 2. Rotation chart
@@ -282,7 +282,97 @@ def main():
         "\u2022 Rotation and mixed planting are still your main defence. Use strains as an extra layer, and spread them across more than one field.\n\n"
         f"See also: {page_link('fieldhealth', 'Field health: start here')}")
 
-    # ---- 5. One page per disease
+    # ---- 5. How disease spreads
+    dis = config_defaults("DiseaseSettings")
+    show_pct = round(dis["SymptomsShowAt"] * 100)
+    nmin_pct = round(dis["NeighbourMinSeverity"] * 100)
+    reach_lines = []
+    for p in sorted(pathogens, key=lambda p: -p.get("neighbourRadius", 1)):
+        r = p.get("neighbourRadius", 1)
+        reach = ("doesn't spread plant to plant" if r <= 0 else
+                 f"up to {r} blocks, through the air" if r >= 3 else
+                 f"{r} block{'s' if r > 1 else ''}")
+        soil = soil_word(p).lower() if p.get("soilBorne", True) else "doesn't stay in the soil"
+        reach_lines.append(f"{page_link('disease-' + p['code'], lang_name(lang, p['code']))}: {reach}; soil: {soil}")
+    add_page(5, "spread", "How disease spreads",
+        "A crop can only catch a disease that attacks its family, and only when the weather suits that disease. "
+        "Each time a crop grows a stage, it has a chance to catch each disease it can host. That chance comes from three sources:\n\n"
+        "<strong>1. Sick neighbours</strong>\n"
+        f"Plants already carrying the disease pass it on to nearby hosts, including one block up or down. The sicker and closer they are, the bigger the risk. "
+        f"A plant starts spreading at {nmin_pct}% severity, before symptoms show at {show_pct}%, so a bed can be infected before you see anything wrong.\n"
+        "Most diseases attack one family, so a row of a different family between beds works as a firebreak. Airborne diseases jump further and need wider gaps. "
+        f"A few cross families: {lang_name(lang, 'whitemold')} attacks sunflowers, legumes, carrots and cabbages alike.\n\n"
+        "<strong>2. Infected soil</strong>\n"
+        "Soil-borne diseases go into the ground when a sick plant dies or is harvested: the sicker the plant, the more it leaves. "
+        "Some also spills into the four farmland blocks around it. The next crop that disease can attack starts with that risk. "
+        "It fades over time, at a different speed for each disease, which is why rotation works: "
+        f"grow a different family until it's gone ({page_link('rotation', 'Rotation chart')}).\n\n"
+        "<strong>3. The wind</strong>\n"
+        "A small background chance, like spores blowing in. Even a clean, well-rotated field can occasionally catch something. "
+        "It's the other two that turn one sick plant into a ruined field.\n\n"
+        "<strong>What makes it worse or better</strong>\n"
+        "• <strong>Weather:</strong> each disease only starts within its temperature and soil-moisture range (see its page). Out of season it can't start, and sick plants worsen more slowly, though they never recover on their own.\n"
+        f"• <strong>{page_link('wetsoil', 'Waterlogged soil')}:</strong> root rots, clubroot and white mold spread much faster.\n"
+        f"• <strong>Too much nitrogen:</strong> lush growth above {round(dis['HighNitrogenAbove'])}% nitrogen makes rice blast far worse.\n"
+        "• <strong>Lime:</strong> raising pH holds back clubroot and Fusarium wilt.\n"
+        f"• <strong>{page_link('seedstrains', 'Seed strains')}:</strong> rare resistant seed lowers the odds.\n\n"
+        "<strong>Once a plant is sick</strong>\n"
+        "It carries one disease, which gets worse each time the plant grows. It doesn't heal. "
+        "Pulling it up early stops it spreading to neighbours and leaves less in the soil than letting it die. "
+        "A plant that dies of disease stops infecting its neighbours, but its soil stays infected.\n\n"
+        "<strong>What doesn't spread disease</strong>\n"
+        "Seeds (seed from a sick plant is clean), tools, your hands and animals. Fresh farmland made from new soil starts clean.\n\n"
+        "<strong>Reach and soil, disease by disease</strong>\n" + "\n".join(reach_lines))
+
+    # ---- 6. Wet soil and waterlogging
+    wet_line = round(dis["WaterloggedAbove"] * 100)
+    wet_days = dis["WaterloggedAfterDays"]
+    boosted = [p for p in pathogens if p.get("waterloggedMul", 1) > 1]
+    very_wet = [p for p in pathogens if p.get("trigger", {}).get("moistureMin", 0) >= 0.75]
+    dry_lovers = [p for p in pathogens if p.get("trigger", {}).get("moistureMax", 1) < 1]
+    sensitive = set()
+    for p in boosted + [q for q in very_wet if q["code"] != "dampingoff"]:
+        for k, v in p["hosts"].items():
+            if k.startswith("family:") and v >= 0.5:
+                sensitive.add(k[7:])
+    tolerant = [f for f in families if f not in sensitive]
+    fam_label = lambda f: f"{lang.get('family-' + f, f)} ({', '.join(crop_names(families[f], 3))})"
+    add_page(6, "wetsoil", "Wet soil and waterlogging",
+        "Some diseases thrive in soggy ground. How you water a field decides which crops can grow there safely.\n\n"
+        "<strong>Moisture</strong>\n"
+        "Farmland moisture shows when you look at it. Rain raises it on open ground. Water nearby keeps it up: farmland right next to water stays fully wet, "
+        "and it gets drier over about four blocks. A watering can tops it up by hand.\n\n"
+        "<strong>Saturated and waterlogged</strong>\n"
+        f"Above {wet_line}% moisture, soil is <font color=\"#8fb8de\"><strong>saturated</strong></font>. "
+        f"If it stays saturated for {wet_days:g} days without a break, it becomes <font color=\"#5b9bd5\"><strong>waterlogged</strong></font>. "
+        "A single downpour won't do it; standing water next door or a long wet spell will. Both show in the farmland's info. "
+        "As soon as it dries below the line, the count starts again.\n\n"
+        "<strong>What waterlogging does</strong>\n" +
+        "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: {p['waterloggedMul']:g}x more likely" for p in boosted) + "\n"
+        "Some diseases only start in very wet soil, waterlogged or not:\n" +
+        "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: above {round(p['trigger']['moistureMin'] * 100)}% moisture"
+                  + (" (seedlings only)" if p['trigger'].get('maxStage', 0) else "") for p in very_wet) + "\n"
+        "And one prefers it dry:\n" +
+        "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: only below {round(p['trigger']['moistureMax'] * 100)}% moisture" for p in dry_lovers) + "\n\n"
+        "<strong>Which crops mind</strong>\n"
+        "Keep out of wet ground: " + "; ".join(fam_label(f) for f in families if f in sensitive) + ".\n"
+        "Happy in wet ground: " + "; ".join(fam_label(f) for f in tolerant) + ". "
+        f"(Any seedling can still get {lang_name(lang, 'dampingoff')} in cold, soaking soil.)\n\n"
+        "<strong>Designing a farm around it</strong>\n"
+        "• Plant the rows next to water with crops that don't mind it, and keep sensitive crops two or more blocks back, where the soil is moist but not saturated.\n"
+        "• Use water to keep soil moist, not soaked. Farmland two or three blocks from water stays moist without being saturated.\n"
+        "• In rainy climates, a roof over sensitive beds keeps the rain off; you can water them yourself.\n"
+        f"• Sow sensitive seedlings once the weather warms, or keep seed beds out of the wettest spots, to dodge {lang_name(lang, 'dampingoff')}.\n"
+        "• If a bed is waterlogged, the fastest fix is moving the crop, not the water.\n\n"
+        "<strong>Primitive Survival</strong>\n"
+        "If you play with Primitive Survival, its irrigation is very effective, so plan for it:\n"
+        "• A buried <strong>irrigation vessel</strong> keeps the eight blocks around it fully wet all the time: they will be waterlogged. "
+        "Grow wet-tolerant crops there. The next ring out is moist but not saturated, which suits sensitive crops.\n"
+        "• <strong>Furrows</strong> keep the row right beside them at about 85-95% moisture (waterlogged) and the row two blocks away at about 60% (ideal). "
+        "A good layout is furrow, wet-tolerant row, sensitive row.\n\n"
+        f"See also: {page_link('spread', 'How disease spreads')} · {page_link('fieldhealth', 'Field health: start here')}")
+
+    # ---- 7. One page per disease
     for i, p in enumerate(pathogens):
         t = texts.get(p["code"], {})
         sym = []
