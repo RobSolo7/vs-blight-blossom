@@ -129,7 +129,8 @@ def main():
 
     write("_Footer",
           f"Generated from the in-game handbook. To change a page, edit [`tools/handbook-text.json`]({REPO}/blob/main/tools/handbook-text.json) "
-          f"or [`tools/gen_handbook.py`]({REPO}/blob/main/tools/gen_handbook.py) and push to main.\n")
+          f"or [`tools/gen_handbook.py`]({REPO}/blob/main/tools/gen_handbook.py) and push to main.\n\n"
+          f"*Blight & Blossom is made with AI. See [Made with AI]({REPO}#made-with-ai).*\n")
 
     print(f"Wrote {len(pages) + 3} wiki pages to {os.path.relpath(out_dir, ROOT)}")
 
