@@ -1,0 +1,112 @@
+# Blight & Blossom
+
+Realistic crop diseases for **Vintage Story 1.22**.
+
+Each disease is based on a real plant pathogen. It attacks one plant family (or a few), flares up in the conditions that trigger it in real life, and many leave inoculum in the soil after the crop is gone. Grow the same family in the same place for too long and something will move in.
+
+- **13 diseases**: take-all, clubroot, onion white rot, Fusarium wilt, white mold, Phytophthora blight, late blight, grain rust, rice blast, powdery mildew, cassava mosaic, heart rot and damping-off.
+- **Two effects**: *Lethal* (the crop becomes a dead crop) or *Yield loss* (less produce; seeds are never reduced).
+- **Spread by family**: diseases jump between related crops nearby. Airborne ones travel several blocks.
+- **Soil memory**: soil-borne diseases stay in the farmland, from one season (take-all) to many years (white rot).
+- **Weather and soil triggers**: temperature, farmland moisture, waterlogging and nitrogen all matter.
+- **Crushed lime**: right-click farmland with vanilla crushed lime to raise its pH and fight clubroot.
+- **Works with modded crops**: crops are matched to a family by name, so corn, potatoes, tomatoes, beans, etc. from other mods are picked up automatically.
+- **Handbook**: a *Crop Diseases* category with a start-here guide, rotation chart, family list and a page per disease.
+
+Design doc: [Blight & Blossom design](https://claude.ai/artifact/PG2SR3WXE3nzVn5fseCX2N).
+
+## Building
+
+Requires the .NET 10 SDK and a Vintage Story 1.22 install.
+
+```
+cd src
+dotnet build -c Release
+```
+
+The game DLLs are referenced from `%APPDATA%\Vintagestory` by default. If your game is elsewhere, set the `VINTAGE_STORY` environment variable or pass `-p:VintageStoryPath=...`.
+
+The packaged mod is written to `bin/blightblossom_<version>.zip`. Copy it into `VintagestoryData/Mods`.
+
+### Offline checks
+
+```
+cd tests
+dotnet run -c Release
+```
+
+Checks the JSON data, family matching for vanilla and known modded crops, save/load of disease state, and that every Harmony patch applies to the current game DLLs. Run it after a game update.
+
+### Handbook pages
+
+Handbook pages are generated from the pathogen data, so they never drift out of date:
+
+```
+python tools/gen_handbook.py
+```
+
+Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fixes).
+
+## Project layout
+
+| Path | What it is |
+| --- | --- |
+| `src/BlightBlossomModSystem.cs` | Startup: loads config and data, attaches disease tracking to crops, `/blight` commands |
+| `src/Disease/DiseaseEngine.cs` | All disease rules: infection rolls, progression, death, soil decay, lime, yield loss |
+| `src/Disease/CropRegistry.cs` | Matches every crop block (vanilla or modded) to a family |
+| `src/Disease/FieldState.cs` | Per-farmland disease state, saved inside the vanilla farmland data |
+| `src/Disease/DiseaseCropBehavior.cs` | Crop behavior hooked into vanilla growth (including catch-up growth) |
+| `src/Patches/FarmlandPatches.cs` | Harmony patches: save/load, harvest, yield, info text, lime |
+| `resources/assets/blightblossom/config/families.json` | Families and their wildcard crop-name patterns |
+| `resources/assets/blightblossom/config/pathogens.json` | Every disease's hosts, triggers, spread and soil persistence |
+| `resources/assets/blightblossom/config/handbook/` | Generated handbook pages |
+| `tools/` | Handbook generator and text |
+| `tests/` | Offline checks |
+| `docs/` | Design notes, pathogen field reference, modded crop survey |
+
+## How it works in the engine
+
+- Disease state lives on the **vanilla farmland block entity**, under a `blightblossom` key in its saved data. No new block types, so nothing changes ID when soil is dug or placed, and the state syncs to clients for the info text.
+- A `DiseaseCropBehavior` is added to every crop block in a disease family at startup. Vanilla farmland calls it every time a crop advances a growth stage, including the catch-up growth that happens when an unloaded chunk reloads, so fields you're away from still get sick.
+- Breaking farmland destroys it (vanilla behaviour), and its disease state goes with it. Digging out infected soil therefore cures that block, at the cost of its fertility.
+
+## Config
+
+`VintagestoryData/ModConfig/blightblossom.json` is created on first run:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `DiseaseRateMultiplier` | 1.0 | Multiplies every infection chance; 0 stops new infections |
+| `ProgressionMultiplier` | 1.0 | How fast sick plants get worse |
+| `LethalDiseases` | true | If false, lethal diseases stop at 99% and only cut yield |
+| `SoilPersistenceMultiplier` | 1.0 | Multiplies every soil half-life |
+| `DisabledPathogens` | [] | Pathogen codes to switch off |
+| `ExtraFamilyPatterns` | {} | Add modded crops to a family, e.g. `{ "nightshades": ["*eggplant*"] }` |
+| `ExtraExcludedCrops` | [] | Crop patterns that never get diseases |
+| `DefaultSoilPh` / `LimePhPerUse` / `MaxSoilPh` | 6.3 / 0.5 / 8.0 | Soil pH and liming |
+| `PhDriftPerYear` | 0.5 | How fast lime washes out |
+| `OverLimePh` / `OverLimeGrowthPenalty` | 7.5 / 0.2 | Over-liming slows phosphorus crops |
+| `LimeItems` | `["game:lime"]` | Items accepted as lime (wildcards allowed) |
+| `LogCropAssignments` | true | Log which crops landed in which family at startup |
+
+## Admin commands
+
+Look at a farmland or crop block. Requires `controlserver`.
+
+| Command | Does |
+| --- | --- |
+| `/blight info` | Show crop, family, plant disease, pH, moisture and soil inoculum |
+| `/blight infect <pathogen> [severity]` | Infect the crop |
+| `/blight soil <pathogen> <0-1>` | Set soil inoculum |
+| `/blight clear` | Remove all disease from that block |
+| `/blight grow` | Force the next growth stage (rolls disease) |
+| `/blight crops` | List every crop's family assignment |
+
+## Roadmap
+
+- **Phase 2**: contamination effects (ergot in rye, aflatoxin in peanuts) with brine sorting, seed-borne spread, copper spray, first-discovery messages and a hotkey to open a disease's handbook page.
+- **Phase 3**: cultivars (landrace / improved / resistant seeds), field diversity bonus, resistance breakdown.
+
+## License
+
+MIT

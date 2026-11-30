@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using BlightBlossom.Data;
+using Vintagestory.API.Common;
+using Vintagestory.API.Config;
+using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
+
+namespace BlightBlossom.Disease
+{
+    /// <summary>All the disease rules. Called from the crop behavior and the farmland patches.</summary>
+    public class DiseaseEngine
+    {
+        public readonly ICoreAPI Api;
+        public readonly BlightConfig Config;
+        public readonly CropRegistry Crops;
+        public readonly Dictionary<string, PathogenDef> Pathogens;
+
+        int deadCropBlockId = -1;
+
+        public DiseaseEngine(ICoreAPI api, BlightConfig config, CropRegistry crops, IEnumerable<PathogenDef> pathogens)
+        {
+            Api = api;
+            Config = config;
+            Crops = crops;
+            Pathogens = pathogens
+                .Where(p => !config.DisabledPathogens.Contains(p.Code))
+                .ToDictionary(p => p.Code);
+        }
+
+        double NowHours => Api.World.Calendar.TotalHours;
+        Random Rand => Api.World.Rand;
+
+        // ------------------------------------------------------------------ soil
+
+        /// <summary>Applies soil inoculum decay and pH drift for the time passed since the last update.</summary>
+        public void UpdateSoil(FieldState st)
+        {
+            double now = NowHours;
+            if (float.IsNaN(st.Ph)) st.Ph = Config.DefaultSoilPh;
+            if (st.LastSoilUpdateHours < 0) { st.LastSoilUpdateHours = now; return; }
+
+            double hours = now - st.LastSoilUpdateHours;
+            if (hours <= 0) return;
+            st.LastSoilUpdateHours = now;
+
+            double hoursPerDay = Api.World.Calendar.HoursPerDay;
+            double days = hours / hoursPerDay;
+
+            foreach (var code in st.Inoculum.Keys.ToList())
+            {
+                if (!Pathogens.TryGetValue(code, out var p)) { st.Inoculum.Remove(code); continue; }
+                double halfLife = Math.Max(0.1, p.SoilHalfLifeMonths * Api.World.Calendar.DaysPerMonth * Config.SoilPersistenceMultiplier);
+                if (st.Ph >= p.Ph.FastDecayAbove) halfLife /= Math.Max(1, p.Ph.DecayMul);
+                float v = (float)(st.Inoculum[code] * Math.Pow(0.5, days / halfLife));
+                if (v < 0.002f) st.Inoculum.Remove(code); else st.Inoculum[code] = v;
+            }
+
+            // Lime slowly leaches out, never below the default pH.
+            if (st.Ph > Config.DefaultSoilPh)
+            {
+                double years = days / Math.Max(1, Api.World.Calendar.DaysPerYear);
+                st.Ph = (float)Math.Max(Config.DefaultSoilPh, st.Ph - years * Config.PhDriftPerYear);
+            }
+        }
+
+        // ------------------------------------------------------------------ growth
+
+        /// <summary>
+        /// Called each time a crop is about to advance a growth stage (also during catch-up after
+        /// a chunk was unloaded). Returns false to stop this stage from happening.
+        /// </summary>
+        public bool OnGrowthStage(BlockEntityFarmland be, Block cropBlock, int newStage, ref EnumHandling handling)
+        {
+            if (Api.Side != EnumAppSide.Server) return true;
+
+            var crop = Crops.Get(cropBlock);
+            if (crop == null) return true;
+
+            var st = FieldStore.Get(be);
+            UpdateSoil(st);
+
+            bool dirty = false;
+            var climate = Api.World.BlockAccessor.GetClimateAt(be.UpPos, EnumGetClimateMode.NowValues);
+            float temp = climate?.Temperature ?? 15f;
+            float moisture = be.MoistureLevel;
+            float nitrogen = be.Nutrients[0];
+
+            if (st.PlantInfected && Pathogens.TryGetValue(st.PlantPathogen, out var current))
+            {
+                // Disease gets worse.
+                float susc = CropRegistry.Susceptibility(current, crop);
+                float weather = Math.Max(0.3f, WeatherFactor(current, temp, moisture, newStage));
+                st.PlantSeverity = Math.Min(1f, st.PlantSeverity
+                    + current.Progression * Config.ProgressionMultiplier * (float)Math.Sqrt(Math.Max(0.05f, susc)) * weather);
+                dirty = true;
+
+                if (current.Effect == EffectType.Lethal && st.PlantSeverity >= 1f)
+                {
+                    if (Config.LethalDiseases)
+                    {
+                        KillCrop(be, cropBlock, st, current);
+                        handling = EnumHandling.PreventSubsequent;
+                        return false;
+                    }
+                    st.PlantSeverity = 0.99f;
+                }
+            }
+            else if (st.PlantInfected)
+            {
+                st.ClearPlant(); // pathogen was disabled
+                dirty = true;
+            }
+            else
+            {
+                // Healthy: roll for each pathogen this crop can host.
+                foreach (var p in Pathogens.Values)
+                {
+                    float susc = CropRegistry.Susceptibility(p, crop);
+                    if (susc <= 0) continue;
+
+                    float chance = InfectionChance(be, st, p, crop, susc, temp, moisture, nitrogen, newStage);
+                    if (chance > 0 && Rand.NextDouble() < chance)
+                    {
+                        st.PlantPathogen = p.Code;
+                        st.PlantSeverity = 0.05f;
+                        dirty = true;
+                        break;
+                    }
+                }
+            }
+
+            if (dirty) be.MarkDirty();
+
+            // Over-liming locks up phosphorus.
+            if (cropBlock.CropProps?.RequiredNutrient == EnumSoilNutrient.P
+                && st.Ph > Config.OverLimePh
+                && Rand.NextDouble() < Config.OverLimeGrowthPenalty)
+            {
+                handling = EnumHandling.PreventSubsequent;
+                return false;
+            }
+
+            return true;
+        }
+
+        public float InfectionChance(BlockEntityFarmland be, FieldState st, PathogenDef p, CropInfo crop, float susc,
+            float temp, float moisture, float nitrogen, int stage)
+        {
+            float weather = WeatherFactor(p, temp, moisture, stage);
+            if (weather <= 0) return 0;
+
+            float soil = p.SoilBorne ? st.GetInoculum(p.Code) * p.SoilWeight : 0;
+            float neighbours = NeighbourPressure(be.Pos, p);
+
+            float chance = (p.BaseChance + soil + neighbours) * susc * weather * Config.DiseaseRateMultiplier;
+
+            if (moisture > 0.8f) chance *= p.WaterloggedMul;
+            if (nitrogen > 75f) chance *= p.HighNitrogenMul;
+            if (!float.IsNaN(st.Ph) && st.Ph >= p.Ph.SuppressAbove) chance *= p.Ph.InfectionMul;
+
+            return Math.Min(0.95f, chance);
+        }
+
+        /// <summary>0..1: how well current conditions suit the pathogen. Soft 5°C edges.</summary>
+        public static float WeatherFactor(PathogenDef p, float temp, float moisture, int stage)
+        {
+            var t = p.Trigger;
+            if (t.MaxStage > 0 && stage > t.MaxStage) return 0;
+
+            float f = 1;
+            if (temp < t.TempMin) f *= Math.Max(0, 1 - (t.TempMin - temp) / 5f);
+            if (temp > t.TempMax) f *= Math.Max(0, 1 - (temp - t.TempMax) / 5f);
+            if (t.MoistureMin > 0 && moisture < t.MoistureMin) f *= Math.Max(0, 1 - (t.MoistureMin - moisture) * 4f);
+            if (t.MoistureMax < 1 && moisture > t.MoistureMax) f *= Math.Max(0, 1 - (moisture - t.MoistureMax) * 4f);
+            return f;
+        }
+
+        float NeighbourPressure(BlockPos center, PathogenDef p)
+        {
+            int r = Math.Max(0, p.NeighbourRadius);
+            if (r == 0 || p.NeighbourWeight <= 0) return 0;
+
+            float sum = 0;
+            var ba = Api.World.BlockAccessor;
+            var pos = new BlockPos(center.dimension);
+            for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dz == 0 && dy == 0) continue;
+                pos.Set(center.X + dx, center.Y + dy, center.Z + dz);
+                if (!(ba.GetBlockEntity(pos) is BlockEntityFarmland nb)) continue;
+                if (!FieldStore.TryGet(nb, out var ns) || ns.PlantPathogen != p.Code) continue;
+                if (ns.PlantSeverity < 0.1f) continue;
+
+                float dist = Math.Max(1f, (float)Math.Sqrt(dx * dx + dz * dz));
+                sum += p.NeighbourWeight * ns.PlantSeverity / dist;
+            }
+            return sum;
+        }
+
+        void KillCrop(BlockEntityFarmland be, Block cropBlock, FieldState st, PathogenDef p)
+        {
+            DepositToSoil(be, st, p, st.PlantSeverity);
+            st.ClearPlant();
+            be.MarkDirty();
+
+            var ba = Api.World.BlockAccessor;
+            if (deadCropBlockId < 0) deadCropBlockId = Api.World.GetBlock(new AssetLocation("game:deadcrop"))?.BlockId ?? 0;
+            if (deadCropBlockId <= 0) { ba.SetBlock(0, be.UpPos); return; }
+
+            ba.SetBlock(deadCropBlockId, be.UpPos);
+            if (ba.GetBlockEntity(be.UpPos) is BlockEntityDeadCrop dead)
+            {
+                dead.Inventory[0].Itemstack = new ItemStack(cropBlock);
+                dead.deathReason = EnumCropStressType.Unknown;
+                dead.MarkDirty(true);
+            }
+        }
+
+        /// <summary>Infected plant material returns to the soil (and a little spills into neighbours).</summary>
+        void DepositToSoil(BlockEntityFarmland be, FieldState st, PathogenDef p, float severity)
+        {
+            if (!p.SoilBorne || severity <= 0) return;
+            float amount = severity * p.SoilDeposit;
+            UpdateSoil(st);
+            st.AddInoculum(p.Code, amount);
+
+            if (p.SpillToNeighbours <= 0) return;
+            var ba = Api.World.BlockAccessor;
+            foreach (var face in BlockFacing.HORIZONTALS)
+            {
+                if (ba.GetBlockEntity(be.Pos.AddCopy(face)) is BlockEntityFarmland nb)
+                {
+                    var ns = FieldStore.Get(nb);
+                    UpdateSoil(ns);
+                    ns.AddInoculum(p.Code, amount * p.SpillToNeighbours);
+                    nb.MarkDirty();
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ harvest
+
+        /// <summary>The crop on this farmland was broken or harvested.</summary>
+        public void OnCropRemoved(BlockEntityFarmland be)
+        {
+            if (Api.Side != EnumAppSide.Server) return;
+            if (!FieldStore.TryGet(be, out var st) || !st.PlantInfected) return;
+
+            if (Pathogens.TryGetValue(st.PlantPathogen, out var p)) DepositToSoil(be, st, p, st.PlantSeverity);
+            st.ClearPlant();
+            be.MarkDirty();
+        }
+
+        /// <summary>Scales produce (not seeds) for yield-reducing diseases.</summary>
+        public ItemStack[] ScaleDrops(BlockEntityFarmland be, ItemStack[] drops)
+        {
+            if (drops == null || !FieldStore.TryGet(be, out var st) || !st.PlantInfected) return drops;
+            if (!Pathogens.TryGetValue(st.PlantPathogen, out var p)) return drops;
+
+            float maxLoss = p.Effect == EffectType.Lethal ? 0.8f : p.MaxYieldLoss;
+            float mul = 1f - GameMath.Clamp(st.PlantSeverity, 0, 1) * maxLoss;
+            if (mul >= 0.999f) return drops;
+
+            var result = new List<ItemStack>();
+            foreach (var stack in drops)
+            {
+                if (stack == null) continue;
+                if (IsSeed(stack)) { result.Add(stack); continue; }
+                stack.StackSize = GameMath.RoundRandom(Rand, stack.StackSize * mul);
+                if (stack.StackSize > 0) result.Add(stack);
+            }
+            return result.ToArray();
+        }
+
+        static bool IsSeed(ItemStack stack)
+        {
+            var path = stack.Collectible?.Code?.Path ?? "";
+            return path.StartsWith("seeds-") || path.StartsWith("seed-") || stack.Collectible is ItemPlantableSeed;
+        }
+
+        // ------------------------------------------------------------------ lime
+
+        public static bool IsLime(BlightConfig config, ItemStack stack)
+        {
+            if (config == null || stack?.Collectible?.Code == null) return false;
+            string code = stack.Collectible.Code.ToString();
+            return config.LimeItems.Any(pat => Wildcard.Match(pat, code));
+        }
+
+        /// <summary>Applies one lime to the farmland. Returns false if the soil is already at max pH.</summary>
+        public bool ApplyLime(BlockEntityFarmland be)
+        {
+            var st = FieldStore.Get(be);
+            UpdateSoil(st);
+            if (st.Ph >= Config.MaxSoilPh - 0.01f) return false;
+            st.Ph = Math.Min(Config.MaxSoilPh, st.Ph + Config.LimePhPerUse);
+            be.MarkDirty(true);
+            return true;
+        }
+
+        // ------------------------------------------------------------------ info text
+
+        public static string SeverityWord(float s)
+        {
+            if (s >= 0.85f) return "dying";
+            if (s >= 0.5f) return "heavy";
+            if (s >= 0.25f) return "light";
+            return "trace";
+        }
+
+        static readonly Dictionary<string, string> severityColors = new Dictionary<string, string>
+        {
+            { "trace", "#a0a0a0" }, { "light", "#e8c547" }, { "heavy", "#e8873a" }, { "dying", "#d9534f" }
+        };
+
+        /// <summary>Client and server: extra lines for the block info panel.</summary>
+        public static void AppendInfo(BlockEntityFarmland be, StringBuilder dsc, float defaultPh)
+        {
+            if (!FieldStore.TryGet(be, out var st)) st = null;
+
+            // Plant: only visible once symptoms show (25%+).
+            if (st != null && st.PlantInfected && st.PlantSeverity >= 0.25f)
+            {
+                string word = SeverityWord(st.PlantSeverity);
+                dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>",
+                    severityColors[word],
+                    Lang.Get("blightblossom:info-plant", Lang.Get("blightblossom:pathogen-" + st.PlantPathogen), Lang.Get("blightblossom:severity-" + word))));
+            }
+
+            // Soil
+            if (st != null)
+            {
+                foreach (var kv in st.Inoculum.OrderByDescending(k => k.Value))
+                {
+                    if (kv.Value < 0.02f) continue;
+                    string word = SeverityWord(kv.Value);
+                    dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>",
+                        severityColors[word],
+                        Lang.Get("blightblossom:info-soil", Lang.Get("blightblossom:pathogen-" + kv.Key), Lang.Get("blightblossom:severity-" + word))));
+                }
+            }
+
+            float ph = st == null || float.IsNaN(st.Ph) ? defaultPh : st.Ph;
+            dsc.AppendLine(Lang.Get("blightblossom:info-ph", ph.ToString("0.0")));
+        }
+    }
+}

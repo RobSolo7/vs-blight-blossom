@@ -1,0 +1,57 @@
+# Pathogen reference
+
+Every disease is defined in `resources/assets/blightblossom/config/pathogens.json`. Other mods can add or change pathogens with a normal JSON patch to that file.
+
+## Fields
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `code` | | Unique id. Needs a `pathogen-<code>` lang entry and handbook text |
+| `hosts` | | Susceptibility 0-1 by `family:<code>` or crop-name pattern. Crop patterns override the family; 0 = not a host |
+| `effect` | `yield` | `lethal` (crop dies at 100%) or `yield` (harvest reduced) |
+| `maxYieldLoss` | 0.5 | For `yield`: share of produce lost at 100%. Lethal diseases cut up to 80% if harvested before death |
+| `baseChance` | 0.01 | Chance per growth stage of catching it with no outside source |
+| `progression` | 0.2 | Severity gained per growth stage once infected (times sqrt(susceptibility) and weather, min 30% weather) |
+| `neighbourRadius` | 1 | Blocks it reaches to infect nearby hosts. 3+ reads as airborne in the handbook |
+| `neighbourWeight` | 0.15 | Added chance per infected neighbour at 100% severity, divided by distance |
+| `soilBorne` | true | Leaves inoculum in the farmland |
+| `soilWeight` | 0.6 | Added chance at 100% soil inoculum |
+| `soilHalfLifeMonths` | 3 | Soil inoculum half-life, in in-game months |
+| `soilDeposit` | 0.6 | Inoculum added to the soil at 100% severity when the plant dies or is harvested |
+| `spillToNeighbours` | 0.25 | Share of that deposit also added to the 4 adjacent farmland blocks |
+| `waterloggedMul` | 1 | Chance multiplier when farmland moisture is above 80% |
+| `highNitrogenMul` | 1 | Chance multiplier when farmland nitrogen is above 75% |
+| `trigger.tempMin` / `tempMax` | -50 / 60 | Active temperature range (°C), with 5°C soft edges |
+| `trigger.moistureMin` / `moistureMax` | 0 / 1 | Farmland moisture window |
+| `trigger.maxStage` | 0 | Only infects up to this growth stage (0 = any) |
+| `ph.suppressAbove` / `ph.infectionMul` | 99 / 1 | At or above this pH, multiply infection chance |
+| `ph.fastDecayAbove` / `ph.decayMul` | 99 / 1 | At or above this pH, soil inoculum decays this many times faster |
+| `color` | | Hex colour for future UI use |
+
+## Infection chance per growth stage
+
+```
+chance = (baseChance + soilInoculum * soilWeight + neighbourPressure)
+         * susceptibility * weather * DiseaseRateMultiplier
+         * waterloggedMul (if moisture > 80%) * highNitrogenMul (if N > 75%) * ph.infectionMul (if limed)
+```
+
+capped at 95%. A healthy crop rolls once per pathogen it can host, each time it advances a stage. Once infected it carries one disease until it dies or is harvested.
+
+## Current diseases
+
+| Code | Effect | Main hosts | Spread | Soil half-life |
+| --- | --- | --- | --- | --- |
+| takeall | Yield 50% | Grasses (rye, corn low) | Neighbour 1, soil | 2 months |
+| clubroot | Lethal | Brassicas | Neighbour 1, soil | 18 months, halved by lime |
+| whiterot | Lethal | Alliums | Neighbour 2, soil | 60 months |
+| fusariumwilt | Lethal | Flax | Neighbour 1, soil | 30 months |
+| whitemold | Yield 70% | Asters, legumes, umbellifers, brassicas, nightshades, cucurbits | Neighbour 2, soil | 12 months |
+| phytophthora | Lethal | Cucurbits, nightshades, legumes | Neighbour 2, soil | 9 months |
+| lateblight | Lethal | Potato, tomato | Air 6 | none |
+| grainrust | Yield 40% | Grasses except rice | Air 5 | none |
+| riceblast | Lethal | Rice | Air 4, 3x with high N | none |
+| powderymildew | Yield 20% | Cucurbits | Air 3, dry weather | none |
+| cassavamosaic | Yield 60% | Cassava | Vector 4 | none |
+| heartrot | Lethal | Pineapple | Neighbour 1, soil, 90%+ moisture | 3 months |
+| dampingoff | Lethal | Seedlings of most families | Soil, cold and soggy | 1 month |

@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.0 - unreleased
+
+First playable build (design Phase 1, plus weather-driven airborne diseases).
+
+- 13 diseases across 12 crop families, data-driven in `config/pathogens.json`.
+- Infection from soil inoculum, sick neighbours and a small base chance, gated by temperature, moisture, waterlogging and nitrogen.
+- Lethal diseases turn crops into vanilla dead crops; yield diseases cut produce (never seeds).
+- Soil inoculum decays by half-life; infected plants seed the soil and adjacent farmland when they die or are harvested.
+- Farmland pH and crushed lime (vanilla `game:lime`): suppresses clubroot and Fusarium wilt, speeds clubroot decay, washes out over years, over-liming slows P crops.
+- Modded crops matched to families by wildcard name (Long-term food corn, potato, sugar beet, sugar cane covered).
+- Disease and soil lines in the block info panel.
+- Handbook category with start-here guide, rotation chart, family list and a page per disease (generated).
+- `/blight` admin commands for testing.
+- Config file for rates, lethality, persistence, extra crop patterns and lime items.

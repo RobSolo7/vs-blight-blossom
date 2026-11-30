@@ -1,0 +1,56 @@
+{
+  "_comment": "Botanical families = disease spread groups. Each pattern is matched (case-insensitive, * = wildcard) against a crop's type name (e.g. 'corn' from 'pemmican:crop-corn-5') and its full block code. First match wins, in the order below. Crops from other mods join automatically when their name matches. Add your own in ModConfig/blightblossom.json -> ExtraFamilyPatterns.",
+
+  "families": [
+    {
+      "code": "grasses",
+      "patterns": [ "spelt", "rye", "rice", "wildrice", "wheat", "emmer", "einkorn", "durum", "kamut", "triticale", "barley", "oat", "oats", "millet", "sorghum", "teff", "corn", "maize", "sugarcane", "bamboo-crop" ]
+    },
+    {
+      "code": "brassicas",
+      "patterns": [ "cabbage", "turnip", "kale", "broccoli", "cauliflower", "brussels*", "kohlrabi", "radish*", "rutabaga", "swede", "mustard*", "rapeseed", "canola", "bokchoy", "pakchoi", "*choy*", "collard*", "horseradish", "arugula", "rocket", "cress", "watercress", "wasabi" ]
+    },
+    {
+      "code": "umbellifers",
+      "patterns": [ "carrot*", "parsnip", "fennel", "celery", "celeriac", "dill", "coriander", "cilantro", "parsley", "cumin", "caraway", "anise", "lovage", "chervil" ]
+    },
+    {
+      "code": "alliums",
+      "patterns": [ "onion*", "garlic*", "leek*", "shallot*", "chive*", "scallion*", "ramp", "ramps" ]
+    },
+    {
+      "code": "legumes",
+      "patterns": [ "soybean", "peanut", "licorice", "liquorice", "bean", "beans", "*bean", "*beans", "pea", "peas", "chickpea", "cowpea", "pigeonpea", "lentil*", "alfalfa", "lucerne", "clover", "lupin*", "vetch", "fava", "broadbean" ]
+    },
+    {
+      "code": "cucurbits",
+      "patterns": [ "pumpkin", "squash*", "*squash", "zucchini", "courgette", "cucumber*", "melon*", "*melon", "gourd*", "*gourd", "marrow", "luffa", "loofah" ]
+    },
+    {
+      "code": "nightshades",
+      "patterns": [ "potato*", "tomato*", "tomatillo", "bellpepper", "pepper*", "*pepper", "chili*", "chilli*", "capsicum", "eggplant", "aubergine", "tobacco" ]
+    },
+    {
+      "code": "asters",
+      "patterns": [ "sunflower", "lettuce", "artichoke", "endive", "chicory", "radicchio", "safflower" ]
+    },
+    {
+      "code": "flax",
+      "patterns": [ "flax", "linseed" ]
+    },
+    {
+      "code": "amaranths",
+      "patterns": [ "amaranth", "beet*", "*beet", "beetroot", "chard", "spinach", "quinoa" ]
+    },
+    {
+      "code": "spurges",
+      "patterns": [ "cassava", "manioc", "yuca" ]
+    },
+    {
+      "code": "bromeliads",
+      "patterns": [ "pineapple" ]
+    }
+  ],
+
+  "exclude": [ "aloe", "healbulb", "sweetpotato", "peppermint", "coffeebean*", "cocoabean*", "cacao*", "vanillabean*" ]
+}

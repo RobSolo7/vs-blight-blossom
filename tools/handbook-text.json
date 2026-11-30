@@ -1,0 +1,82 @@
+{
+  "_comment": "Hand-written handbook text per pathogen. tools/gen_handbook.py combines this with config/pathogens.json to write the handbook pages and lang entries. Edit here, then run: python tools/gen_handbook.py",
+
+  "takeall": {
+    "summary": "A root rot of grain crops that builds up when grain follows grain.",
+    "symptoms": "Light: patches of stunted, yellowing plants.|Heavy: blackened roots, thin heads with few grains.|Dying: whitened heads, little or no grain.",
+    "fix": "Break the grain run: one season of any non-grass crop or fallow clears most of it.|Rye resists the damage but still feeds the disease, so rye then spelt is a trap.",
+    "real": "Caused by the fungus Gaeumannomyces tritici. Farmers have used break crops against it for centuries."
+  },
+  "clubroot": {
+    "summary": "Swollen, club-shaped roots starve cabbages and turnips. Lingers in the soil for years.",
+    "symptoms": "Light: plants wilt on warm afternoons and recover at night.|Heavy: stunted, yellow, purple-tinged leaves.|Dying: the plant collapses; roots are a lumpy mass.",
+    "fix": "Lime the soil to pH 7.2 or higher: infection drops sharply and the soil clears twice as fast.|Keep brassicas off infected ground for several years.|Avoid waterlogged soil.",
+    "real": "Caused by Plasmodiophora brassicae. Its resting spores can survive in soil for up to 20 years."
+  },
+  "whiterot": {
+    "summary": "A fluffy white rot of onion roots and bulbs. The most persistent disease in the soil.",
+    "symptoms": "Light: older leaves yellow and droop.|Heavy: white fungal growth at the bulb base.|Dying: the plant pulls up easily, roots rotted away.",
+    "fix": "Pull and burn sick onions before they die.|Never grow onions in that soil again for a very long time, or dig the soil out and replace it.|Infection spreads plant to plant, so leave gaps between onion beds.",
+    "real": "Caused by Sclerotium cepivorum. Its seed-like sclerotia can survive 20 to 30 years in soil."
+  },
+  "fusariumwilt": {
+    "summary": "The cause of 'flax-sick soil': flax wilts and dies when grown too often in one place.",
+    "symptoms": "Light: leaves yellow from the bottom up.|Heavy: tops droop and growth stops.|Dying: seedlings and young plants collapse.",
+    "fix": "Rotate flax away for several years.|Liming helps a little.|Save seed only from healthy plants.",
+    "real": "Caused by Fusarium oxysporum f. sp. lini. Farmers once needed 6 to 7 year rotations to keep flax growing."
+  },
+  "whitemold": {
+    "summary": "A wet-weather rot with hundreds of hosts. The disease that links many crop families.",
+    "symptoms": "Light: soft, water-soaked patches on stems.|Heavy: cottony white mould and black specks.|Dying: stems rot through; heads and pods fail.",
+    "fix": "Don't overwater, especially when crops are flowering.|Rotating between two susceptible families won't help: use grains, alliums or amaranth as breaks.|Leave space between plants.",
+    "real": "Caused by Sclerotinia sclerotiorum, recorded on over 400 plant species."
+  },
+  "phytophthora": {
+    "summary": "A water mould that kills pumpkins and their relatives almost overnight after heavy rain.",
+    "symptoms": "Light: dark, water-soaked lesions at the stem base.|Heavy: sudden wilting that doesn't recover.|Dying: the whole plant collapses; fruit rots.",
+    "fix": "Keep soil moisture below about 75% in warm weather; waterlogged soil makes it three times worse.|Don't plant cucurbits and nightshades next to each other.",
+    "real": "Caused by Phytophthora capsici, which can cause total crop loss in pumpkins and peppers."
+  },
+  "lateblight": {
+    "summary": "The potato famine disease. Spreads fast through the air in cool, damp weather.",
+    "symptoms": "Light: brown blotches with pale edges on leaves.|Heavy: leaves blacken and collapse.|Dying: the whole plant is dead within days.",
+    "fix": "Spread potato and tomato beds apart; it travels several blocks.|Harvest early if it appears.|Doesn't stay in the soil, so the next season starts clean.",
+    "real": "Caused by Phytophthora infestans, behind the Irish potato famine of the 1840s."
+  },
+  "grainrust": {
+    "summary": "Orange rust pustules on grain leaves. Spreads across whole regions.",
+    "symptoms": "Light: rusty orange flecks on leaves.|Heavy: leaves covered in pustules.|Dying: shrivelled, light grain.",
+    "fix": "Spread grain fields apart.|Rye resists it better than spelt.|Doesn't stay in the soil.",
+    "real": "Rust fungi (Puccinia species) have caused grain famines since Roman times."
+  },
+  "riceblast": {
+    "summary": "A fungal disease of rice that gets far worse on heavily fertilised soil.",
+    "symptoms": "Light: diamond-shaped grey spots on leaves.|Heavy: lesions on the stem joints.|Dying: the neck rots and the head falls over empty.",
+    "fix": "Don't over-fertilise: soil nitrogen above 75% triples the risk.|Spread rice paddies apart.",
+    "real": "Caused by Magnaporthe oryzae. Excess nitrogen is a well-known trigger."
+  },
+  "powderymildew": {
+    "summary": "A white powder on pumpkin leaves in warm, dry weather. Weakens but rarely kills.",
+    "symptoms": "Light: white powdery spots.|Heavy: leaves coated white.|Dying: leaves brown and die back; small fruit.",
+    "fix": "Keep the soil reasonably moist.|Leave space between plants.",
+    "real": "Several fungi cause powdery mildew; unlike most moulds it prefers dry leaves."
+  },
+  "cassavamosaic": {
+    "summary": "A virus carried by tiny insects between cassava plants in warm weather.",
+    "symptoms": "Light: yellow-green mottled leaves.|Heavy: twisted, shrunken leaves.|Dying: stunted plants with small roots.",
+    "fix": "Pull infected plants early.|Spread cassava plots apart.|Doesn't stay in the soil.",
+    "real": "Spread by the whitefly Bemisia tabaci and by planting cuttings from infected plants."
+  },
+  "heartrot": {
+    "summary": "Pineapples rot from the centre in waterlogged soil.",
+    "symptoms": "Light: leaf colour dulls.|Heavy: central leaves pull out easily.|Dying: the heart is a soft, foul rot.",
+    "fix": "Only a problem above about 90% soil moisture: give pineapples well-drained ground.",
+    "real": "Caused by Phytophthora water moulds in poorly drained soil."
+  },
+  "dampingoff": {
+    "summary": "Seedlings collapse in cold, soggy soil. Only young plants are at risk.",
+    "symptoms": "Light: seedlings look pinched at the soil line.|Heavy: they topple over.|Dying: seedlings rot away.",
+    "fix": "Don't plant into cold, waterlogged soil.|Once past the first few growth stages, plants are safe.",
+    "real": "Caused by several soil moulds, especially Pythium."
+  }
+}

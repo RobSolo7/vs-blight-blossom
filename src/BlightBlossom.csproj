@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Build:   dotnet build -c Release
+    Output:  bin/blightblossom_<version>.zip  (drop into VintagestoryData/Mods)
+
+    The game DLLs are referenced from your Vintage Story install. By default that is
+    %APPDATA%\Vintagestory on Windows. Override with the VINTAGE_STORY environment
+    variable or -p:VintageStoryPath=...
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>BlightBlossom</AssemblyName>
+    <RootNamespace>BlightBlossom</RootNamespace>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <ModId>blightblossom</ModId>
+    <ModVersion>0.1.0</ModVersion>
+    <Version>$(ModVersion)</Version>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(VintageStoryPath)' == ''">
+    <VintageStoryPath Condition="'$(VINTAGE_STORY)' != ''">$(VINTAGE_STORY)</VintageStoryPath>
+    <VintageStoryPath Condition="'$(VINTAGE_STORY)' == ''">$(APPDATA)\Vintagestory</VintageStoryPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="VintagestoryAPI"><HintPath>$(VintageStoryPath)/VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSSurvivalMod"><HintPath>$(VintageStoryPath)/Mods/VSSurvivalMod.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSEssentials"><HintPath>$(VintageStoryPath)/Mods/VSEssentials.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(VintageStoryPath)/Lib/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(VintageStoryPath)/Lib/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- Package the mod zip: modinfo.json + dll + assets -->
+  <Target Name="PackageMod" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <PackDir>$(MSBuildProjectDirectory)/../bin/pack</PackDir>
+      <ZipPath>$(MSBuildProjectDirectory)/../bin/$(ModId)_$(ModVersion).zip</ZipPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <ModAssets Include="$(MSBuildProjectDirectory)/../resources/**/*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(PackDir)" />
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName).dll" DestinationFolder="$(PackDir)" />
+    <Copy SourceFiles="@(ModAssets)" DestinationFiles="@(ModAssets->'$(PackDir)/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Delete Files="$(ZipPath)" />
+    <ZipDirectory SourceDirectory="$(PackDir)" DestinationFile="$(ZipPath)" />
+    <Message Importance="high" Text="Packaged $(ZipPath)" />
+  </Target>
+
+</Project>
