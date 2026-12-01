@@ -207,6 +207,10 @@ namespace BlightBlossom.Disease
             return !(waterlogged && max < waterloggedAbove + 0.1f);
         }
 
+        /// <summary>Wetter than the band, as the info panel shows it (whole percent, so 75% isn't "above" 75%).</summary>
+        public static bool AboveBand(float moisture, float max)
+            => !float.IsNaN(max) && Math.Round(moisture * 100) > Math.Round(max * 100);
+
         /// <summary>
         /// Growth speed from soil moisture for a crop with an ideal band (a water-stress curve, as in
         /// FAO-56 / Feddes): full speed in the band, slower the drier it gets, and slowed while
@@ -494,9 +498,12 @@ namespace BlightBlossom.Disease
             if (st != null && st.HasBand && be.GetCrop() != null)
             {
                 bool inBand = InIdealBand(be.MoistureLevel, st.IdealMin, st.IdealMax, st.Waterlogged, config.Disease.WaterloggedAbove);
-                string state = inBand ? Lang.Get("blightblossom:info-band-ok")
+                // Above the band but not waterlogged still counts (it drains), but say so rather than "just right".
+                bool wet = inBand && AboveBand(be.MoistureLevel, st.IdealMax);
+                string state = wet ? Lang.Get("blightblossom:info-band-wet")
+                    : inBand ? Lang.Get("blightblossom:info-band-ok")
                     : be.MoistureLevel < st.IdealMin ? Lang.Get("blightblossom:info-band-dry") : Lang.Get("blightblossom:info-band-soaked");
-                dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>", inBand ? "#8fbf6a" : "#e8873a",
+                dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>", wet ? "#e8c547" : inBand ? "#8fbf6a" : "#e8873a",
                     Lang.Get("blightblossom:info-band", (st.IdealMin * 100).ToString("0"), (st.IdealMax * 100).ToString("0"), state)));
                 var g = config.Growing;
                 float bonus = HarvestBonus(st, g);

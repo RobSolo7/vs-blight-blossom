@@ -64,6 +64,7 @@
   "pathogen-dampingoff-summary": "Seedlings collapse in cold, soggy soil. Only young plants are at risk.",
   "info-band": "Ideal moisture {0}-{1}%: {2}",
   "info-band-ok": "just right",
+  "info-band-wet": "wetter than ideal, fine while it drains",
   "info-band-dry": "too dry, growing slowly",
   "info-band-soaked": "waterlogged, roots short of air",
   "info-growing": "Grown in ideal moisture {0}% of the time. Harvest bonus so far: +{1}%",

@@ -420,6 +420,9 @@ static class Program
             Check(DiseaseEngine.InIdealBand(0.6f, 0.5f, 0.8f, false, wl) && !DiseaseEngine.InIdealBand(0.4f, 0.5f, 0.8f, false, wl)
                   && !DiseaseEngine.InIdealBand(0.95f, 0.5f, 0.8f, true, wl) && DiseaseEngine.InIdealBand(0.95f, 0.7f, 1f, true, wl),
                 "in band: wet enough, and not waterlogged unless it's rice");
+            Check(DiseaseEngine.AboveBand(1f, 0.75f) && !DiseaseEngine.AboveBand(0.75f, 0.75f) && !DiseaseEngine.AboveBand(0.754f, 0.75f)
+                  && !DiseaseEngine.AboveBand(0.6f, 0.75f) && !DiseaseEngine.AboveBand(1f, float.NaN),
+                "info panel: 100% on a 40-75% crop reads wetter than ideal, 75% doesn't");
 
             // Crop history and rotation
             var f = new FieldState();

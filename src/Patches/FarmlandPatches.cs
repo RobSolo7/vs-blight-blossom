@@ -78,7 +78,8 @@ namespace BlightBlossom.Patches
         /// <summary>
         /// Vanilla colours moisture red-to-green by how wet it is (wetter is always better). With ideal
         /// moisture growth that's misleading, so: no crop, plain white; a crop with an ideal band,
-        /// green inside it, yellow when a little outside, orange when well outside or waterlogged.
+        /// green inside it, yellow when a little dry or wetter than the band (it drains), orange when
+        /// well too dry or waterlogged.
         /// Crops without a band keep vanilla's colour.
         /// </summary>
         static void RecolourMoisture(BlockEntityFarmland be, StringBuilder dsc, BlightConfig config)
@@ -91,7 +92,8 @@ namespace BlightBlossom.Patches
             else if (FieldStore.TryGet(be, out var st) && st.HasBand)
             {
                 float m = be.MoistureLevel;
-                if (DiseaseEngine.InIdealBand(m, st.IdealMin, st.IdealMax, st.Waterlogged, config.Disease.WaterloggedAbove)) colour = "#8fbf6a";
+                if (DiseaseEngine.InIdealBand(m, st.IdealMin, st.IdealMax, st.Waterlogged, config.Disease.WaterloggedAbove))
+                    colour = DiseaseEngine.AboveBand(m, st.IdealMax) ? "#e8c547" : "#8fbf6a";
                 else if (m < st.IdealMin && st.IdealMin - m <= 0.1f) colour = "#e8c547";
                 else colour = "#e8873a";
             }
