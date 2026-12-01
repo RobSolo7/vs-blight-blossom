@@ -25,13 +25,35 @@ Each disease is based on a real plant pathogen. It attacks one plant family (or 
 
 ## Made with AI
 
-Blight & Blossom was built with AI. The code, game data, handbook, documentation and images were written by Claude (Anthropic's AI model), with the ideas, design decisions and review from RobSolo7. On the Vintage Story mod database it carries the **AI** tag.
+Blight & Blossom was built with AI. The code, game data, handbook, documentation and images were written by Claude (Anthropic's AI model), with the ideas, design decisions and review from RobSolo7. It is labelled as made with AI on the Vintage Story mod database too.
 
 ## Installing
 
 Download the zip from the [Vintage Story mod database](https://mods.vintagestory.at/) or the [GitHub releases](https://github.com/RobSolo7/vs-blight-blossom/releases) and drop it, unzipped, into your `VintagestoryData/Mods` folder. Needed on both the server and every player's game. Requires Vintage Story 1.22.
 
 **Adding it to an existing world?** Soil starts clean, so diseases build up gradually, but farms watered by level channels or single water blocks will behave differently straight away (see *Realistic irrigation* above). Every player gets a one-time chat message explaining what changed and how to fix it.
+
+## Compatibility
+
+- **Modded crops** are sorted into families by name, so most crop mods work with no setup. Checked against Long-term Food; a crop that isn't recognised can be added under `Crops` in the config. See [docs/MODDED_CROPS.md](docs/MODDED_CROPS.md).
+- **Primitive Survival** irrigation vessels and furrows change farmland moisture as normal, and count towards waterlogging.
+- **Other mods that change how water wets farmland** will fight with the realistic irrigation. Set `Irrigation.RealisticWater` to `false` to hand water back to vanilla (or to the other mod); diseases, waterlogging and the growing bonuses still work.
+- Adds no new blocks or items, so it can be removed from a world: crops and farmland go back to vanilla, and the disease data is ignored.
+
+## Known issues
+
+- Existing farms watered by **level channels** will waterlog the rows beside them, and **single water blocks** only wet their neighbours. This is intended (see *Realistic irrigation*); dig channels a block deeper, or turn it off with `Irrigation.RealisticWater`.
+- Diseases are rolled when a crop grows a stage, so a field you've just planted won't show anything for a while. Use `/blight chance` to see the odds for a crop.
+
+## Reporting bugs
+
+Open an issue on [GitHub](https://github.com/RobSolo7/vs-blight-blossom/issues) with:
+
+1. What happened, and what you expected.
+2. Steps to make it happen again, if you can.
+3. Your game version and mod version, and whether it's singleplayer or a server.
+4. Your logs: `VintagestoryData/Logs/client-main.log` and `server-main.log` (search them for `blightblossom`).
+5. Your other mods (a screenshot of the mod manager is fine).
 
 ## Learn more
 

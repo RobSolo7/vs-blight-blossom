@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blight &amp; Blossom: mod database description</title>
+<!--
+  HOW TO USE: open this file in your browser, select everything on the page (Ctrl+A),
+  copy (Ctrl+C) and paste into the Description box on mods.vintagestory.at.
+  The editor keeps the headings, bold text, lists, tables, links and images.
+  Images load from the public GitHub repo (main branch).
+-->
+<style>
+  body { font-family: Georgia, serif; max-width: 860px; margin: 2em auto; line-height: 1.5; color: #222; }
+  img { max-width: 100%; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #bbb; padding: 4px 8px; text-align: left; }
+</style>
+</head>
+<body>
+
+<p><img src="https://raw.githubusercontent.com/RobSolo7/vs-blight-blossom/main/docs/moddb/banner-1280x400.png" alt="Blight &amp; Blossom"></p>
+
+<p><strong>Realistic crop diseases for Vintage Story 1.22.</strong> Each disease is based on a real plant pathogen. It attacks one plant family (or a few), flares up in the conditions that trigger it in real life, and many leave inoculum in the soil after the crop is gone. Grow the same family in the same place for too long and something will move in. Rotate, lime, water well and diversify, and your fields will out-yield vanilla.</p>
+
+<h2>Features</h2>
+<ul>
+  <li><strong>13 diseases</strong>: take-all, clubroot, onion white rot, Fusarium wilt, white mold, Phytophthora blight, late blight, grain rust, rice blast, powdery mildew, cassava mosaic, heart rot and damping-off. Some kill the crop, others cut its yield (seeds are never reduced).</li>
+  <li><strong>Spread by family</strong>: diseases jump between related crops nearby. Airborne ones travel several blocks.</li>
+  <li><strong>Soil memory</strong>: soil-borne diseases stay in the farmland, from one season (take-all) to many years (white rot).</li>
+  <li><strong>Weather and soil triggers</strong>: temperature, waterlogging, nitrogen and pH all matter. Root diseases answer to wet soil; leaf diseases answer to damp weather. Lime fights clubroot but makes take-all worse.</li>
+  <li><strong>Visible symptoms</strong>: wilt, white dusting, blight blotches, orange rust, mosaic mottling and dieback that worsen from Light to Dying. Leaf diseases give off spores; root diseases show nothing above ground, just like real life. Works with texture packs.</li>
+  <li><strong>Farm well, harvest more</strong>: each crop has an ideal soil moisture. Keep it there for up to +25% produce, and rotate families for up to +30% more. A well-run, rotated field yields 1.25&ndash;1.5&times; vanilla; a neglected monoculture about half.</li>
+  <li><strong>Realistic irrigation</strong>: water adds up and fades with distance, and its height is the water table. Level water waterlogs the beds beside it; water a block down keeps them moist and drained. Can be switched back to vanilla.</li>
+  <li><strong>Rare wild seed strains</strong>: about 1 in 105 wild crop patches carries Resistant, Hardy, Bountiful or Heirloom seed. Traders never sell them.</li>
+  <li><strong>Handbook</strong>: a <em>Crop Diseases</em> category with a start-here guide, rotation chart, irrigation layouts and a page for every disease. First sightings link straight to it.</li>
+  <li><strong>Works with modded crops</strong> and is <strong>fully configurable</strong>.</li>
+</ul>
+
+<h2>Screenshots</h2>
+<p><img src="https://raw.githubusercontent.com/RobSolo7/vs-blight-blossom/main/docs/moddb/looks-1280.png" alt="Disease looks"></p>
+<p><img src="https://raw.githubusercontent.com/RobSolo7/vs-blight-blossom/main/docs/moddb/crops-1280.png" alt="Symptoms on every crop"></p>
+<p><img src="https://raw.githubusercontent.com/RobSolo7/vs-blight-blossom/main/docs/moddb/irrigation-1280.png" alt="Best irrigation layouts"></p>
+
+<h2>Installation</h2>
+<p>Drop the zip, unzipped, into <code>VintagestoryData/Mods</code>. Needed on the server <strong>and</strong> on every player's game. Requires Vintage Story 1.22.</p>
+<p><strong>Adding it to an existing world?</strong> Soil starts clean, so diseases build up gradually. Farms watered by level channels or single water blocks will behave differently straight away; every player gets a one-time chat message explaining what changed and how to fix it (dig channels a block deeper).</p>
+
+<h2>Configuration</h2>
+<p><code>VintagestoryData/ModConfig/blightblossom.json</code> is created on first run with every setting filled in: infection rates, whether diseases kill, soil persistence, lime, strains, irrigation, growing bonuses, visuals, modded crops and every single disease. On a server, the server's file sets the rules. Restart after editing. Every setting, with quick recipes ("fewer diseases", "turn one disease off"): <a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md">CONFIG.md</a>.</p>
+
+<h2>Admin commands</h2>
+<p>Look at a farmland or crop block. Requires <code>controlserver</code>.</p>
+<table>
+  <tr><th>Command</th><th>Does</th></tr>
+  <tr><td><code>/blight info</code></td><td>Crop, family, disease, pH, moisture, temperature and soil inoculum</td></tr>
+  <tr><td><code>/blight chance</code></td><td>Each disease's infection chance per growth stage for that crop</td></tr>
+  <tr><td><code>/blight infect &lt;pathogen&gt; [severity]</code></td><td>Infect the crop</td></tr>
+  <tr><td><code>/blight clear</code></td><td>Remove all disease from that block</td></tr>
+  <tr><td><code>/blight crops</code></td><td>List every crop's family</td></tr>
+  <tr><td><code>/blight notice</code></td><td>Show the existing-world warning again</td></tr>
+</table>
+<p>Full list in the <a href="https://github.com/RobSolo7/vs-blight-blossom#admin-commands">README</a>.</p>
+
+<h2>Compatibility</h2>
+<ul>
+  <li><strong>Modded crops</strong> are matched to a family by name, so most crop mods work with no setup (checked with Long-term Food). Others can be added in the config. <a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/MODDED_CROPS.md">Modded crops</a>.</li>
+  <li><strong>Primitive Survival</strong> irrigation vessels and furrows work and count towards waterlogging.</li>
+  <li><strong>Other mods that change how water wets farmland</strong>: set <code>Irrigation.RealisticWater</code> to <code>false</code>.</li>
+  <li>Adds no new blocks or items, so it can be removed from a world.</li>
+</ul>
+
+<h2>Known issues</h2>
+<ul>
+  <li>Level water channels now waterlog the rows beside them. This is intended: dig channels a block deeper, or switch to vanilla water.</li>
+  <li>Diseases are rolled as a crop grows, so a freshly planted field shows nothing for a while.</li>
+</ul>
+
+<h2>Having issues?</h2>
+<p>Please open an issue on <a href="https://github.com/RobSolo7/vs-blight-blossom/issues">GitHub</a> with what happened, your game and mod versions, singleplayer or server, your other mods, and your logs (<code>VintagestoryData/Logs/client-main.log</code> and <code>server-main.log</code>).</p>
+
+<h2>Made with AI</h2>
+<p>Blight &amp; Blossom was built with AI. The code, game data, handbook, documentation and images were written by Claude (Anthropic's AI model), with the ideas, design decisions and review from RobSolo7.</p>
+
+<h2>Source, changelog and documentation</h2>
+<ul>
+  <li>Source: <a href="https://github.com/RobSolo7/vs-blight-blossom">github.com/RobSolo7/vs-blight-blossom</a> (Apache 2.0)</li>
+  <li><a href="https://github.com/RobSolo7/vs-blight-blossom/wiki">Wiki</a> (same as the in-game handbook)</li>
+  <li><a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/PATHOGENS.md">Diseases and symptoms</a> &middot; <a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/STRAINS.md">Seed strains</a> &middot; <a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/IRRIGATION.md">Irrigation layouts</a></li>
+  <li><a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/CHANGELOG.md">Full changelog</a></li>
+</ul>
+
+</body>
+</html>
