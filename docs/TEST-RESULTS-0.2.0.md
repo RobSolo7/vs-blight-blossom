@@ -1,6 +1,6 @@
 # Test results: Blight & Blossom 0.2.0
 
-Checklist: [docs/TESTING.md](docs/TESTING.md). Game v1.22.7 (Stable).
+Checklist: [TESTING.md](TESTING.md). Game v1.22.7 (Stable).
 Test world: "sunny adventure world" (new, creative), in the main data folder with only Long-term Food, Better Insulation and Blight Blossom enabled.
 
 ✅ pass · ❌ fail · ⚠️ pass with a note · ⏳ not run

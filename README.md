@@ -1,5 +1,7 @@
 # Blight & Blossom
 
+![Blight & Blossom](docs/moddb/banner-1280x400.png)
+
 Realistic crop diseases for **Vintage Story 1.22**.
 
 Each disease is based on a real plant pathogen. It attacks one plant family (or a few), flares up in the conditions that trigger it in real life, and many leave inoculum in the soil after the crop is gone. Grow the same family in the same place for too long and something will move in.
@@ -23,82 +25,46 @@ Each disease is based on a real plant pathogen. It attacks one plant family (or 
 
 ## Made with AI
 
-Blight & Blossom was built with AI. The code, game data, handbook, documentation and images were written by Claude (Anthropic's AI model), with the ideas, design decisions and review from RobSolo7. On the Vintage Story mod database it carries the **AI** tag.
+Blight & Blossom was built with AI. The code, game data, handbook, documentation and images were written by Claude (Anthropic's AI model), with the ideas, design decisions and review from RobSolo7. It is labelled as made with AI on the Vintage Story mod database too.
 
-## Building
+## Installing
 
-Requires the .NET 10 SDK and a Vintage Story 1.22 install.
+Download the zip from the [Vintage Story mod database](https://mods.vintagestory.at/) or the [GitHub releases](https://github.com/RobSolo7/vs-blight-blossom/releases) and drop it, unzipped, into your `VintagestoryData/Mods` folder. Needed on both the server and every player's game. Requires Vintage Story 1.22.
 
-```
-cd src
-dotnet build -c Release
-```
+**Adding it to an existing world?** Soil starts clean, so diseases build up gradually, but farms watered by level channels or single water blocks will behave differently straight away (see *Realistic irrigation* above). Every player gets a one-time chat message explaining what changed and how to fix it.
 
-The game DLLs are referenced from `%APPDATA%\Vintagestory` by default. If your game is elsewhere, set the `VINTAGE_STORY` environment variable or pass `-p:VintageStoryPath=...`.
+## Compatibility
 
-The packaged mod is written to `bin/blightblossom_<version>.zip`. Copy it into `VintagestoryData/Mods`.
+- **Modded crops** are sorted into families by name, so most crop mods work with no setup. Checked against Long-term Food; a crop that isn't recognised can be added under `Crops` in the config. See [docs/MODDED_CROPS.md](docs/MODDED_CROPS.md).
+- **Primitive Survival** irrigation vessels and furrows change farmland moisture as normal, and count towards waterlogging.
+- **Other mods that change how water wets farmland** will fight with the realistic irrigation. Set `Irrigation.RealisticWater` to `false` to hand water back to vanilla (or to the other mod); diseases, waterlogging and the growing bonuses still work.
+- Adds no new blocks or items, so it can be removed from a world: crops and farmland go back to vanilla, and the disease data is ignored.
 
-### Build, test and install into a test game
+## Known issues
 
-`tools/test-install.ps1 -TestDataPath "$env:APPDATA\VintagestoryData-BlightTest"` builds the mod, runs the offline checks, installs it into that separate data folder (never your main one) and writes a `Launch-Test.bat`. The in-game checklist is [docs/TESTING.md](docs/TESTING.md).
+- Existing farms watered by **level channels** will waterlog the rows beside them, and **single water blocks** only wet their neighbours. This is intended (see *Realistic irrigation*); dig channels a block deeper, or turn it off with `Irrigation.RealisticWater`.
+- Diseases are rolled when a crop grows a stage, so a field you've just planted won't show anything for a while. Use `/blight chance` to see the odds for a crop.
 
-### Offline checks
+## Reporting bugs
 
-```
-cd tests
-dotnet run -c Release
-```
+Open an issue on [GitHub](https://github.com/RobSolo7/vs-blight-blossom/issues) with:
 
-Checks the JSON data, family matching for vanilla and known modded crops, save/load of disease state, and that every Harmony patch applies to the current game DLLs. Run it after a game update.
+1. What happened, and what you expected.
+2. Steps to make it happen again, if you can.
+3. Your game version and mod version, and whether it's singleplayer or a server.
+4. Your logs: `VintagestoryData/Logs/client-main.log` and `server-main.log` (search them for `blightblossom`).
+5. Your other mods (a screenshot of the mod manager is fine).
 
-### Handbook pages
+## Learn more
 
-Handbook pages are generated from the pathogen data, so they never drift out of date:
-
-```
-python tools/gen_handbook.py
-```
-
-Edit `tools/handbook-text.json` for the hand-written text (summary, symptoms, fixes).
-
-The same pages are published to the [wiki](https://github.com/RobSolo7/vs-blight-blossom/wiki) by `.github/workflows/wiki.yml` on every push to `main`, so the wiki always matches the in-game handbook. Don't edit generated pages on the wiki: change the handbook source here instead. To preview the wiki pages locally:
-
-```
-python tools/gen_wiki.py        # writes build/wiki/*.md
-```
-
-Hand-written wiki pages are kept; only pages generated by `gen_wiki.py` are replaced.
-
-## Project layout
-
-| Path | What it is |
-| --- | --- |
-| `src/BlightBlossomModSystem.cs` | Startup: loads config and data, attaches disease tracking to crops, sends server settings to players, `/blight` commands |
-| `src/Data/ModConfig.cs`, `ConfigLoader.cs` | The config file: sections, defaults, per-disease and per-strain entries, updating older files |
-| `src/Disease/DiseaseEngine.cs` | All disease rules: infection rolls, progression, death, soil decay, lime, yield loss |
-| `src/Disease/CropRegistry.cs` | Matches every crop block (vanilla or modded) to a family |
-| `src/Disease/FieldState.cs` | Per-farmland disease state, saved inside the vanilla farmland data |
-| `src/Disease/DiseaseCropBehavior.cs` | Crop behavior hooked into vanilla growth (including catch-up growth) |
-| `src/Patches/FarmlandPatches.cs` | Harmony patches: save/load, harvest, yield, info text, lime, crop tint |
-| `src/Strains/` | Seed strains: wild patch rolls, strain seed drops, effects, fatigue |
-| `resources/assets/blightblossom/config/strains.json` | Default strain odds and effects (players change them in the config) |
-| `src/Client/` | Visible symptoms: spore and whitefly particles and tinted crop textures |
-| `src/Irrigation/` | The water model: how nearby water keeps farmland moist (replaces vanilla's rule) |
-| `src/Discovery/` | First-sighting messages: client spots a new disease nearby, server remembers per player |
-| `resources/assets/blightblossom/config/families.json` | Families and their wildcard crop-name patterns |
-| `resources/assets/blightblossom/config/pathogens.json` | Every disease's hosts, triggers, spread and soil persistence |
-| `resources/assets/blightblossom/config/handbook/` | Generated handbook pages |
-| `tools/` | Handbook and wiki generators, handbook text, irrigation study (`irrigation_study.py`) |
-| `.github/workflows/wiki.yml` | Publishes the handbook to the GitHub wiki on every push to `main` |
-| `tests/` | Offline checks |
-| `docs/` | Config guide, disease reference, seed strains, modded crops |
-
-## How it works in the engine
-
-- Disease state lives on the **vanilla farmland block entity**, under a `blightblossom` key in its saved data. No new block types, so nothing changes ID when soil is dug or placed, and the state syncs to clients for the info text.
-- A `DiseaseCropBehavior` is added to every crop block in a disease family at startup. Vanilla farmland calls it every time a crop advances a growth stage, including the catch-up growth that happens when an unloaded chunk reloads, so fields you're away from still get sick.
-- **Symptoms on the client**: the client keeps a list of crops at Light severity or worse from the synced farmland data. Spore particles are spawned near the player. For the look, textures are made **on demand**: the first time a crop shows a disease, its textures are copied with that disease's look (three stages) from whatever textures are loaded, so theme packs carry through, and added to the block atlas; the crop's texture coordinates are then pointed at the copy for its stage. Nothing is made for crops that never get sick, and nothing is made at game load. (The chunk renderer takes block colour only from textures and light, so a texture swap is the way to recolour a crop.) The crop is redrawn only when it moves to a new stage.
-- Breaking farmland destroys it (vanilla behaviour), and its disease state goes with it. Digging out infected soil therefore cures that block, at the cost of its fertility.
+- In game: the *Crop Diseases* handbook category, also on the [wiki](https://github.com/RobSolo7/vs-blight-blossom/wiki)
+- [Diseases and symptoms](docs/PATHOGENS.md)
+- [Seed strains](docs/STRAINS.md)
+- [Irrigation layouts](docs/IRRIGATION.md)
+- [Modded crops](docs/MODDED_CROPS.md)
+- [Every config setting](docs/CONFIG.md)
+- [Changelog](CHANGELOG.md)
+- Building from source or contributing: [DEVELOPMENT.md](DEVELOPMENT.md)
 
 ## Config
 
@@ -109,8 +75,10 @@ Hand-written wiki pages are kept; only pages generated by `gen_wiki.py` are repl
 | `Disease` | Infection rate, how fast plants worsen, whether diseases kill, yield loss, spread between neighbours, severity thresholds |
 | `Soil` | How long disease lasts in the soil and how much a sick plant leaves behind |
 | `Lime` | Which items count as lime, pH per use, pH limits, wash-out, over-liming |
-| `Strains` | Rarity, chat message, seeds per harvest, losing a strain, strain fatigue |
-| `Visuals` | Particles and symptom textures (each player's own choice, even on a server) |
+| `Strains` | Rarity, chat message, seeds per harvest, cross-pollination, strain fatigue |
+| `Irrigation` | The realistic water model, or vanilla water |
+| `Growing` | Ideal-moisture growth speed and the harvest and rotation bonuses |
+| `Visuals` | Particles, symptom textures and first-sighting messages (each player's own choice, even on a server) |
 | `Crops` | Add modded crops to a family, or exclude crops |
 | `Pathogens` | Every disease, with all its numbers: on/off, hosts, deadly or yield, chances, spread, soil, weather window, lime effects |
 | `StrainTypes` | Every strain: on/off, odds, protection, yield |
@@ -128,6 +96,7 @@ Look at a farmland or crop block. Requires `controlserver`.
 | `/blight soil <pathogen> <0-1>` | Set soil inoculum |
 | `/blight clear` | Remove all disease from that block |
 | `/blight grow` | Force the next growth stage (rolls disease) |
+| `/blight chance` | Each disease's infection chance per growth stage for that crop, with pH, soil, waterlogging and weather included |
 | `/blight crops` | List every crop's family assignment |
 | `/blight strain <strain> [disease]` | Tag the seeds in your hand with a strain (`none` removes it) |
 | `/blight strainhere` | Show which strain a wild crop of the type you're looking at would carry at this spot |
@@ -136,11 +105,6 @@ Look at a farmland or crop block. Requires `controlserver`.
 | `/blight notice` | Show the warning given to players when the mod is added to an existing world |
 | `/blight discoveries` | Forget which diseases you've been told about, so the first-sighting messages show again |
 
-## Roadmap
-
-- **Next**: contamination effects (ergot in rye, aflatoxin in peanuts) with brine sorting, seed-borne spread (late blight in seed potatoes, mosaic in cassava cuttings), copper spray, a hotkey to open a disease's handbook page, and symptoms on pumpkin vines and fruit.
-- **Later**: field diversity bonus, suppressive soil after take-all.
-
 ## License
 
-MIT
+[Apache License 2.0](LICENSE)

@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Blight & Blossom isn't working
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Plant cabbage next to a level water channel
+        2. Wait for 3 growth stages
+        3. ...
+  - type: input
+    id: versions
+    attributes:
+      label: Game version and mod version
+      placeholder: "Game 1.22.7, Blight & Blossom 0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Singleplayer or server?
+      options: [Singleplayer, Dedicated server, Hosted (LAN / open to friends)]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Drag in `VintagestoryData/Logs/client-main.log` and `server-main.log`, or paste the lines around any `blightblossom` errors.
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: A list or a screenshot of the mod manager.

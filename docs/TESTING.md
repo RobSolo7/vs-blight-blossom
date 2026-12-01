@@ -175,7 +175,7 @@ Use the save copied with `-CopySave`.
 ## 14. Before publishing
 
 - [ ] `modinfo.json` version and changelog version match (0.2.0), `dependencies.game` is the version you tested on.
-- [ ] Zip contents: `modinfo.json`, `BlightBlossom.dll`, `assets/` only.
+- [ ] Zip contents: `modinfo.json`, `modicon.png`, `BlightBlossom.dll`, `assets/` only.
 - [ ] README, CONFIG.md, IRRIGATION.md and the handbook agree with the numbers you saw.
 - [ ] Mod database page: images in `docs/moddb/`, the AI tag, a note that it changes farmland water for existing worlds.
 - [ ] A save from the previous version loads and its config upgrades (ConfigVersion 2 to 3).
