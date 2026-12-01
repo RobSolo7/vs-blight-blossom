@@ -1,0 +1,141 @@
+{
+ "best": {
+  "spelt": {
+   "layout": "Four wells",
+   "yield_pct": 59.2,
+   "rain": 27.5,
+   "climate": "Temperate"
+  },
+  "rye": {
+   "layout": "Four wells",
+   "yield_pct": 80.3,
+   "rain": 57.8,
+   "climate": "Cool and wet"
+  },
+  "rice": {
+   "layout": "Four wells",
+   "yield_pct": 73.4,
+   "rain": 72.8,
+   "climate": "Hot and humid"
+  },
+  "cabbage": {
+   "layout": "Four wells",
+   "yield_pct": 53.1,
+   "rain": 45.2,
+   "climate": "Cool and wet"
+  },
+  "turnip": {
+   "layout": "Four wells",
+   "yield_pct": 53.1,
+   "rain": 45.2,
+   "climate": "Cool and wet"
+  },
+  "carrot": {
+   "layout": "Four wells",
+   "yield_pct": 70.8,
+   "rain": 30.0,
+   "climate": "Temperate"
+  },
+  "parsnip": {
+   "layout": "Four wells",
+   "yield_pct": 69.5,
+   "rain": 54.9,
+   "climate": "Cool and wet"
+  },
+  "onion": {
+   "layout": "Channels on two sides",
+   "yield_pct": 21.1,
+   "rain": 17.1,
+   "climate": "Temperate"
+  },
+  "soybean": {
+   "layout": "Four wells",
+   "yield_pct": 70.5,
+   "rain": 7.8,
+   "climate": "Warm and dry"
+  },
+  "peanut": {
+   "layout": "Four wells",
+   "yield_pct": 70.5,
+   "rain": 7.8,
+   "climate": "Warm and dry"
+  },
+  "pumpkin": {
+   "layout": "Four wells",
+   "yield_pct": 52.5,
+   "rain": 7.3,
+   "climate": "Warm and dry"
+  },
+  "bellpepper": {
+   "layout": "Four wells",
+   "yield_pct": 60.3,
+   "rain": 7.9,
+   "climate": "Warm and dry"
+  },
+  "sunflower": {
+   "layout": "Four wells",
+   "yield_pct": 64.7,
+   "rain": 7.9,
+   "climate": "Warm and dry"
+  },
+  "flax": {
+   "layout": "Four wells",
+   "yield_pct": 39.3,
+   "rain": 22.5,
+   "climate": "Temperate"
+  },
+  "amaranth": {
+   "layout": "Four wells",
+   "yield_pct": 78.2,
+   "rain": 8.0,
+   "climate": "Warm and dry"
+  },
+  "cassava": {
+   "layout": "Four wells",
+   "yield_pct": 76.6,
+   "rain": 75.7,
+   "climate": "Hot and humid"
+  },
+  "pineapple": {
+   "layout": "Buffered moat",
+   "yield_pct": 58.5,
+   "rain": 55.4,
+   "climate": "Hot and humid"
+  }
+ },
+ "mixed": {
+  "temperate": {
+   "crops": [
+    "spelt",
+    "turnip",
+    "soybean",
+    "carrot"
+   ],
+   "climate": "Temperate",
+   "rotated": 70.6,
+   "unrotated": 62.7
+  },
+  "warm": {
+   "crops": [
+    "spelt",
+    "peanut",
+    "pumpkin",
+    "sunflower"
+   ],
+   "climate": "Warm and dry",
+   "rotated": 70.7,
+   "unrotated": 66.6
+  },
+  "tropical": {
+   "crops": [
+    "rice",
+    "peanut",
+    "cassava",
+    "pineapple"
+   ],
+   "climate": "Hot and humid",
+   "rotated": 74.3,
+   "unrotated": 70.2
+  }
+ }
+}

@@ -75,33 +75,48 @@ def spread_lines(p):
     out = []
     r = p.get("neighbourRadius", 1)
     if r >= 3:
-        out.append(f"Through the air, up to {r} blocks")
+        out.append(f"Through the air, up to {r} blocks" + (", but only to the same crop (each form is specialised)" if p.get("hostSpecific") else ""))
     elif r > 0:
         out.append(f"To neighbouring plants within {r} block{'s' if r > 1 else ''}")
     if p.get("soilBorne", True):
         out.append("Through the soil: the next crop of a host family inherits it")
         if p.get("spillToNeighbours", 0) > 0:
             out.append("Into adjacent farmland when sick plants die or are harvested")
+    if p.get("particles") == "insects":
+        out.append("By insects (whitefly) feeding on sick plants, then healthy ones")
     return out
 
 
 def conditions(p):
     t = p.get("trigger", {})
     bits = [f"{t.get('tempMin', -50):g} to {t.get('tempMax', 60):g}°C"]
+    what = "damp weather" if uses_air(p) else "soil moisture"
     if t.get("moistureMin", 0) > 0:
-        bits.append(f"soil moisture above {round(t['moistureMin'] * 100)}%")
+        bits.append(f"{what} above {round(t['moistureMin'] * 100)}%" + (" (wet regions and rainy spells; watering doesn't count)" if uses_air(p) else ""))
     if t.get("moistureMax", 1) < 1:
-        bits.append(f"soil moisture below {round(t['moistureMax'] * 100)}%")
+        bits.append(f"{what} below {round(t['moistureMax'] * 100)}%" + (" (dry spells)" if uses_air(p) else ""))
     if t.get("maxStage", 0) > 0:
         bits.append(f"seedlings only (first {t['maxStage']} growth stages)")
     if p.get("waterloggedMul", 1) > 1:
         bits.append(f"{p['waterloggedMul']:g}x worse in {page_link('wetsoil', 'waterlogged soil')}")
+    elif p.get("waterloggedMul", 1) < 1:
+        bits.append(f"{round((1 - p['waterloggedMul']) * 100)}% less likely in flooded ({page_link('wetsoil', 'waterlogged')}) soil")
     if p.get("highNitrogenMul", 1) > 1:
         bits.append(f"{p['highNitrogenMul']:g}x worse when nitrogen is above 75%")
     ph = p.get("ph", {})
     if ph.get("suppressAbove", 99) < 20:
         bits.append(f"suppressed by lime at pH {ph['suppressAbove']:g}+")
+    if ph.get("worsenAbove", 99) < 20:
+        bits.append(f"{ph.get('worsenMul', 1):g}x worse on limed soil (pH {ph['worsenAbove']:g}+)")
     return bits
+
+
+def uses_air(p):
+    return p.get("trigger", {}).get("moistureSource", "soil").lower() == "air"
+
+
+def soil_moisture_min(p):
+    return 0 if uses_air(p) else p.get("trigger", {}).get("moistureMin", 0)
 
 
 def hosts_lines(p, families, lang):
@@ -173,9 +188,9 @@ def main():
     # ---- 1. Field health guide (start here)
     sev = "\n".join(f'<font color="{c}"><strong>{w}</strong></font>: {d}' for (w, c), d in zip(SEV_COLORS.items(), [
         "infected but no symptoms yet; only shows in the soil line",
-        "first symptoms: the plant starts to yellow and gives off a few spores",
-        "clearly sick and brown-tinged, with more spores; harvest already shrinking",
-        "withered brown and thick with spores; about to die (lethal diseases) or yielding very little",
+        "first symptoms: the plant starts to change colour",
+        "clearly sick; harvest already shrinking",
+        "withered; about to die (lethal diseases) or yielding very little",
     ]))
     disease_links = "\n".join("• " + page_link(f"disease-{p['code']}", lang_name(lang, p['code'])) for p in pathogens)
     add_page(1, "fieldhealth", "Field health: start here",
@@ -186,14 +201,17 @@ def main():
         f"{EFFECT_LABEL['yield']}: the crop lives but gives less at harvest. Seeds are never reduced.\n\n"
         "<strong>Severity</strong> (shown when you look at a crop or farmland)\n" + sev + "\n\n"
         "<strong>Looking after your fields</strong>\n"
-        "1. <strong>Diagnose.</strong> Watch for yellowing crops and drifting spores; the spore colour hints at the disease. Look at a crop for its name and severity; the soil line shows what's left in the ground.\n"
+        "1. <strong>Diagnose.</strong> Watch for crops changing colour. Drifting spores mean a leaf disease that travels through the air; their colour hints at which. "
+        "Root and soil diseases give off nothing: the plant's look is the only sign. Tiny white flies mean a virus carried by insects. "
+        "Look at a crop for its name and severity; the soil line shows what's left in the ground. The first time you spot each disease, a message links to its page.\n"
         "2. <strong>Contain.</strong> Pull up sick plants early, before they die and seed the soil. Stop overwatering. Break up beds of the same family.\n"
         "3. <strong>Clean the soil.</strong> Rotate to another family and wait, lime it (see below), or dig the farmland out and start fresh soil.\n"
         "4. <strong>Prevent.</strong> Rotate families, mix crops, keep sensitive crops out of waterlogged soil, don't over-fertilise.\n\n"
         "<strong>Crushed lime</strong>\n"
         "Right-click farmland with crushed lime to raise its pH by 0.5 (up to 8.0). At pH 7.2 and above, clubroot "
-        "struggles to infect and clears from the soil faster. Lime washes out over the years. Above pH 7.5, "
-        "phosphorus-hungry crops grow more slowly.\n\n"
+        "struggles to infect (lime stops its spores infecting but doesn't kill them, so the soil stays infected as long). "
+        "Lime isn't always good: take-all and pineapple heart rot are worse on limed soil. Lime washes out over the years. "
+        "Above pH 7.5, phosphorus-hungry crops grow more slowly.\n\n"
         "<strong>Digging out soil</strong>\n"
         "Breaking farmland destroys it and anything in it. That cures the block, but you lose its fertility, and "
         "the blocks around it are probably infected too.\n\n"
@@ -213,7 +231,7 @@ def main():
         rot_lines.append(f"<strong>{lang.get('family-' + fam_code, fam_code)}</strong>: keep out for {rotation_time(worst)} ({names})")
     add_page(2, "rotation", "Rotation chart",
         "How long badly infected soil needs to recover before you grow the same family there again. "
-        "Lightly infected soil recovers much sooner. Lime shortens clubroot's time.\n\n" + "\n".join(rot_lines) +
+        "Lightly infected soil recovers much sooner. Lime doesn't shorten these times, but limed soil (pH 7.2+) keeps clubroot from infecting while it waits.\n\n" + "\n".join(rot_lines) +
         "\n\nDiseases spread through the air don't stay in the soil, so they're not listed here.")
 
     # ---- 3. Families
@@ -272,14 +290,18 @@ def main():
         "<strong>Multiplying it</strong>\n"
         f"A strain plant harvested fully grown drops {prop['seeds']} strain seeds, with a {round(prop['extraSeedChance'] * 100)}% chance of one more. "
         f"Starting from one seed, that's about {growth_txt} seeds over four harvests.\n"
-        f"\u2022 Keep strain plants healthy. A plant that ever reached Heavy severity drops plain seed: the strain is lost from that plant.\n"
+        f"\u2022 <strong>Cross-pollinating crops need isolating.</strong> Rye, maize, cabbage, turnip, pumpkin, sunflower, onion, carrot, parsnip and beet are pollinated by wind or insects. "
+        f"If plain plants of the same crop grow within {rules['CrossPollinationRadius']} blocks, some of a strain plant's seed comes out plain: the more plain neighbours, the more likely. "
+        "Grow them in a block of their own. Self-pollinating crops (spelt, rice, flax, soybean, peanut, bell pepper, amaranth) and crops grown from cuttings (cassava, pineapple) always breed true.\n"
+        "\u2022 Disease doesn't change a plant's genes: seed from a sick strain plant still carries the strain. But keep them healthy anyway, since dead plants give no seed.\n"
         "\u2022 Give a new strain your best, cleanest soil, away from crops of the same family, and save every seed until you have a full bed.\n"
         "\u2022 Looking at a planted strain crop shows its strain in the info panel.\n\n"
         "<strong>Never immune</strong>\n"
         "Strains lower the odds; they don't stop disease. Infected soil, wet weather and sick neighbours can still get through.\n"
-        f"\u2022 <strong>Strain fatigue:</strong> if more than {fat['plantsPerArea']} plants of the same strain grow in one area "
+        f"\u2022 <strong>Strain fatigue</strong> (Resistant and Heirloom only): their protection rests on a single gene, which a disease can evolve its way around. If more than {fat['plantsPerArea']} plants of the same strain grow in one area "
         f"(about {fat['areaChunks']}x{fat['areaChunks']} chunks), each harvest has a {round(fat['chancePerHarvest'] * 100)}% chance the local disease adapts. "
         f"The strain then loses its protection in that area for {fat['years']:g} years, and the info panel says \"worn out here\".\n"
+        "\u2022 Hardy strains resist in many small ways at once, so diseases can't adapt to them: they never wear out. That's true of real crops too: broad resistance lasts, single-gene resistance tends to break down.\n"
         "\u2022 Rotation and mixed planting are still your main defence. Use strains as an extra layer, and spread them across more than one field.\n\n"
         f"See also: {page_link('fieldhealth', 'Field health: start here')}")
 
@@ -312,25 +334,27 @@ def main():
         "A small background chance, like spores blowing in. Even a clean, well-rotated field can occasionally catch something. "
         "It's the other two that turn one sick plant into a ruined field.\n\n"
         "<strong>What makes it worse or better</strong>\n"
-        "• <strong>Weather:</strong> each disease only starts within its temperature and soil-moisture range (see its page). Out of season it can't start, and sick plants worsen more slowly, though they never recover on their own.\n"
+        "• <strong>Weather:</strong> each disease only starts within its temperature and moisture range (see its page). Root and stem diseases answer to how wet the soil is; "
+        "leaf diseases (late blight, rust, rice blast, powdery mildew) answer to damp weather instead: the region's rainfall and recent rain. Watering doesn't bring them, and drainage won't stop them. "
+        "Out of season a disease can't start, and sick plants worsen more slowly, though they never recover on their own.\n"
         f"• <strong>{page_link('wetsoil', 'Waterlogged soil')}:</strong> root rots, clubroot and white mold spread much faster.\n"
         f"• <strong>Too much nitrogen:</strong> lush growth above {round(dis['HighNitrogenAbove'])}% nitrogen makes rice blast far worse.\n"
-        "• <strong>Lime:</strong> raising pH holds back clubroot and Fusarium wilt.\n"
+        "• <strong>Lime:</strong> raising pH holds back clubroot and Fusarium wilt, but makes take-all and pineapple heart rot worse.\n"
         f"• <strong>{page_link('seedstrains', 'Seed strains')}:</strong> rare resistant seed lowers the odds.\n\n"
         "<strong>Once a plant is sick</strong>\n"
         "It carries one disease, which gets worse each time the plant grows. It doesn't heal. "
         "Pulling it up early stops it spreading to neighbours and leaves less in the soil than letting it die. "
         "A plant that dies of disease stops infecting its neighbours, but its soil stays infected.\n\n"
         "<strong>What doesn't spread disease</strong>\n"
-        "Seeds (seed from a sick plant is clean), tools, your hands and animals. Fresh farmland made from new soil starts clean.\n\n"
+        "Seeds (seed from a sick plant is clean here, though in real life some diseases do travel in seed, tubers and cuttings), tools, your hands and animals. Fresh farmland made from new soil starts clean.\n\n"
         "<strong>Reach and soil, disease by disease</strong>\n" + "\n".join(reach_lines))
 
     # ---- 6. Wet soil and waterlogging
     wet_line = round(dis["WaterloggedAbove"] * 100)
     wet_days = dis["WaterloggedAfterDays"]
     boosted = [p for p in pathogens if p.get("waterloggedMul", 1) > 1]
-    very_wet = [p for p in pathogens if p.get("trigger", {}).get("moistureMin", 0) >= 0.75]
-    dry_lovers = [p for p in pathogens if p.get("trigger", {}).get("moistureMax", 1) < 1]
+    very_wet = [p for p in pathogens if soil_moisture_min(p) >= 0.75]
+    dry_lovers = [p for p in pathogens if not uses_air(p) and p.get("trigger", {}).get("moistureMax", 1) < 1]
     sensitive = set()
     for p in boosted + [q for q in very_wet if q["code"] != "dampingoff"]:
         for k, v in p["hosts"].items():
@@ -341,27 +365,32 @@ def main():
     add_page(6, "wetsoil", "Wet soil and waterlogging",
         "Some diseases thrive in soggy ground. How you water a field decides which crops can grow there safely.\n\n"
         "<strong>Moisture</strong>\n"
-        "Farmland moisture shows when you look at it. Rain raises it on open ground. Water nearby keeps it up: farmland right next to water stays fully wet, "
-        "and it gets drier over about four blocks. A watering can tops it up by hand.\n\n"
+        "Farmland moisture shows when you look at it. Rain raises it on open ground, and it dries by about a quarter a day. "
+        "Water on the same level keeps a floor under it: at least 75% right next to water (diagonals count), 50% two blocks away and 25% three blocks away; "
+        "beyond that only rain. A watering can tops it up by hand. Crops grow faster in moist soil, and stop below 10%.\n\n"
         "<strong>Saturated and waterlogged</strong>\n"
         f"Above {wet_line}% moisture, soil is <font color=\"#8fb8de\"><strong>saturated</strong></font>. "
         f"If it stays saturated for {wet_days:g} days without a break, it becomes <font color=\"#5b9bd5\"><strong>waterlogged</strong></font>. "
-        "A single downpour won't do it; standing water next door or a long wet spell will. Both show in the farmland's info. "
+        "A single downpour won't do it; a long wet spell will, and it happens soonest beside water, where the soil never drops below 75%. Both show in the farmland's info. "
         "As soon as it dries below the line, the count starts again.\n\n"
         "<strong>What waterlogging does</strong>\n" +
         "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: {p['waterloggedMul']:g}x more likely" for p in boosted) + "\n"
         "Some diseases only start in very wet soil, waterlogged or not:\n" +
-        "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: above {round(p['trigger']['moistureMin'] * 100)}% moisture"
-                  + (" (seedlings only)" if p['trigger'].get('maxStage', 0) else "") for p in very_wet) + "\n"
-        "And one prefers it dry:\n" +
-        "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: only below {round(p['trigger']['moistureMax'] * 100)}% moisture" for p in dry_lovers) + "\n\n"
+        "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: from {round(p['trigger']['moistureMin'] * 100)}% moisture"
+                  + (" (seedlings only)" if p['trigger'].get('maxStage', 0) else "") for p in very_wet) + "\n" +
+        ("And some prefer it dry:\n" +
+         "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: only below {round(p['trigger']['moistureMax'] * 100)}% moisture" for p in dry_lovers) + "\n"
+         if dry_lovers else "") +
+        "Leaf diseases (late blight, rust, rice blast, powdery mildew) don't care how wet the soil is, only the weather. "
+        "One exception: flooded rice paddies get less rice blast.\n\n"
         "<strong>Which crops mind</strong>\n"
         "Keep out of wet ground: " + "; ".join(fam_label(f) for f in families if f in sensitive) + ".\n"
         "Happy in wet ground: " + "; ".join(fam_label(f) for f in tolerant) + ". "
         f"(Any seedling can still get {lang_name(lang, 'dampingoff')} in cold, soaking soil.)\n\n"
         "<strong>Designing a farm around it</strong>\n"
         "• Plant the rows next to water with crops that don't mind it, and keep sensitive crops two or more blocks back, where the soil is moist but not saturated.\n"
-        "• Use water to keep soil moist, not soaked. Farmland two or three blocks from water stays moist without being saturated.\n"
+        "• Water alone never saturates soil (75% at most); it's water plus rain that tips the rows next to it over 80%. In dry regions, those rows are fine for everything but cucurbits in hot weather.\n"
+        f"• Ready-made layouts for a 10x10 field: {page_link('irrigation', 'Irrigation layouts')}.\n"
         "• In rainy climates, a roof over sensitive beds keeps the rain off; you can water them yourself.\n"
         f"• Sow sensitive seedlings once the weather warms, or keep seed beds out of the wettest spots, to dodge {lang_name(lang, 'dampingoff')}.\n"
         "• If a bed is waterlogged, the fastest fix is moving the crop, not the water.\n\n"
@@ -373,7 +402,33 @@ def main():
         "A good layout is furrow, wet-tolerant row, sensitive row.\n\n"
         f"See also: {page_link('spread', 'How disease spreads')} · {page_link('fieldhealth', 'Field health: start here')}")
 
-    # ---- 7. One page per disease
+    # ---- 7. Irrigation layouts (numbers from tools/irrigation_study.py)
+    irr_path = os.path.join(ROOT, "tools", "irrigation-summary.json")
+    if os.path.exists(irr_path):
+        irr = load_json5ish(irr_path)
+        best_lines = "\n".join(f"<strong>{c.capitalize()}</strong> ({b['climate'].lower()}): {b['layout']}, {b['yield_pct']:.0f}% (rain only {b['rain']:.0f}%)"
+                                for c, b in irr["best"].items())
+        mixed_lines = "\n".join(f"• {m['climate']}: {', '.join(x.capitalize() for x in m['crops'])}: {m['rotated']:.0f}% rotated, {m['unrotated']:.0f}% if never moved"
+                                 for m in irr["mixed"].values())
+        add_page(7, "irrigation", "Irrigation layouts",
+            "Which way to water a 10x10 field? These numbers come from a simulation of the game's own moisture and growth rules "
+            "and this mod's diseases, over two seasons with the same crop each time. 100% would be a perfect field: full speed, never sick.\n\n"
+            "<strong>The best all-rounder: four wells</strong>\n"
+            "Put a single water block on the 3rd and 8th row of the 3rd and 8th column (four wells). Only 4 blocks of farmland are lost, "
+            "nothing is further than 3 blocks from water, and most of the field sits at 50-75%: moist enough to grow fast, rarely saturated for long.\n\n"
+            "<strong>Best layout by crop</strong>\n" + best_lines + "\n\n"
+            "<strong>Four-quadrant rotation</strong>\n"
+            "Each well waters its own 5x5 quarter of the field. Grow a different family in each quarter, and each season move every crop "
+            "one quarter clockwise: a four-course rotation in one field, with each quarter a firebreak for the others.\n" + mixed_lines + "\n\n"
+            "<strong>Things the numbers show</strong>\n"
+            "• Water round the outside (a moat) waters only the edge rows: the middle of a 10x10 is more than 3 blocks from it and stays dry. Water inside the field reaches more of it.\n"
+            "• Cassava and rice in wet tropics hardly need water: the rain does it, and evenly.\n"
+            "• Uneven watering makes blocks ripen at different times, so sick plants are always standing somewhere to infect young ones "
+            "(a green bridge). Harvesting and replanting a field all at once breaks it.\n"
+            "• Onions do badly whatever you do if you never move them: white rot builds up in the soil. Rotate.\n\n"
+            f"See also: {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')}")
+
+    # ---- 8. One page per disease
     for i, p in enumerate(pathogens):
         t = texts.get(p["code"], {})
         sym = []
@@ -393,6 +448,8 @@ def main():
             f"{page_link('fieldhealth', 'Field health: start here')}"
         )
         add_page(10 + i, f"disease-{p['code']}", lang_name(lang, p["code"]), text)
+        if t.get("summary"):
+            lang[f"pathogen-{p['code']}-summary"] = t["summary"]
 
     with open(lang_path, "w", encoding="utf-8") as f:
         json.dump(lang, f, indent=2, ensure_ascii=False)

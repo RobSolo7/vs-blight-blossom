@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.0 - unreleased
+
+Accuracy pass, first sightings and irrigation layouts.
+
+**Fixes**
+- Singleplayer: breaking a crop no longer runs the disease logic a second time from the client, which doubled soil spill into neighbouring farmland and strain fatigue rolls.
+- Fields that grew while you were away are now judged on the weather they had at the time, not today's weather.
+- Singleplayer: disease, soil and strain data is no longer at risk of being dropped when quitting (patches are now removed only after both client and server have shut down).
+- Over-limed phosphorus crops no longer roll for disease on the growth stages they skip.
+
+**Closer to the real diseases**
+- Leaf diseases (late blight, grain rust, rice blast, powdery mildew) now answer to damp weather (the region's rainfall plus recent rain) instead of farmland moisture. Watering no longer brings late blight or keeps mildew away.
+- Only leaf diseases give off spores. Root and soil diseases give off nothing; cassava mosaic (a virus) shows whitefly instead.
+- Grain rust only spreads between plants of the same crop (rusts are specialised to one grain).
+- Oats are immune to take-all.
+- Lime makes take-all (above pH 7) and pineapple heart rot (above pH 6.5) worse. It still stops clubroot infecting, but no longer speeds up its decay in the soil.
+- Flooded (waterlogged) rice gets half as much rice blast.
+- White mold can also infect flax and (lightly) amaranths.
+- Strains: disease no longer strips a strain from a plant's seed. Instead, cross-pollinating crops lose their strain when grown among plain plants of the same crop; self-pollinating crops always breed true. Hardy (broad resistance) no longer wears out; Resistant and Heirloom (single-gene) still do.
+- Handbook text corrected throughout: farmland next to water is 75% wet, not fully wet; late blight survives winter in tubers; and more.
+
+**New**
+- First sightings: the first time you see each disease (symptoms showing, within 12 blocks), a chat message names it with a link to its handbook page. Remembered per player by the server. `Visuals.DiscoveryMessages` turns it off; `/blight discoveries` resets it.
+- Irrigation layouts: `tools/irrigation_study.py` simulates a 10x10 field under ten water layouts for every vanilla crop, using the game's moisture and growth rules and this mod's diseases. Results in `docs/IRRIGATION.md`, a picture for the mod page, and a new handbook page.
+- `/blight info` shows temperature and air dampness.
+- Config version 3: new settings `Strains.CrossPollination`, `Strains.CrossPollinationRadius`, `Visuals.DiscoveryMessages`, `Visuals.DiscoveryRange`, per-disease `HostSpecific`, `Trigger.MoistureSource`, `Ph.WorsenAbove`/`WorsenMul`, per-strain `Fatigues`. Older files are updated automatically; `Strains.LoseAtSeverity` is removed.
+
 ## 0.1.0 - unreleased
 
 First playable build.
