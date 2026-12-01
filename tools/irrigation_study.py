@@ -842,7 +842,7 @@ def write_markdown(table, mixed):
         best = best_for(table[crop])[0]
         cells = [(f"**{vs(crop, k):.2f}**" if k == best else f"{vs(crop, k):.2f}") for k in order]
         lines.append(f"| {crop.capitalize()} | " + " | ".join(cells) + " |")
-    lines += ["", "Plants killed by disease per season (out of up to 100):", "",
+    lines += ["", "Plants killed by disease per season (a 10x10 field; replanting each block as it ripens can lose more than 100):", "",
               "| Crop | " + " | ".join(LAYOUTS[k]["name"] for k in order) + " |",
               "| --- |" + " --- |" * len(order)]
     for crop in CROPS:

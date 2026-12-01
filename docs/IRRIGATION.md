@@ -109,7 +109,7 @@ Harvest vs vanilla, each crop grown alone. **Bold** is the best for that crop.
 | Cassava | 1.10 | **1.14** | 0.54 | 0.96 | 1.10 | 1.02 | 0.84 | 1.07 | 0.96 | 0.70 | 1.14 |
 | Pineapple | 0.79 | **0.87** | 0.43 | 0.69 | 0.84 | 0.78 | 0.59 | 0.74 | 0.75 | 0.57 | 0.83 |
 
-Plants killed by disease per season (out of up to 100):
+Plants killed by disease per season (a 10x10 field; replanting each block as it ripens can lose more than 100):
 
 | Crop | Rain only | Four wells | Two level channels | Two sunken channels | Sunken side channels | Sunken centre channel | Sunken every third row | Sunken edge and middle | Two deep channels | Level moat | Sunken moat |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
