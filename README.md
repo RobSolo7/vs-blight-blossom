@@ -38,6 +38,10 @@ The game DLLs are referenced from `%APPDATA%\Vintagestory` by default. If your g
 
 The packaged mod is written to `bin/blightblossom_<version>.zip`. Copy it into `VintagestoryData/Mods`.
 
+### Build, test and install into a test game
+
+`tools/test-install.ps1 -TestDataPath "$env:APPDATA\VintagestoryData-BlightTest"` builds the mod, runs the offline checks, installs it into that separate data folder (never your main one) and writes a `Launch-Test.bat`. The in-game checklist is [docs/TESTING.md](docs/TESTING.md).
+
 ### Offline checks
 
 ```

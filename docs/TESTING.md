@@ -1,0 +1,183 @@
+# Testing plan
+
+A checklist to run before publishing. Every step says what to do and what you should see. Tick it off, and note anything that differs.
+
+Run everything in a **separate test data folder**, never your main `VintagestoryData`. `tools/test-install.ps1` builds the mod, runs the offline tests, installs into the test folder and writes a `Launch-Test.bat` there.
+
+```
+powershell -ExecutionPolicy Bypass -File tools\test-install.ps1 -TestDataPath "$env:APPDATA\VintagestoryData-BlightTest" -CopySave "<an old save>.vcdbs"
+```
+
+`-CopySave` copies (never moves) one of your saves into the test folder for the existing-world checks (section 11).
+
+**Handy commands.** `/gamemode creative` and `/gamemode survival`; `/time` to move time on (`/help time` shows the syntax); `/blight info` on a farmland or crop for the full state. Look at blocks with the info panel (vanilla's "extended debug info" is not needed).
+
+**Where to look.** Logs are in `<test folder>\Logs`: `server-main.log` and `client-main.log`. Search for `blightblossom`, `Exception` and `Harmony`.
+
+---
+
+## 0. Build and offline tests
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 0.1 | Run `tools/test-install.ps1` | Build succeeds; tests end with **All checks passed**; zip installed into the test `Mods` folder |
+| 0.2 | Read the test output, section "Harmony patch targets" | Every patch finds its method, and "all patches apply at runtime" passes. A failure here means a game update renamed something |
+
+## 1. Startup
+
+Create a **new** world (creative, flat, default climate) in the test game.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 1.1 | Load the world, open `server-main.log` | `Loaded 13 pathogens; disease tracking added to N crop blocks`, the family list, no exceptions |
+| 1.2 | Open `ModConfig\blightblossom.json` | Created, `ConfigVersion` 3, sections Disease, Soil, Lime, Strains, Visuals, Irrigation, Growing, Crops, Pathogens, StrainTypes |
+| 1.3 | `/blight crops` | Every vanilla crop in the right family; aloe, healbulb etc. in none |
+| 1.4 | Open the handbook, *Crop Diseases* category | Pages: Field health, Rotation, Families, Seed strains, Spread, Wet soil, Growing well, Irrigation layouts, 13 diseases. Links between pages work |
+| 1.5 | No "existing world" warning in chat | (New worlds don't get it) |
+
+## 2. Water model
+
+Build these on flat ground, each at least 6 blocks from the others. Till farmland, leave it **unplanted**, and wait about an in-game hour (the mod rescans water hourly). Read moisture from the info panel, and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
+
+| # | Build | Expect (moisture floor) |
+| --- | --- | --- |
+| 2.1 | A straight water channel 9 long, **level** with the farmland, farmland rows beside it | Row beside it ~88%, next ~60%, next ~29% |
+| 2.2 | The same, but water **one block lower** than the farmland (dig 2 deep, water in the bottom block only) | ~74% / ~51% / ~24% |
+| 2.3 | Water **two blocks lower** | ~42% / ~29% / ~14% |
+| 2.4 | A **single** water block level with the farmland | ~57% beside it, ~40% diagonal, ~23% two away |
+| 2.5 | Freeze test: in winter (or a cold biome) the channel freezes | Frozen water stops counting; moisture falls toward rain-only |
+| 2.6 | Set `Irrigation.RealisticWater` false, restart | Vanilla: 75% / 50% / 25% from any same-level water, diagonals the same |
+| 2.7 | Load a chunk edge next to water (farmland on a chunk border) | No errors; moisture correct once both chunks are loaded |
+
+## 3. Waterlogging and growth speed
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 3.1 | Farmland beside the level channel (2.1), wait 1 day | Info: **Saturated** |
+| 3.2 | Wait 3+ days | **Waterlogged** |
+| 3.3 | Plant spelt there | Info: "Ideal moisture 40-75%: waterlogged, roots short of air"; vanilla growth speed in the info panel about half of a spelt beside the sunken channel (2.2) |
+| 3.4 | Plant rice there | "just right"; full speed (rice tolerates flooding) |
+| 3.5 | Plant cabbage on rain-only, unwatered farmland in a dry spell | "too dry, growing slowly" once moisture drops below 50% |
+| 3.6 | Set `Growing.IdealMoistureGrowth` false, restart | Growth speed back to vanilla's (wetter = faster) |
+
+## 4. Diseases
+
+Use the sunken-channel plot (2.2). Plant cabbage, spelt, pumpkin, cassava and onion in separate beds.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 4.1 | Look at cabbage, `/blight infect clubroot 0.3` | Info "Disease: Clubroot (light)"; crop tinted (wilt look). **No spores** (root disease) |
+| 4.2 | `/blight infect lateblight 0.6` on a potato or tomato (modded crop) or `whitemold 0.6` on sunflower | Leaf diseases: coloured spores drift off the crop |
+| 4.3 | `/blight infect cassavamosaic 0.6` on cassava | Mosaic look; **tiny white flies**, no spores |
+| 4.4 | `/blight grow` repeatedly on the clubroot cabbage | Severity rises each stage; at 100% it becomes a **dead crop**; `/blight info` on that farmland and its 4 neighbours shows clubroot in the soil (neighbours about a quarter of the centre) |
+| 4.5 | Plant cabbage on that soil, `/blight grow` a few times | Much more likely to catch clubroot than a clean bed |
+| 4.6 | Lime: right-click the infected farmland with crushed lime, twice | pH 6.3 > 6.8 > 7.3; lime used up; clubroot chance drops sharply (try 4.5 again) |
+| 4.7 | Two spelt beds on `/blight soil takeall 0.5`, one limed to 7.3; `/blight grow` each plant a few times, then replant and repeat | The limed bed catches take-all noticeably more often (1.5x) |
+| 4.8 | Over-lime a phosphorus crop bed to 8.0 | Growth stages sometimes don't happen |
+| 4.9 | Grain rust: infect one spelt plant heavily, plant rye 2 blocks away and spelt 2 blocks away; `/blight grow` both many times | Rust spreads to the spelt, not to the rye from that plant (host-specific) |
+| 4.10 | `/blight info` in rain vs dry weather | "air dampness" goes up with rain; late blight/rust only start in damp weather |
+| 4.11 | `Disease.LethalDiseases` false, restart, grow a sick plant to the end | Stops at 99%, never dies |
+
+## 5. First sightings
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 5.1 | Infect a crop at 0.3+ (symptoms showing), stand within 12 blocks | One chat message: "New crop disease spotted: ..." with a summary and a handbook link |
+| 5.2 | Click the link | The disease's handbook page opens |
+| 5.3 | Infect another crop with the same disease | No second message |
+| 5.4 | Save, quit, reload | Still no repeat message |
+| 5.5 | `/blight discoveries` | Messages come back the next time each disease is seen |
+
+## 6. Growing well: harvest bonuses
+
+Survival mode for drop counts. Sunken channel plot.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 6.1 | Plant spelt on fresh farmland, grow to ripe in its band | Info: "Grown in ideal moisture 100% of the time. Harvest bonus so far: +25%"; no rotation line |
+| 6.2 | Harvest; compare grain with a vanilla-identical bed (all mod bonuses 0 in config) | About 25% more grain; **seeds not changed** |
+| 6.3 | Replant turnip on that block | Info: "Rotated: follows Grasses"; bonus +45% once grown in band |
+| 6.4 | Harvest, replant turnip again | "Rotation bonus fading: crop 2 of this family in a row" |
+| 6.5 | Soybean, harvest, then spelt | "Rotated: follows Legumes, which enriched the soil" (+30% + moisture) |
+| 6.6 | `/blight info` | Band, stages in band, soil history and harvest bonus match the info panel |
+| 6.7 | Bonuses with a strain: Bountiful seed in band | Strain yield and bonus stack |
+
+## 7. Seed strains
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 7.1 | `/blight strainodds cabbage 20000` | About 1 in 150 Resistant, 500 Hardy, 1500 Bountiful, 5000 Heirloom |
+| 7.2 | Find a wild patch with `/blight strainhere`, break it | Seeds named for the strain; chat message once per patch |
+| 7.3 | Plant, grow and harvest a strain spelt (self-pollinating) beside plain spelt | 2-3 strain seeds, always keeps the strain |
+| 7.4 | A strain cabbage (cross-pollinating) surrounded by plain cabbage within 3 blocks | Often comes out plain; isolated (no cabbage within 3) always keeps it |
+| 7.5 | **Fatigue** (this was broken before 0.2): set `Strains.FatiguePlantsPerArea` 2 and `FatigueChancePerHarvest` 1, restart; plant 4 Resistant cabbage, harvest one | Remaining ones show "(worn out here)" after their next growth stage |
+| 7.6 | Same with Hardy seed | Never wears out |
+| 7.7 | `/blight fatigue` | Clears it |
+
+## 8. Saving and the singleplayer fixes
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 8.1 | Set soil inoculum (`/blight soil clubroot 0.8`), infect a crop, lime a block, note `/blight info` | |
+| 8.2 | Save and quit to menu, reload | Everything in 8.1 is still there (this was the shutdown bug) |
+| 8.3 | Quit the game completely, relaunch, reload | Same |
+| 8.4 | Singleplayer: `/blight soil clubroot 0` on a block's 4 neighbours, infect the centre crop at 1.0, break it by hand | Each neighbour gets clubroot ~0.15 (0.6 x 0.25), **not double** (the client-side crop-break bug) |
+| 8.5 | Strain fatigue set in 7.5, save, quit, reload | Still worn out |
+
+## 9. Fields you're away from (catch-up)
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 9.1 | Plant a summer field, travel 500+ blocks away (unloads it), skip a full season with `/time`, come back | Crops caught up; no exceptions in the log; any disease is one that fits the weather while you were away |
+| 9.2 | Same, but leave in late summer and come back in winter | Crops aren't judged on today's cold (no flood of cold-weather damping-off) |
+
+## 10. Multiplayer (dedicated server)
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 10.1 | Run a dedicated server with the mod; change `Disease.HeavyAt` in the server's config | Clients show severities by the server's thresholds |
+| 10.2 | Turn particles off in the **client's** config | Only that player loses particles |
+| 10.3 | Two players: one sees a disease | Only that player gets the first-sighting message |
+| 10.4 | Break crops, harvest, lime as a client | Same results as singleplayer; no errors on either log |
+
+## 11. Existing worlds
+
+Use the save copied with `-CopySave`.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 11.1 | Load the copied save | Server log: "Added to an existing world: players will be warned once" |
+| 11.2 | On joining | Orange warning in chat: water changes, ideal moisture, the fix, handbook links; plus the server-owner line (you're the admin) |
+| 11.3 | Click each link | Wet soil, Growing well and Irrigation layouts open |
+| 11.4 | Quit and reload | No warning again |
+| 11.5 | `/blight notice` | Shows it again |
+| 11.6 | Existing farms | Crops keep growing; existing soil is clean (no instant disease); farmland beside level channels becomes saturated, then waterlogged after 3 days |
+| 11.7 | Set both `Irrigation.RealisticWater` and `Growing.IdealMoistureGrowth` false, make another copy of the save, load it | No warning (nothing to warn about) |
+
+## 12. Mods, packs and removal
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 12.1 | Add a crop mod (e.g. one with potatoes, tomatoes, corn), `/blight crops` | Its crops join families; late blight works on potato and tomato |
+| 12.2 | A texture/theme pack | Sick crops use the pack's textures with the disease look |
+| 12.3 | Remove the mod from the test folder, load the world | Loads fine; farmland keeps working; strain seeds show plain names |
+| 12.4 | Put it back | Loads fine (disease data from before the removal may be gone: that's expected) |
+
+## 13. Performance
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 13.1 | A 30x30 field with many sick crops, stand in it | No noticeable FPS drop from particles (`Visuals.ParticleAmount` lowers it) |
+| 13.2 | `/debug` or the frame profiler while time passes fast | No large server tick spikes from farmland updates |
+
+## 14. Before publishing
+
+- [ ] `modinfo.json` version and changelog version match (0.2.0), `dependencies.game` is the version you tested on.
+- [ ] Zip contents: `modinfo.json`, `BlightBlossom.dll`, `assets/` only.
+- [ ] README, CONFIG.md, IRRIGATION.md and the handbook agree with the numbers you saw.
+- [ ] Mod database page: images in `docs/moddb/`, the AI tag, a note that it changes farmland water for existing worlds.
+- [ ] A save from the previous version loads and its config upgrades (ConfigVersion 2 to 3).
+
+---
+
+*Blight & Blossom is made with AI. See [Made with AI](../README.md#made-with-ai).*
