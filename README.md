@@ -11,6 +11,7 @@ Each disease is based on a real plant pathogen. It attacks one plant family (or 
 - **Weather and soil triggers**: temperature, waterlogging, nitrogen and pH all matter. Root diseases answer to how wet the soil is; leaf diseases (late blight, rust, blast, mildew) answer to damp weather, so watering doesn't bring them. Lime helps against clubroot but makes take-all and pineapple heart rot worse.
 - **Visible symptoms**: each type of disease has its own look (bleached wilt, white dusting, brown blight blotches, orange rust, mosaic mottling, tip dieback) that grows from Light to Dying. Leaf diseases give off spores in the disease's colour; cassava mosaic shows its whitefly carriers; root diseases give off nothing, just as in real life. Works with theme/texture packs. See [docs/PATHOGENS.md](docs/PATHOGENS.md#symptom-looks).
 - **Rare wild seed strains**: about 1 in 105 wild crop patches carries Resistant, Hardy, Bountiful or Heirloom seed. Traders never sell them. Strain plants give extra strain seed so one find can become a field. Cross-pollinating crops (cabbage, rye, pumpkin, onion...) need isolating from plain plants to breed true, no strain is immune, and single-gene resistance wears out if planted too widely. See [docs/STRAINS.md](docs/STRAINS.md).
+- **Safe to add to an existing world**: soil starts clean and diseases build up gradually. Because farms built for vanilla water behave differently straight away, every player gets a one-time chat warning explaining what changed and how to fix their channels.
 - **First sightings**: the first time you see each disease, a chat message names it and links to its handbook page.
 - **Crushed lime**: right-click farmland with vanilla crushed lime to raise its pH and fight clubroot.
 - **Farm well, harvest more**: each crop has an ideal soil moisture and grows at full speed inside it, slower when too dry or waterlogged. Keeping it there earns up to +25% produce, and rotating families up to +30% more (most after legumes). Simulated over four seasons, a well-watered, rotated field yields 1.25-1.5x an unmodded one; a neglected monoculture about half.
@@ -128,6 +129,7 @@ Look at a farmland or crop block. Requires `controlserver`.
 | `/blight strainhere` | Show which strain a wild crop of the type you're looking at would carry at this spot |
 | `/blight strainodds <croptype> [cells]` | Scan wild-patch cells around you and count strains (checks rarity) |
 | `/blight fatigue` | Clear all strain fatigue |
+| `/blight notice` | Show the warning given to players when the mod is added to an existing world |
 | `/blight discoveries` | Forget which diseases you've been told about, so the first-sighting messages show again |
 
 ## Roadmap

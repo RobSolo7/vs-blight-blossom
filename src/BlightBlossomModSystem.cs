@@ -51,6 +51,7 @@ namespace BlightBlossom
         SymptomClient symptoms;
         DiscoveryClient discoveryClient;
         DiscoveryServer discoveryServer;
+        ExistingWorldNotice existingWorldNotice;
         bool ownsEngine;
 
         public override void Start(ICoreAPI api)
@@ -207,7 +208,13 @@ namespace BlightBlossom
                 discoveryServer.SendKnown(player);
             };
 
-            sapi.Event.SaveGameLoaded += () => Engine?.Strains?.Load();
+            existingWorldNotice = new ExistingWorldNotice(sapi, () => Config);
+            sapi.Event.SaveGameLoaded += () =>
+            {
+                Engine?.Strains?.Load();
+                existingWorldNotice.OnSaveGameLoaded();
+            };
+            sapi.Event.PlayerNowPlaying += player => existingWorldNotice.OnPlayerNowPlaying(player);
             sapi.Event.GameWorldSave += () => Engine?.Strains?.Save();
 
             var parsers = sapi.ChatCommands.Parsers;
@@ -330,6 +337,16 @@ namespace BlightBlossom
                         sp.ServerData.CustomPlayerData.Remove(DiscoveryServer.DataKey);
                         discoveryServer.SendKnown(sp);
                         return TextCommandResult.Success("Disease discoveries reset");
+                    })
+                .EndSubCommand()
+                .BeginSubCommand("notice")
+                    .WithDescription("Show the warning about farms in a world the mod was added to")
+                    .HandleWith(args =>
+                    {
+                        if (!(args.Caller.Player is IServerPlayer sp)) return TextCommandResult.Error("Players only");
+                        return existingWorldNotice.Send(sp)
+                            ? TextCommandResult.Success()
+                            : TextCommandResult.Success("Realistic water and ideal-moisture growth are both off: nothing to warn about.");
                     })
                 .EndSubCommand()
                 .BeginSubCommand("crops")

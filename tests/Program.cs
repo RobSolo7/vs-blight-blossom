@@ -450,7 +450,17 @@ static class Program
                 "every family has an ideal moisture band; rice's reaches saturation");
         }
 
-        Console.WriteLine("10. Harmony patch targets");
+        Console.WriteLine("10. Existing-world warning");
+        {
+            Check(BlightBlossom.Discovery.ExistingWorldNotice.IsExistingWorld(false, 40) && !BlightBlossom.Discovery.ExistingWorldNotice.IsExistingWorld(true, 40)
+                  && !BlightBlossom.Discovery.ExistingWorldNotice.IsExistingWorld(false, 0.5), "only a world already played gets the warning");
+            var en = JsonConvert.DeserializeObject<System.Collections.Generic.Dictionary<string, string>>(File.ReadAllText(Path.Combine(root, "resources/assets/blightblossom/lang/en.json")));
+            Check(new[] { "title", "water", "growth", "fix", "admin" }.All(k => en.ContainsKey("existingworld-" + k)), "warning text exists");
+            Check(en["existingworld-fix"].Contains("handbook://blightblossom:wetsoil") && en["existingworld-fix"].Contains("handbook://blightblossom:growingwell"),
+                "warning links to the handbook pages");
+        }
+
+        Console.WriteLine("11. Harmony patch targets");
         var asm = typeof(BlightBlossom.BlightBlossomModSystem).Assembly;
         foreach (var t in asm.GetTypes().Where(t => t.GetCustomAttributes<HarmonyPatch>().Any()))
         {
