@@ -14,7 +14,7 @@ The layout follows the most downloaded mods (Carry On, Primitive Survival, Butch
 | Name | `Blight & Blossom` |
 | URL alias | `blightblossom` (the GitHub issue page links here) |
 | Summary (100 characters at most) | `Realistic crop diseases that spread between related crops, linger in soil and follow the weather.` |
-| Text | Open [`description.html`](description.html) in a browser, Ctrl+A, Ctrl+C, paste into the editor. Its images load from GitHub (`main`). It sits in an 800px column (the slideshow's width) so it doesn't stretch across wide screens; if the paste drops that, wrap it in `<div style="max-width: 800px;">` with the editor's Source code button |
+| Text | Open [`description.html`](description.html) in a browser, Ctrl+A, Ctrl+C, paste into the editor. Its images are the page's own uploaded screenshots on `moddbcdn.vintagestory.at`: Simple VS Manager blocks images from anywhere else (GitHub, Imgur...). A new picture in the description must be uploaded as a screenshot first, then linked from there. It sits in an 800px column (the slideshow's width) so it doesn't stretch across wide screens; if the paste drops that, wrap it in `<div style="max-width: 800px;">` with the editor's Source code button |
 | Screenshots (slideshow order) | [`banner-1280x400.png`](banner-1280x400.png), [`field-rust-1920.jpg`](field-rust-1920.jpg) (annotated in-game shot), [`info-panel-1920.png`](info-panel-1920.png) (annotated info panel), [`looks-1080.png`](looks-1080.png), [`crops-1080.png`](crops-1080.png), [`irrigation-1280.png`](irrigation-1280.png), plus [`logo-480.png`](logo-480.png) for the logo |
 | Source code | `https://github.com/RobSolo7/vs-blight-blossom` |
 | Issue tracker | `https://github.com/RobSolo7/vs-blight-blossom/issues` |
@@ -24,7 +24,7 @@ The layout follows the most downloaded mods (Carry On, Primitive Survival, Butch
 | ModDB logo and External logo | `logo-480.png` |
 
 Screenshot rules on the site:
-- Images can be at most **1920x1080** and **2 MB** (so the annotated field shot is a JPEG). `looks-1280.png` and `crops-1280.png` are taller, so the `-1080` copies (scaled to 1080 high) are the ones uploaded; the description uses the full-size ones from GitHub.
+- Images can be at most **1920x1080** and **2 MB** (so the annotated field shot is a JPEG). `looks-1280.png` and `crops-1280.png` are taller, so the `-1080` copies (scaled to 1080 high) are the ones uploaded; the description uses those same uploaded copies.
 - Screenshots upload by drag and drop onto the edit page, and only once the mod has been saved once. Uploads and deletes apply straight away; the order and logo choice need **Save**.
 - The logo must be 480x480 or 480x320, and is chosen from the uploaded screenshots. The logo isn't shown in the slideshow.
 
