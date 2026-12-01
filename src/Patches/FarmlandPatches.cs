@@ -72,10 +72,23 @@ namespace BlightBlossom.Patches
         }
     }
 
-    /// <summary>Tracks how long farmland stays saturated (waterlogging). Runs on every vanilla moisture update, including catch-up.</summary>
+    /// <summary>
+    /// Every vanilla moisture update, including catch-up: the prefix swaps vanilla's water rule for
+    /// the mod's (see Irrigation.WaterModel); the postfix tracks how long farmland stays saturated
+    /// (waterlogging).
+    /// </summary>
     [HarmonyPatch(typeof(BlockEntitySoilNutrition), "updateMoistureLevel", new[] { typeof(double), typeof(float), typeof(bool), typeof(ClimateCondition) })]
     public static class Patch_SoilNutrition_UpdateMoisture
     {
+        public static void Prefix(BlockEntitySoilNutrition __instance, ref float waterDistance)
+        {
+            if (__instance.Api?.Side != EnumAppSide.Server) return;
+            var irrigation = BlightBlossomModSystem.Instance?.Config?.Irrigation;
+            if (irrigation == null || !irrigation.RealisticWater) return;
+            float? floor = BlightBlossom.Irrigation.WaterModel.FloorAt(__instance, irrigation);
+            if (floor != null) waterDistance = BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(floor.Value);
+        }
+
         public static void Postfix(BlockEntitySoilNutrition __instance, double totalDays)
         {
             if (!(__instance is BlockEntityFarmland be) || be.Api?.Side != EnumAppSide.Server) return;

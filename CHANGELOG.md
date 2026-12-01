@@ -23,9 +23,10 @@ Accuracy pass, first sightings and irrigation layouts.
 
 **New**
 - First sightings: the first time you see each disease (symptoms showing, within 12 blocks), a chat message names it with a link to its handbook page. Remembered per player by the server. `Visuals.DiscoveryMessages` turns it off; `/blight discoveries` resets it.
+- Realistic irrigation (`Irrigation` config section, on by default): replaces vanilla's water rule, where any still water block wets a 7x7 square on its own level. Every water block within 4 blocks adds moisture, fading with real distance, so channels water strips and lone blocks only their neighbours. The water's height acts as the water table: level with the soil it waterlogs the beds beside it (up to 95%), a block down keeps them moist and drained (up to 80%), two down only a little (up to 45%). Frozen water doesn't count.
 - Irrigation layouts: `tools/irrigation_study.py` simulates a 10x10 field under ten water layouts for every vanilla crop, using the game's moisture and growth rules and this mod's diseases. Results in `docs/IRRIGATION.md`, a picture for the mod page, and a new handbook page.
 - `/blight info` shows temperature and air dampness.
-- Config version 3: new settings `Strains.CrossPollination`, `Strains.CrossPollinationRadius`, `Visuals.DiscoveryMessages`, `Visuals.DiscoveryRange`, per-disease `HostSpecific`, `Trigger.MoistureSource`, `Ph.WorsenAbove`/`WorsenMul`, per-strain `Fatigues`. Older files are updated automatically; `Strains.LoseAtSeverity` is removed.
+- Config version 3: new `Irrigation` section; new settings `Strains.CrossPollination`, `Strains.CrossPollinationRadius`, `Visuals.DiscoveryMessages`, `Visuals.DiscoveryRange`, per-disease `HostSpecific`, `Trigger.MoistureSource`, `Ph.WorsenAbove`/`WorsenMul`, per-strain `Fatigues`. Older files are updated automatically; `Strains.LoseAtSeverity` is removed.
 
 ## 0.1.0 - unreleased
 

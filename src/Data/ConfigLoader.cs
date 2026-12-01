@@ -48,6 +48,7 @@ namespace BlightBlossom.Data
             cfg.Lime ??= new LimeSettings();
             cfg.Strains ??= new StrainSettings();
             cfg.Visuals ??= new VisualSettings();
+            cfg.Irrigation ??= new IrrigationSettings();
             cfg.Crops ??= new CropSettings();
             return cfg;
         }

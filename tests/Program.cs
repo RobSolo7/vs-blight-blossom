@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -312,6 +313,7 @@ static class Program
             // Every config field is documented
             string doc = File.ReadAllText(Path.Combine(root, "docs/CONFIG.md"));
             var missing = new[] { typeof(DiseaseSettings), typeof(SoilSettings), typeof(LimeSettings), typeof(StrainSettings), typeof(VisualSettings), typeof(CropSettings) }
+                .Concat(new[] { typeof(IrrigationSettings) })
                 .SelectMany(t => t.GetFields().Select(f => t.Name.Replace("Settings", "") + "." + f.Name))
                 .Concat(typeof(PathogenDef).GetFields().Select(f => "Pathogens." + f.Name).Where(n => !n.EndsWith(".Code") && !n.EndsWith(".Look") && !n.EndsWith(".Color") && !n.EndsWith(".Particles")))
                 .Concat(typeof(TriggerDef).GetFields().Select(f => "Trigger." + f.Name))
@@ -385,7 +387,26 @@ static class Program
             Check(set.Count == 3 && set.Contains("takeall") && BlightBlossom.Discovery.DiscoveryServer.Parse(null).Count == 0, "discovered diseases are read back from player data");
         }
 
-        Console.WriteLine("8. Harmony patch targets");
+        Console.WriteLine("8. Water model");
+        {
+            var w = new IrrigationSettings();
+            float F(IEnumerable<(int, int, int)> water) => BlightBlossom.Irrigation.WaterModel.Floor(water, w);
+            IEnumerable<(int, int, int)> Channel(int dist, int dy) => Enumerable.Range(-20, 41).Select(z => (-dist, dy, z));
+            float s1 = F(Channel(1, -1)), s2 = F(Channel(2, -1)), s3 = F(Channel(3, -1));
+            Check(Math.Abs(s1 - 0.75f) < 0.03f && Math.Abs(s2 - 0.5f) < 0.03f && Math.Abs(s3 - 0.25f) < 0.03f,
+                $"a long sunken channel gives about 75/50/25% at 1/2/3 blocks ({s1:0.00}/{s2:0.00}/{s3:0.00})");
+            Check(F(Channel(1, 0)) > 0.8f && F(Channel(1, 0)) <= 0.95f, "a level channel saturates the row beside it (the water table is in the root zone)");
+            Check(F(new[] { (1, 0, 0) }) < 0.6f && F(new[] { (1, 0, 1) }) < F(new[] { (1, 0, 0) }) && F(new[] { (2, 0, 0) }) < 0.3f,
+                "a single water block only wets its neighbours, diagonals less");
+            var underField = Enumerable.Range(-4, 9).SelectMany(x => Enumerable.Range(-4, 9).Select(z => (x, -1, z))).ToList();
+            var deepField = underField.Select(t => (t.Item1, -2, t.Item3)).ToList();
+            Check(F(underField) <= 0.8f && F(deepField) <= 0.45f, "a water table 1 or 2 blocks down caps moisture at 80% / 45%, however much water");
+            Check(F(new (int, int, int)[0]) == 0 && F(new[] { (5, 0, 0) }) == 0, "no water, or water too far: nothing");
+            Check(Math.Abs(BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(0.75f) - 1f) < 1e-5
+                  && BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(1f) == 0, "floor converts to vanilla's 1 - distance/4");
+        }
+
+        Console.WriteLine("9. Harmony patch targets");
         var asm = typeof(BlightBlossom.BlightBlossomModSystem).Assembly;
         foreach (var t in asm.GetTypes().Where(t => t.GetCustomAttributes<HarmonyPatch>().Any()))
         {

@@ -25,6 +25,7 @@ namespace BlightBlossom.Data
         public LimeSettings Lime = new LimeSettings();
         public StrainSettings Strains = new StrainSettings();
         public VisualSettings Visuals = new VisualSettings();
+        public IrrigationSettings Irrigation = new IrrigationSettings();
         public CropSettings Crops = new CropSettings();
 
         /// <summary>Per-disease settings, keyed by pathogen code. Filled from pathogens.json on first start.</summary>
@@ -212,6 +213,40 @@ namespace BlightBlossom.Data
 
         /// <summary>In-game years the strain stops protecting in that area.</summary>
         public float FatigueYears = 2f;
+    }
+
+    public class IrrigationSettings
+    {
+        /// <summary>
+        /// Replace vanilla's water rule with the mod's: water blocks add up (a channel waters far
+        /// more than a single block), distance is real distance, and the water's height decides
+        /// how wet the soil can get. False = vanilla behaviour.
+        /// </summary>
+        public bool RealisticWater = true;
+
+        /// <summary>How much each nearby water block adds.</summary>
+        public float Strength = 3.0f;
+
+        /// <summary>How quickly a water block's effect fades with distance, in blocks. Higher = water reaches further.</summary>
+        public float Reach = 0.85f;
+
+        /// <summary>Furthest a water block can wet farmland, in blocks.</summary>
+        public int MaxDistance = 4;
+
+        /// <summary>Highest moisture from water above the farmland (a raised pond or canal): can flood it.</summary>
+        public float MaxRaised = 1.0f;
+
+        /// <summary>Highest moisture from water level with the farmland: the water table is in the root zone.</summary>
+        public float MaxLevel = 0.95f;
+
+        /// <summary>Highest moisture from water one block below the farmland: moist but drained.</summary>
+        public float MaxSunken = 0.8f;
+
+        /// <summary>Highest moisture from water two blocks below: capillary rise only.</summary>
+        public float MaxDeep = 0.45f;
+
+        /// <summary>In-game hours between rescans of the water around a farmland block.</summary>
+        public float RecheckHours = 1f;
     }
 
     public class VisualSettings

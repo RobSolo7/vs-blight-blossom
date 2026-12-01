@@ -33,6 +33,8 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | A modded crop isn't getting diseases | add it under `Crops.ExtraFamilyPatterns` (see [MODDED_CROPS.md](MODDED_CROPS.md)) |
 | Waterlogging only from standing water, not long rain | `Disease.WaterloggedAfterDays` to `6` |
 | No waterlogging at all | `Disease.WaterloggedAbove` to `1.1` |
+| Vanilla water (any water block wets a 7x7 square on its level) | `Irrigation.RealisticWater` to `false` |
+| Water that reaches further | `Irrigation.Reach` to `1.2` |
 | Less visual noise | `Visuals.ParticleAmount` to `0.5`, or `Visuals.Particles` to `false` |
 
 ---
@@ -107,6 +109,26 @@ Rules for rare seed strains found on wild crops. The strain types themselves are
 | `FatigueAreaChunks` | 3 | Area size, in chunks (32 blocks) per side. 3 = 96×96 blocks. |
 | `FatigueChancePerHarvest` | 0.1 | Once over the limit, chance per harvest that the disease adapts. |
 | `FatigueYears` | 2 | In-game years the strain stops protecting in that area. |
+
+## Irrigation
+
+How water in the ground keeps farmland moist. Replaces vanilla's rule, where any still water block on the same level wets everything within 3 blocks (diagonals included) the same, whatever its size or height.
+
+Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`), using real distance. The total turns into moisture as `1 - e^(-total)`, capped by how high the water sits. So water adds up: a long channel waters a strip, a single block only its neighbours. With the defaults, a long channel with its water a block below the soil gives 74% beside it, 51% two blocks away and 24% three away; a single block level with the soil gives 57% beside it and 23% two away.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `RealisticWater` | true | Use this water model. false = vanilla. |
+| `Strength` | 3.0 | How much each water block adds. |
+| `Reach` | 0.85 | How quickly a water block's effect fades, in blocks. Higher reaches further. |
+| `MaxDistance` | 4 | Furthest a water block can wet farmland, in blocks. |
+| `MaxRaised` | 1.0 | Highest moisture from water above the farmland (a raised pond or canal). |
+| `MaxLevel` | 0.95 | Highest moisture from water level with the farmland: the water table is in the root zone, so it can waterlog. |
+| `MaxSunken` | 0.8 | Highest moisture from water one block below: moist but drained. |
+| `MaxDeep` | 0.45 | Highest moisture from water two blocks below: capillary rise only. |
+| `RecheckHours` | 1 | In-game hours between rescans of the water around a farmland block. |
+
+Only fresh water counts. Frozen water doesn't. Salt water still harms crops as in vanilla.
 
 ## Visuals
 

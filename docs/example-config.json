@@ -62,6 +62,17 @@
     "DiscoveryMessages": true,
     "DiscoveryRange": 12.0
   },
+  "Irrigation": {
+    "RealisticWater": true,
+    "Strength": 3.0,
+    "Reach": 0.85,
+    "MaxDistance": 4,
+    "MaxRaised": 1.0,
+    "MaxLevel": 0.95,
+    "MaxSunken": 0.8,
+    "MaxDeep": 0.45,
+    "RecheckHours": 1.0
+  },
   "Crops": {
     "ExtraFamilyPatterns": {},
     "ExtraExcludedCrops": []
