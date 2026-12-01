@@ -1,34 +1,43 @@
-# Uploading to the Vintage Story mod database
+# Mod database listing
 
-Everything needed to fill in the forms on [mods.vintagestory.at](https://mods.vintagestory.at). The layout follows the most downloaded mods (Carry On, Primitive Survival, Butchering, Hydrate or Diedrate): banner, short pitch, features, screenshots, install, config, commands, compatibility, known issues, how to report bugs, links. The per-release changelog goes on the Files tab.
+The mod page is at **https://mods.vintagestory.at/blightblossom** (mod id 13994). This is what it was set up with, and how to add a new release.
 
-## 1. Create the mod
+The layout follows the most downloaded mods (Carry On, Primitive Survival, Butchering, Hydrate or Diedrate): banner, short pitch, features, screenshots, install, config, commands, compatibility, known issues, how to report bugs, links. Each release's changelog goes on the Files tab.
+
+## The mod page (Edit)
 
 | Field | Value |
 | --- | --- |
+| Status | Draft until published. A draft isn't listed, but anyone with the link can open it |
+| Category | Game Mod |
+| Tags | Farming, Survival, Realism (the site has no AI tag; the description's *Made with AI* section covers it) |
 | Name | `Blight & Blossom` |
-| URL alias | `blightblossom` (gives mods.vintagestory.at/blightblossom, which the GitHub issue page links to) |
-| Summary (one line, shown on the list card) | `Realistic crop diseases: 13 real pathogens that spread between related crops, linger in the soil and follow the weather. Rotate, lime and water well to out-yield vanilla.` |
-| Type | Code Mod |
-| Side | Both (client and server) |
-| Tags | Farming, Survival (plus an AI tag if the site offers one) |
-| Logo | [`logo-480.png`](logo-480.png) (480 x 480) |
-| Screenshots | [`banner-1280x400.png`](banner-1280x400.png), [`looks-1280.png`](looks-1280.png), [`crops-1280.png`](crops-1280.png), [`irrigation-1280.png`](irrigation-1280.png) |
-| Homepage | leave empty |
+| URL alias | `blightblossom` (the GitHub issue page links here) |
+| Summary (100 characters at most) | `Realistic crop diseases that spread between related crops, linger in soil and follow the weather.` |
+| Text | Open [`description.html`](description.html) in a browser, Ctrl+A, Ctrl+C, paste into the editor. Its images load from GitHub (`main`) |
+| Screenshots | [`banner-1280x400.png`](banner-1280x400.png), [`looks-1080.png`](looks-1080.png), [`crops-1080.png`](crops-1080.png), [`irrigation-1280.png`](irrigation-1280.png), plus [`logo-480.png`](logo-480.png) for the logo |
 | Source code | `https://github.com/RobSolo7/vs-blight-blossom` |
 | Issue tracker | `https://github.com/RobSolo7/vs-blight-blossom/issues` |
 | Wiki | `https://github.com/RobSolo7/vs-blight-blossom/wiki` |
-| Donate | leave empty (or your Ko-fi if you have one) |
-| Description | Open [`description.html`](description.html) in a browser, Ctrl+A, Ctrl+C, paste into the description box |
+| Homepage, trailer, donate | empty |
+| Side | Client and Server side mod |
+| ModDB logo and External logo | `logo-480.png` |
 
-## 2. Upload the release (Files tab)
+Screenshot rules on the site:
+- Images can be at most **1920x1080**. `looks-1280.png` and `crops-1280.png` are taller, so the `-1080` copies (scaled to 1080 high) are the ones uploaded; the description uses the full-size ones from GitHub.
+- Screenshots upload by drag and drop onto the edit page, and only once the mod has been saved once. Uploads and deletes apply straight away; the order and logo choice need **Save**.
+- The logo must be 480x480 or 480x320, and is chosen from the uploaded screenshots. The logo isn't shown in the slideshow.
 
-| Field | Value |
-| --- | --- |
-| File | `bin/blightblossom_0.2.0.zip` (built with `cd src; dotnet build -c Release`) |
-| Mod version | `0.2.0` (read from modinfo.json) |
-| Game versions | every 1.22.x the site lists (built and tested on 1.22.7) |
-| Changelog | the text below |
+## A new release (Files tab, Add release)
+
+1. Bump the version in `resources/modinfo.json` and `src/BlightBlossom.csproj`, add it to `CHANGELOG.md`.
+2. Build: `cd src; dotnet build -c Release`, then run the offline checks: `cd tests; dotnet run -c Release`.
+3. On the mod page, **Add release** and upload `bin/blightblossom_<version>.zip` (40 MB at most). The mod id and version are read from the zip's `modinfo.json`.
+4. Tick every game version it works on.
+5. Paste a short changelog (the 0.2.0 one is below), then **Save**. A release's file can't be changed after saving: to fix one, delete the release or upload a new version.
+6. Make a matching GitHub release with the same zip, so the README's "GitHub releases" link has it.
+
+The 0.2.0 release is marked for game 1.22.0 to 1.22.7 (tested on 1.22.7), with this changelog:
 
 ```
 First public release.
@@ -47,9 +56,6 @@ New
 Full changelog: https://github.com/RobSolo7/vs-blight-blossom/blob/main/CHANGELOG.md
 ```
 
-## 3. Before you press publish
+## Publishing
 
-- [ ] The in-game mod manager shows the plant icon next to Blight & Blossom.
-- [ ] The branch with this pack is merged into `main` (the description's images and links point at `main`).
-- [ ] A GitHub release `v0.2.0` with the same zip, so the README's "GitHub releases" link has something in it.
-- [ ] After publishing, check the description's images loaded, and that the 1-click install link works.
+On the mod page: **Edit**, set **Status** to Published, **Save**.
