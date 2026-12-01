@@ -10,11 +10,11 @@ The layout follows the most downloaded mods (Carry On, Primitive Survival, Butch
 | --- | --- |
 | Status | Published |
 | Category | Game Mod |
-| Tags | Farming, Survival, Realism, Entity Logic(AI). The site has no "made with AI" tag (Entity Logic(AI) is meant for creature behaviour); the description's *Made with AI* section covers it |
+| Tags | Farming, Survival, Realism (the site has no AI tag; the description's *Made with AI* section covers it) |
 | Name | `Blight & Blossom` |
 | URL alias | `blightblossom` (the GitHub issue page links here) |
 | Summary (100 characters at most) | `Realistic crop diseases that spread between related crops, linger in soil and follow the weather.` |
-| Text | Open [`description.html`](description.html) in a browser, Ctrl+A, Ctrl+C, paste into the editor. Its images load from GitHub (`main`) |
+| Text | Open [`description.html`](description.html) in a browser, Ctrl+A, Ctrl+C, paste into the editor. Its images load from GitHub (`main`). It sits in an 800px column (the slideshow's width) so it doesn't stretch across wide screens; if the paste drops that, wrap it in `<div style="max-width: 800px;">` with the editor's Source code button |
 | Screenshots (slideshow order) | [`banner-1280x400.png`](banner-1280x400.png), [`field-rust-1920.jpg`](field-rust-1920.jpg) (annotated in-game shot), [`info-panel-1920.png`](info-panel-1920.png) (annotated info panel), [`looks-1080.png`](looks-1080.png), [`crops-1080.png`](crops-1080.png), [`irrigation-1280.png`](irrigation-1280.png), plus [`logo-480.png`](logo-480.png) for the logo |
 | Source code | `https://github.com/RobSolo7/vs-blight-blossom` |
 | Issue tracker | `https://github.com/RobSolo7/vs-blight-blossom/issues` |
@@ -37,7 +37,7 @@ Screenshot rules on the site:
 5. Paste a short changelog (the 0.2.0 one is below), then **Save**. A release's file can't be changed after saving: to fix one, delete the release or upload a new version.
 6. Make a matching GitHub release with the same zip, so the README's "GitHub releases" link has it.
 
-The 0.2.0 release is marked for game 1.22.0 to 1.22.7 (tested on 1.22.7), with this changelog:
+Releases so far: 0.2.0 (first public release) and 0.2.1 (info panel wording), both for game 1.22.0 to 1.22.7. The 0.2.0 changelog, as an example:
 
 ```
 First public release.
