@@ -20,7 +20,7 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <ModId>blightblossom</ModId>
-    <ModVersion>0.1.0</ModVersion>
+    <ModVersion>0.2.0</ModVersion>
     <Version>$(ModVersion)</Version>
   </PropertyGroup>
 

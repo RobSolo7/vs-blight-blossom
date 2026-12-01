@@ -1,6 +1,6 @@
 {
   "_readme": "Blight & Blossom settings. Every option is explained at https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md . Restart the game (or server) after editing. Delete this file to restore all defaults; delete one entry under Pathogens or StrainTypes to reset just that one.",
-  "ConfigVersion": 2,
+  "ConfigVersion": 3,
   "Disease": {
     "RateMultiplier": 1.0,
     "ProgressionMultiplier": 1.0,
@@ -45,7 +45,8 @@
     "PatchSize": 8,
     "SeedsPerHarvest": 2,
     "ExtraSeedChance": 0.5,
-    "LoseAtSeverity": 0.5,
+    "CrossPollination": true,
+    "CrossPollinationRadius": 3,
     "FatigueEnabled": true,
     "FatiguePlantsPerArea": 64,
     "FatigueAreaChunks": 3,
@@ -57,7 +58,9 @@
     "ParticleAmount": 1.0,
     "ParticleRange": 48.0,
     "ParticleIntervalMs": 300,
-    "SymptomTextures": true
+    "SymptomTextures": true,
+    "DiscoveryMessages": true,
+    "DiscoveryRange": 12.0
   },
   "Crops": {
     "ExtraFamilyPatterns": {},
@@ -72,7 +75,8 @@
         "rye": 0.3,
         "corn": 0.2,
         "maize": 0.2,
-        "sugarcane": 0.1
+        "sugarcane": 0.1,
+        "oat*": 0.0
       },
       "Effect": "Yield",
       "MaxYieldLoss": 0.5,
@@ -85,6 +89,7 @@
       "SoilHalfLifeMonths": 2.0,
       "SoilDeposit": 0.7,
       "SpillToNeighbours": 0.3,
+      "HostSpecific": false,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -92,13 +97,16 @@
         "TempMax": 28.0,
         "MoistureMin": 0.3,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 7.0,
+        "WorsenMul": 1.5
       }
     },
     "clubroot": {
@@ -117,6 +125,7 @@
       "SoilHalfLifeMonths": 18.0,
       "SoilDeposit": 0.6,
       "SpillToNeighbours": 0.25,
+      "HostSpecific": false,
       "WaterloggedMul": 1.5,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -124,13 +133,16 @@
         "TempMax": 30.0,
         "MoistureMin": 0.5,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 7.2,
         "InfectionMul": 0.2,
-        "FastDecayAbove": 7.0,
-        "DecayMul": 2.0
+        "FastDecayAbove": 99.0,
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "whiterot": {
@@ -149,6 +161,7 @@
       "SoilHalfLifeMonths": 60.0,
       "SoilDeposit": 0.8,
       "SpillToNeighbours": 0.35,
+      "HostSpecific": false,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -156,13 +169,16 @@
         "TempMax": 24.0,
         "MoistureMin": 0.4,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "fusariumwilt": {
@@ -181,6 +197,7 @@
       "SoilHalfLifeMonths": 30.0,
       "SoilDeposit": 0.7,
       "SpillToNeighbours": 0.25,
+      "HostSpecific": false,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -188,13 +205,16 @@
         "TempMax": 32.0,
         "MoistureMin": 0.0,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 7.2,
         "InfectionMul": 0.7,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "whitemold": {
@@ -206,6 +226,8 @@
         "family:brassicas": 0.5,
         "family:nightshades": 0.5,
         "family:cucurbits": 0.4,
+        "family:flax": 0.3,
+        "family:amaranths": 0.2,
         "licorice": 0.3
       },
       "Effect": "Yield",
@@ -219,6 +241,7 @@
       "SoilHalfLifeMonths": 12.0,
       "SoilDeposit": 0.5,
       "SpillToNeighbours": 0.2,
+      "HostSpecific": false,
       "WaterloggedMul": 1.5,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -226,13 +249,16 @@
         "TempMax": 25.0,
         "MoistureMin": 0.6,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "phytophthora": {
@@ -254,6 +280,7 @@
       "SoilHalfLifeMonths": 9.0,
       "SoilDeposit": 0.6,
       "SpillToNeighbours": 0.4,
+      "HostSpecific": false,
       "WaterloggedMul": 3.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -261,13 +288,16 @@
         "TempMax": 32.0,
         "MoistureMin": 0.75,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "lateblight": {
@@ -287,20 +317,24 @@
       "SoilHalfLifeMonths": 3.0,
       "SoilDeposit": 0.6,
       "SpillToNeighbours": 0.25,
+      "HostSpecific": false,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 10.0,
         "TempMax": 24.0,
-        "MoistureMin": 0.5,
+        "MoistureMin": 0.6,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "air"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "grainrust": {
@@ -325,20 +359,24 @@
       "SoilHalfLifeMonths": 3.0,
       "SoilDeposit": 0.6,
       "SpillToNeighbours": 0.25,
+      "HostSpecific": true,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 15.0,
         "TempMax": 30.0,
-        "MoistureMin": 0.4,
+        "MoistureMin": 0.45,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "air"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "riceblast": {
@@ -358,20 +396,24 @@
       "SoilHalfLifeMonths": 3.0,
       "SoilDeposit": 0.6,
       "SpillToNeighbours": 0.25,
-      "WaterloggedMul": 1.0,
+      "HostSpecific": false,
+      "WaterloggedMul": 0.5,
       "HighNitrogenMul": 3.0,
       "Trigger": {
         "TempMin": 20.0,
         "TempMax": 30.0,
-        "MoistureMin": 0.0,
+        "MoistureMin": 0.5,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "air"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "powderymildew": {
@@ -390,6 +432,7 @@
       "SoilHalfLifeMonths": 3.0,
       "SoilDeposit": 0.6,
       "SpillToNeighbours": 0.25,
+      "HostSpecific": false,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -397,13 +440,16 @@
         "TempMax": 32.0,
         "MoistureMin": 0.0,
         "MoistureMax": 0.6,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "air"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "cassavamosaic": {
@@ -422,6 +468,7 @@
       "SoilHalfLifeMonths": 3.0,
       "SoilDeposit": 0.6,
       "SpillToNeighbours": 0.25,
+      "HostSpecific": false,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -429,13 +476,16 @@
         "TempMax": 40.0,
         "MoistureMin": 0.0,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     },
     "heartrot": {
@@ -454,6 +504,7 @@
       "SoilHalfLifeMonths": 3.0,
       "SoilDeposit": 0.4,
       "SpillToNeighbours": 0.2,
+      "HostSpecific": false,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -461,13 +512,16 @@
         "TempMax": 40.0,
         "MoistureMin": 0.9,
         "MoistureMax": 1.0,
-        "MaxStage": 0
+        "MaxStage": 0,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 6.5,
+        "WorsenMul": 2.0
       }
     },
     "dampingoff": {
@@ -496,6 +550,7 @@
       "SoilHalfLifeMonths": 1.0,
       "SoilDeposit": 0.3,
       "SpillToNeighbours": 0.1,
+      "HostSpecific": false,
       "WaterloggedMul": 1.0,
       "HighNitrogenMul": 1.0,
       "Trigger": {
@@ -503,13 +558,16 @@
         "TempMax": 18.0,
         "MoistureMin": 0.85,
         "MoistureMax": 1.0,
-        "MaxStage": 3
+        "MaxStage": 3,
+        "MoistureSource": "soil"
       },
       "Ph": {
         "SuppressAbove": 99.0,
         "InfectionMul": 1.0,
         "FastDecayAbove": 99.0,
-        "DecayMul": 1.0
+        "DecayMul": 1.0,
+        "WorsenAbove": 99.0,
+        "WorsenMul": 1.0
       }
     }
   },
@@ -520,7 +578,8 @@
       "HasNamedDisease": true,
       "NamedDiseaseMul": 0.15,
       "OtherDiseaseMul": 1.0,
-      "YieldMul": 1.0
+      "YieldMul": 1.0,
+      "Fatigues": true
     },
     "hardy": {
       "Enabled": true,
@@ -528,7 +587,8 @@
       "HasNamedDisease": false,
       "NamedDiseaseMul": 0.6,
       "OtherDiseaseMul": 0.6,
-      "YieldMul": 0.9
+      "YieldMul": 0.9,
+      "Fatigues": false
     },
     "bountiful": {
       "Enabled": true,
@@ -536,7 +596,8 @@
       "HasNamedDisease": false,
       "NamedDiseaseMul": 1.0,
       "OtherDiseaseMul": 1.0,
-      "YieldMul": 1.25
+      "YieldMul": 1.25,
+      "Fatigues": false
     },
     "heirloom": {
       "Enabled": true,
@@ -544,7 +605,8 @@
       "HasNamedDisease": true,
       "NamedDiseaseMul": 0.15,
       "OtherDiseaseMul": 0.6,
-      "YieldMul": 1.1
+      "YieldMul": 1.1,
+      "Fatigues": true
     }
   },
   "LogCropAssignments": true

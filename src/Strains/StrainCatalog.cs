@@ -111,6 +111,28 @@ namespace BlightBlossom.Strains
 
         public static float YieldMul(string strain) => Get(strain)?.YieldMul ?? 1f;
 
+        /// <summary>Can the local disease adapt to this strain? (Single-gene resistance: yes. Broad resistance: no.)</summary>
+        public static bool Fatigues(string strain) => Get(strain)?.Fatigues ?? false;
+
+        /// <summary>Does this crop cross-pollinate (so its strain needs isolating from plain plants)?</summary>
+        public static bool IsOutcrossing(string cropType)
+        {
+            if (string.IsNullOrEmpty(cropType) || file?.Outcrossing == null) return false;
+            foreach (var pat in file.Outcrossing)
+                if (Disease.Wildcard.Match(pat, cropType)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Chance a cross-pollinating strain plant's seed comes out plain: the share of pollen around
+        /// it from other plants of the same crop that aren't its strain (its own flowers count once).
+        /// </summary>
+        public static float CrossPollinationLoss(int sameStrainNeighbours, int otherNeighbours)
+        {
+            if (otherNeighbours <= 0) return 0;
+            return otherNeighbours / (float)(otherNeighbours + Math.Max(0, sameStrainNeighbours) + 1);
+        }
+
         // ---------------------------------------------------------------- text
 
         public static string Name(string strain) => Lang.Get("blightblossom:strain-" + strain);

@@ -15,7 +15,7 @@ namespace BlightBlossom.Disease
         {
             var engine = BlightBlossomModSystem.Engine;
             if (engine == null || !(farmland is BlockEntityFarmland be)) return true;
-            return engine.OnGrowthStage(be, block, newGrowthStage, ref handling);
+            return engine.OnGrowthStage(be, block, newGrowthStage, currentTotalHours, ref handling);
         }
 
         public override void OnPlanted(ICoreAPI api, ItemSlot itemslot, EntityAgent byEntity, BlockSelection blockSel)

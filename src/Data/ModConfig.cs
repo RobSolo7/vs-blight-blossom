@@ -18,7 +18,7 @@ namespace BlightBlossom.Data
         public string _readme = "Blight & Blossom settings. Every option is explained at https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md . Restart the game (or server) after editing. Delete this file to restore all defaults; delete one entry under Pathogens or StrainTypes to reset just that one.";
 
         /// <summary>Bumped when the layout changes. Don't edit.</summary>
-        public int ConfigVersion = 2;
+        public int ConfigVersion = 3;
 
         public DiseaseSettings Disease = new DiseaseSettings();
         public SoilSettings Soil = new SoilSettings();
@@ -188,8 +188,15 @@ namespace BlightBlossom.Data
         /// <summary>Chance (0-1) of one more strain seed on top.</summary>
         public float ExtraSeedChance = 0.5f;
 
-        /// <summary>A plant that ever reached this severity gives plain seed instead. 1.01 = never lose the strain.</summary>
-        public float LoseAtSeverity = 0.5f;
+        /// <summary>
+        /// Cross-pollinating crops (rye, maize, brassicas, cucurbits, onions, carrots, beets...) lose
+        /// their strain if plain plants of the same crop grow nearby: their seed comes out plain.
+        /// Self-pollinating crops always breed true.
+        /// </summary>
+        public bool CrossPollination = true;
+
+        /// <summary>Blocks around a cross-pollinating strain plant that count as its pollen neighbours.</summary>
+        public int CrossPollinationRadius = 3;
 
         /// <summary>Overused strains stop protecting for a while.</summary>
         public bool FatigueEnabled = true;
@@ -223,6 +230,12 @@ namespace BlightBlossom.Data
 
         /// <summary>Sick crops change colour and show the disease's symptoms.</summary>
         public bool SymptomTextures = true;
+
+        /// <summary>A chat message, with a link to the handbook page, the first time you see each disease.</summary>
+        public bool DiscoveryMessages = true;
+
+        /// <summary>Blocks from the player within which a sick crop counts as seen.</summary>
+        public float DiscoveryRange = 12f;
     }
 
     public class CropSettings

@@ -1,12 +1,12 @@
 {
-  "_comment": "Pathogen definitions. hosts: 'family:<code>' or a crop pattern (crop patterns override family). Chances are per growth stage. soilHalfLifeMonths scales with the world's month length. See docs/PATHOGENS.md for every field.",
+  "_comment": "Pathogen definitions. hosts: 'family:<code>' or a crop pattern (crop patterns override family). Chances are per growth stage. soilHalfLifeMonths scales with the world's month length. trigger.moistureSource: 'soil' (farmland) or 'air' (damp weather). particles: spores, insects or none. See docs/PATHOGENS.md for every field.",
 
   "pathogens": [
     {
       "code": "takeall",
       "look": "wilt",
       "color": "#8a6d3b",
-      "hosts": { "family:grasses": 1.0, "rice": 0.6, "rye": 0.3, "corn": 0.2, "maize": 0.2, "sugarcane": 0.1 },
+      "hosts": { "family:grasses": 1.0, "rice": 0.6, "rye": 0.3, "corn": 0.2, "maize": 0.2, "sugarcane": 0.1, "oat*": 0 },
       "effect": "yield",
       "maxYieldLoss": 0.5,
       "baseChance": 0.005,
@@ -18,7 +18,9 @@
       "soilHalfLifeMonths": 2,
       "soilDeposit": 0.7,
       "spillToNeighbours": 0.3,
-      "trigger": { "tempMin": 5, "tempMax": 28, "moistureMin": 0.3 }
+      "trigger": { "tempMin": 5, "tempMax": 28, "moistureMin": 0.3 },
+      "ph": { "worsenAbove": 7.0, "worsenMul": 1.5 },
+      "particles": "none"
     },
     {
       "code": "clubroot",
@@ -37,7 +39,8 @@
       "spillToNeighbours": 0.25,
       "waterloggedMul": 1.5,
       "trigger": { "tempMin": 12, "tempMax": 30, "moistureMin": 0.5 },
-      "ph": { "suppressAbove": 7.2, "infectionMul": 0.2, "fastDecayAbove": 7.0, "decayMul": 2 }
+      "ph": { "suppressAbove": 7.2, "infectionMul": 0.2 },
+      "particles": "none"
     },
     {
       "code": "whiterot",
@@ -54,7 +57,8 @@
       "soilHalfLifeMonths": 60,
       "soilDeposit": 0.8,
       "spillToNeighbours": 0.35,
-      "trigger": { "tempMin": 8, "tempMax": 24, "moistureMin": 0.4 }
+      "trigger": { "tempMin": 8, "tempMax": 24, "moistureMin": 0.4 },
+      "particles": "none"
     },
     {
       "code": "fusariumwilt",
@@ -72,7 +76,8 @@
       "soilDeposit": 0.7,
       "spillToNeighbours": 0.25,
       "trigger": { "tempMin": 15, "tempMax": 32 },
-      "ph": { "suppressAbove": 7.2, "infectionMul": 0.7, "fastDecayAbove": 99, "decayMul": 1 }
+      "ph": { "suppressAbove": 7.2, "infectionMul": 0.7 },
+      "particles": "none"
     },
     {
       "code": "whitemold",
@@ -80,7 +85,7 @@
       "color": "#f0f0f0",
       "hosts": {
         "family:asters": 1.0, "family:legumes": 0.8, "family:umbellifers": 0.6, "family:brassicas": 0.5,
-        "family:nightshades": 0.5, "family:cucurbits": 0.4, "licorice": 0.3
+        "family:nightshades": 0.5, "family:cucurbits": 0.4, "family:flax": 0.3, "family:amaranths": 0.2, "licorice": 0.3
       },
       "effect": "yield",
       "maxYieldLoss": 0.7,
@@ -94,7 +99,8 @@
       "soilDeposit": 0.5,
       "spillToNeighbours": 0.2,
       "waterloggedMul": 1.5,
-      "trigger": { "tempMin": 10, "tempMax": 25, "moistureMin": 0.6 }
+      "trigger": { "tempMin": 10, "tempMax": 25, "moistureMin": 0.6 },
+      "particles": "spores"
     },
     {
       "code": "phytophthora",
@@ -112,7 +118,8 @@
       "soilDeposit": 0.6,
       "spillToNeighbours": 0.4,
       "waterloggedMul": 3,
-      "trigger": { "tempMin": 20, "tempMax": 32, "moistureMin": 0.75 }
+      "trigger": { "tempMin": 20, "tempMax": 32, "moistureMin": 0.75 },
+      "particles": "none"
     },
     {
       "code": "lateblight",
@@ -125,7 +132,8 @@
       "neighbourRadius": 6,
       "neighbourWeight": 0.08,
       "soilBorne": false,
-      "trigger": { "tempMin": 10, "tempMax": 24, "moistureMin": 0.5 }
+      "trigger": { "tempMin": 10, "tempMax": 24, "moistureMin": 0.6, "moistureSource": "air" },
+      "particles": "spores"
     },
     {
       "code": "grainrust",
@@ -138,8 +146,10 @@
       "progression": 0.2,
       "neighbourRadius": 5,
       "neighbourWeight": 0.06,
+      "hostSpecific": true,
       "soilBorne": false,
-      "trigger": { "tempMin": 15, "tempMax": 30, "moistureMin": 0.4 }
+      "trigger": { "tempMin": 15, "tempMax": 30, "moistureMin": 0.45, "moistureSource": "air" },
+      "particles": "spores"
     },
     {
       "code": "riceblast",
@@ -153,7 +163,9 @@
       "neighbourWeight": 0.1,
       "soilBorne": false,
       "highNitrogenMul": 3,
-      "trigger": { "tempMin": 20, "tempMax": 30 }
+      "waterloggedMul": 0.5,
+      "trigger": { "tempMin": 20, "tempMax": 30, "moistureMin": 0.5, "moistureSource": "air" },
+      "particles": "spores"
     },
     {
       "code": "powderymildew",
@@ -167,7 +179,8 @@
       "neighbourRadius": 3,
       "neighbourWeight": 0.08,
       "soilBorne": false,
-      "trigger": { "tempMin": 20, "tempMax": 32, "moistureMax": 0.6 }
+      "trigger": { "tempMin": 20, "tempMax": 32, "moistureMax": 0.6, "moistureSource": "air" },
+      "particles": "spores"
     },
     {
       "code": "cassavamosaic",
@@ -181,7 +194,8 @@
       "neighbourRadius": 4,
       "neighbourWeight": 0.12,
       "soilBorne": false,
-      "trigger": { "tempMin": 20, "tempMax": 40 }
+      "trigger": { "tempMin": 20, "tempMax": 40 },
+      "particles": "insects"
     },
     {
       "code": "heartrot",
@@ -198,7 +212,9 @@
       "soilHalfLifeMonths": 3,
       "soilDeposit": 0.4,
       "spillToNeighbours": 0.2,
-      "trigger": { "tempMin": 15, "tempMax": 40, "moistureMin": 0.9 }
+      "trigger": { "tempMin": 15, "tempMax": 40, "moistureMin": 0.9 },
+      "ph": { "worsenAbove": 6.5, "worsenMul": 2 },
+      "particles": "none"
     },
     {
       "code": "dampingoff",
@@ -218,7 +234,8 @@
       "soilHalfLifeMonths": 1,
       "soilDeposit": 0.3,
       "spillToNeighbours": 0.1,
-      "trigger": { "tempMin": -5, "tempMax": 18, "moistureMin": 0.85, "maxStage": 3 }
+      "trigger": { "tempMin": -5, "tempMax": 18, "moistureMin": 0.85, "maxStage": 3 },
+      "particles": "none"
     }
   ]
 }

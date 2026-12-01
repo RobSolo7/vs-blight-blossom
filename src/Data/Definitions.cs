@@ -44,6 +44,15 @@ namespace BlightBlossom.Data
         public float MoistureMax = 1;
         /// <summary>Only active on the first N growth stages (damping-off). 0 = all stages.</summary>
         public int MaxStage = 0;
+
+        /// <summary>
+        /// Which moisture MoistureMin/MoistureMax read: "soil" (farmland moisture, for root and
+        /// stem diseases) or "air" (damp weather: the region's rainfall plus rain in the last two
+        /// days, for leaf diseases that need wet leaves or humid air).
+        /// </summary>
+        public string MoistureSource = "soil";
+
+        [JsonIgnore] public bool UsesAir => string.Equals(MoistureSource, "air", System.StringComparison.OrdinalIgnoreCase);
     }
 
     public class PhEffectDef
@@ -54,6 +63,9 @@ namespace BlightBlossom.Data
         /// <summary>At or above this pH, soil inoculum decays DecayMul times faster.</summary>
         public float FastDecayAbove = 99;
         public float DecayMul = 1;
+        /// <summary>At or above this pH, infection chance is multiplied by WorsenMul (lime makes it worse, e.g. take-all).</summary>
+        public float WorsenAbove = 99;
+        public float WorsenMul = 1;
     }
 
     public class PathogenDef
@@ -102,7 +114,13 @@ namespace BlightBlossom.Data
         /// <summary>Fraction of that deposit that also spills into adjacent farmland (patch spread).</summary>
         public float SpillToNeighbours = 0.25f;
 
-        /// <summary>Extra infection multiplier when farmland moisture is above 80% (waterlogging).</summary>
+        /// <summary>
+        /// Only crops of the same type spread it to each other (rusts are specialised: wheat rust
+        /// doesn't infect maize). Soil and background infection still apply to every host.
+        /// </summary>
+        public bool HostSpecific = false;
+
+        /// <summary>Extra infection multiplier when the farmland is waterlogged (saturated for days on end).</summary>
         public float WaterloggedMul = 1;
 
         /// <summary>Extra infection multiplier when farmland nitrogen is above 75% (lush growth).</summary>
@@ -117,6 +135,12 @@ namespace BlightBlossom.Data
 
         /// <summary>Hex colour of the spores sick crops give off.</summary>
         public string Color = "#c9a227";
+
+        /// <summary>
+        /// What sick crops give off: "spores" (diseases that sporulate on leaves and travel in the
+        /// air), "insects" (virus vectors such as whitefly) or "none" (root and soil diseases).
+        /// </summary>
+        public string Particles = "none";
 
         [JsonIgnore] public string LangName => "blightblossom:pathogen-" + Code;
     }
@@ -141,6 +165,11 @@ namespace BlightBlossom.Data
         public float NamedDiseaseMul = 1;
         public float OtherDiseaseMul = 1;
         public float YieldMul = 1;
+        /// <summary>
+        /// Can the local disease adapt to it (strain fatigue)? True for single-gene resistance, which
+        /// pathogens overcome quickly; false for broad, many-gene resistance, which lasts.
+        /// </summary>
+        public bool Fatigues = true;
         public string Color = "#e0b23c";
     }
 
@@ -148,5 +177,12 @@ namespace BlightBlossom.Data
     {
         /// <summary>Strain types. Propagation, fatigue and patch size live in the mod config (Strains section).</summary>
         public StrainDef[] Strains = new StrainDef[0];
+
+        /// <summary>
+        /// Crops that cross-pollinate (by wind or insects). Their strain seed only stays true if no
+        /// plain plants of the same crop grow nearby. All other crops self-pollinate or are grown
+        /// from cuttings, and always keep their strain. Wildcards allowed.
+        /// </summary>
+        public string[] Outcrossing = new string[0];
     }
 }

@@ -48,7 +48,7 @@ static class Program
         if (args.Length == 2 && args[0] == "example-config")
         {
             var ex = new BlightConfig();
-            BlightConfig.MergeEntries(ex.Pathogens, JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens, p => p.Code, "Code", "Look", "Color");
+            BlightConfig.MergeEntries(ex.Pathogens, JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens, p => p.Code, "Code", "Look", "Color", "Particles");
             BlightConfig.MergeEntries(ex.StrainTypes, JsonConvert.DeserializeObject<StrainsFile>(File.ReadAllText(Path.Combine(cfgDir, "strains.json"))).Strains, x => x.Code, "Code", "Color");
             File.WriteAllText(args[1], ConfigLoader.Serialize(ex));
             return 0;
@@ -260,7 +260,7 @@ static class Program
                   && !m.Visuals.SymptomTextures && m.Crops.ExtraExcludedCrops.Contains("*mint*") && m.ConfigVersion == def.ConfigVersion,
                 "old flat config is moved into the new sections");
             var defs = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
-            BlightConfig.MergeEntries(m.Pathogens, defs, p => p.Code, "Code", "Look", "Color");
+            BlightConfig.MergeEntries(m.Pathogens, defs, p => p.Code, "Code", "Look", "Color", "Particles");
             Check(!defs.First(p => p.Code == "whiterot").Enabled && defs.Where(p => p.Code != "whiterot").All(p => p.Enabled), "old DisabledPathogens becomes Enabled: false");
 
             // Per-disease entries: user values win, everything else is listed with its default
@@ -269,7 +269,7 @@ static class Program
             cfg2.Pathogens["nosuchthing"] = new Newtonsoft.Json.Linq.JObject();
             var defs2 = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
             var club0 = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens.First(p => p.Code == "clubroot");
-            var unknown = BlightConfig.MergeEntries(cfg2.Pathogens, defs2, p => p.Code, "Code", "Look", "Color");
+            var unknown = BlightConfig.MergeEntries(cfg2.Pathogens, defs2, p => p.Code, "Code", "Look", "Color", "Particles");
             var club = defs2.First(p => p.Code == "clubroot");
             Check(club.BaseChance == 0.5f && club.Effect == EffectType.Yield && club.Hosts["family:brassicas"] == 0.2f && club.Trigger.TempMin == 2,
                 "a disease's config entry overrides its defaults (incl. hosts and trigger)");
@@ -313,14 +313,79 @@ static class Program
             string doc = File.ReadAllText(Path.Combine(root, "docs/CONFIG.md"));
             var missing = new[] { typeof(DiseaseSettings), typeof(SoilSettings), typeof(LimeSettings), typeof(StrainSettings), typeof(VisualSettings), typeof(CropSettings) }
                 .SelectMany(t => t.GetFields().Select(f => t.Name.Replace("Settings", "") + "." + f.Name))
-                .Concat(typeof(PathogenDef).GetFields().Select(f => "Pathogens." + f.Name).Where(n => !n.EndsWith(".Code") && !n.EndsWith(".Look") && !n.EndsWith(".Color")))
+                .Concat(typeof(PathogenDef).GetFields().Select(f => "Pathogens." + f.Name).Where(n => !n.EndsWith(".Code") && !n.EndsWith(".Look") && !n.EndsWith(".Color") && !n.EndsWith(".Particles")))
+                .Concat(typeof(TriggerDef).GetFields().Select(f => "Trigger." + f.Name))
+                .Concat(typeof(PhEffectDef).GetFields().Select(f => "Ph." + f.Name))
                 .Concat(typeof(StrainDef).GetFields().Select(f => "StrainTypes." + f.Name).Where(n => !n.EndsWith(".Code") && !n.EndsWith(".Color")))
                 .Where(n => !doc.Contains("`" + n.Substring(n.IndexOf('.') + 1) + "`"))
                 .ToList();
             Check(missing.Count == 0, "every config setting is in docs/CONFIG.md " + string.Join(", ", missing));
         }
 
-        Console.WriteLine("7. Harmony patch targets");
+        Console.WriteLine("7. Science rules");
+        {
+            var defs = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            PathogenDef P(string c) => defs.First(p => p.Code == c);
+
+            // Leaf diseases read damp weather, root diseases read the soil
+            var leaf = new[] { "lateblight", "grainrust", "riceblast", "powderymildew" };
+            Check(leaf.All(c => P(c).Trigger.UsesAir) && defs.Where(p => !leaf.Contains(p.Code)).All(p => !p.Trigger.UsesAir),
+                "late blight, rust, blast and mildew answer to damp weather; the rest to soil moisture");
+            var blight = P("lateblight");
+            var wetSoilDryAir = new DiseaseEngine.Conditions { Temp = 18, Soil = 1f, Air = 0.3f, Stage = 2 };
+            var drySoilWetAir = new DiseaseEngine.Conditions { Temp = 18, Soil = 0.1f, Air = 0.9f, Stage = 2 };
+            Check(DiseaseEngine.WeatherFactor(blight, wetSoilDryAir) == 0 && DiseaseEngine.WeatherFactor(blight, drySoilWetAir) == 1,
+                "watering doesn't bring late blight; rainy weather does");
+            Check(DiseaseEngine.WeatherFactor(P("phytophthora"), new DiseaseEngine.Conditions { Temp = 25, Soil = 0.75f, Air = 0f }) == 1,
+                "Phytophthora is fully active beside water (75%) in hot weather");
+            Check(Math.Abs(DiseaseEngine.AirDampness(0.5f, 0f) - 0.5f) < 1e-5 && DiseaseEngine.AirDampness(0.2f, 0f) < 0.4f && DiseaseEngine.AirDampness(0.2f, 0.4f) >= 0.9f,
+                "air dampness: region sets the base, recent rain raises it");
+
+            // Lime: helps against clubroot, hurts against take-all and heart rot
+            var limed = new FieldState { Ph = 7.5f };
+            Check(DiseaseEngine.SoilMultiplier(P("clubroot"), limed, 0, 75) < 0.5f, "lime holds back clubroot");
+            Check(DiseaseEngine.SoilMultiplier(P("takeall"), limed, 0, 75) == 1.5f && DiseaseEngine.SoilMultiplier(P("heartrot"), limed, 0, 75) == 2f,
+                "lime makes take-all and heart rot worse");
+            Check(DiseaseEngine.SoilMultiplier(P("takeall"), new FieldState { Ph = 6.3f }, 0, 75) == 1f, "unlimed soil: no change");
+            Check(P("clubroot").Ph.DecayMul == 1f, "lime no longer speeds up clubroot's decay");
+            Check(DiseaseEngine.SoilMultiplier(P("riceblast"), new FieldState { Waterlogged = true }, 0, 75) == 0.5f, "flooded paddies halve rice blast");
+
+            // Hosts
+            var oatKey = P("takeall").Hosts.Keys.FirstOrDefault(k => !k.StartsWith("family:") && Wildcard.Match(k, "oats"));
+            Check(oatKey != null && P("takeall").Hosts[oatKey] == 0 && !P("takeall").Hosts.Keys.Any(k => !k.StartsWith("family:") && Wildcard.Match(k, "spelt")),
+                "oats are immune to take-all; spelt keeps the grass family's full susceptibility");
+            Check(P("grainrust").HostSpecific && !P("lateblight").HostSpecific, "rust only spreads between plants of the same crop");
+
+            // Particles
+            Check(new[] { "clubroot", "takeall", "whiterot", "fusariumwilt", "dampingoff", "phytophthora", "heartrot" }.All(c => P(c).Particles == "none")
+                  && P("cassavamosaic").Particles == "insects" && leaf.All(c => P(c).Particles == "spores"),
+                "root diseases give off nothing, the mosaic virus has whiteflies, leaf diseases have spores");
+
+            // Strains
+            var sf = JsonConvert.DeserializeObject<StrainsFile>(File.ReadAllText(Path.Combine(cfgDir, "strains.json")));
+            BlightBlossom.Strains.StrainCatalog.Set(sf);
+            Check(BlightBlossom.Strains.StrainCatalog.Fatigues("resistant") && BlightBlossom.Strains.StrainCatalog.Fatigues("heirloom")
+                  && !BlightBlossom.Strains.StrainCatalog.Fatigues("hardy"), "single-gene strains wear out; Hardy (broad resistance) doesn't");
+            Check(BlightBlossom.Strains.StrainCatalog.IsOutcrossing("rye") && BlightBlossom.Strains.StrainCatalog.IsOutcrossing("cabbage")
+                  && BlightBlossom.Strains.StrainCatalog.IsOutcrossing("pumpkin") && !BlightBlossom.Strains.StrainCatalog.IsOutcrossing("spelt")
+                  && !BlightBlossom.Strains.StrainCatalog.IsOutcrossing("soybean") && !BlightBlossom.Strains.StrainCatalog.IsOutcrossing("cassava"),
+                "rye, cabbage and pumpkin cross-pollinate; spelt, soybean and cassava breed true");
+            Check(BlightBlossom.Strains.StrainCatalog.CrossPollinationLoss(8, 0) == 0 && BlightBlossom.Strains.StrainCatalog.CrossPollinationLoss(0, 8) > 0.85f
+                  && BlightBlossom.Strains.StrainCatalog.CrossPollinationLoss(4, 4) < BlightBlossom.Strains.StrainCatalog.CrossPollinationLoss(0, 4),
+                "isolated strain plants breed true; the more plain neighbours, the more seed comes out plain");
+
+            // Config from 0.1.x
+            var old = "{ \"ConfigVersion\": 2, \"Strains\": { \"LoseAtSeverity\": 0.5, \"PatchSize\": 12 }, \"Pathogens\": { \"clubroot\": { \"Ph\": { \"SuppressAbove\": 7.2, \"InfectionMul\": 0.2, \"FastDecayAbove\": 7.0, \"DecayMul\": 2.0 } }, \"whiterot\": { \"Ph\": { \"FastDecayAbove\": 7.0, \"DecayMul\": 2.0 } } } }";
+            var mig = ConfigLoader.Parse(old);
+            Check(mig.ConfigVersion == 3 && mig.Strains.PatchSize == 12 && (float)mig.Pathogens["clubroot"]["Ph"]["DecayMul"] == 1f
+                  && (float)mig.Pathogens["whiterot"]["Ph"]["DecayMul"] == 2f, "0.1 config: clubroot's old lime decay reset, player's own tuning elsewhere kept");
+
+            // Discovery storage
+            var set = BlightBlossom.Discovery.DiscoveryServer.Parse("clubroot, takeall,,lateblight");
+            Check(set.Count == 3 && set.Contains("takeall") && BlightBlossom.Discovery.DiscoveryServer.Parse(null).Count == 0, "discovered diseases are read back from player data");
+        }
+
+        Console.WriteLine("8. Harmony patch targets");
         var asm = typeof(BlightBlossom.BlightBlossomModSystem).Assembly;
         foreach (var t in asm.GetTypes().Where(t => t.GetCustomAttributes<HarmonyPatch>().Any()))
         {

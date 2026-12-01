@@ -40,6 +40,8 @@ namespace BlightBlossom.Patches
     {
         public static void Prefix(BlockEntityFarmland __instance)
         {
+            // Also called on the client (BlockCrop.OnBlockBroken runs on both sides).
+            if (__instance.Api?.Side != EnumAppSide.Server) return;
             BlightBlossomModSystem.Engine?.OnCropRemoved(__instance);
         }
     }

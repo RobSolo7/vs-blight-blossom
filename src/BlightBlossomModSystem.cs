@@ -7,6 +7,7 @@ using BlightBlossom.Data;
 using BlightBlossom.Disease;
 using HarmonyLib;
 using BlightBlossom.Client;
+using BlightBlossom.Discovery;
 using BlightBlossom.Strains;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -21,7 +22,24 @@ namespace BlightBlossom
         public const string ModId = "blightblossom";
         const string ConfigFile = "blightblossom.json";
 
-        public static BlightBlossomModSystem Instance { get; private set; }
+        // In singleplayer the client and the server each run their own copy of this mod system in
+        // one process, sharing these statics. Each side registers itself, and patches are removed
+        // only when the last side shuts down, so the server can still save its farmland (with the
+        // disease data patched into it) after the client has gone.
+        static readonly List<BlightBlossomModSystem> live = new List<BlightBlossomModSystem>();
+        static readonly object liveLock = new object();
+
+        /// <summary>The running mod system: the server's if there is one (so its config wins), else the client's.</summary>
+        public static BlightBlossomModSystem Instance
+        {
+            get
+            {
+                lock (liveLock)
+                {
+                    return live.FirstOrDefault(m => m.api?.Side == EnumAppSide.Server) ?? live.LastOrDefault();
+                }
+            }
+        }
 
         /// <summary>Server-side disease engine. Null on a pure client.</summary>
         public static DiseaseEngine Engine { get; private set; }
@@ -31,17 +49,23 @@ namespace BlightBlossom
         static Harmony harmony;
         ICoreAPI api;
         SymptomClient symptoms;
+        DiscoveryClient discoveryClient;
+        DiscoveryServer discoveryServer;
+        bool ownsEngine;
 
         public override void Start(ICoreAPI api)
         {
             this.api = api;
-            Instance = this;
             Config = LoadConfig(api);
 
-            if (harmony == null)
+            lock (liveLock)
             {
-                harmony = new Harmony(ModId);
-                harmony.PatchAll(typeof(BlightBlossomModSystem).Assembly);
+                live.Add(this);
+                if (harmony == null)
+                {
+                    harmony = new Harmony(ModId);
+                    harmony.PatchAll(typeof(BlightBlossomModSystem).Assembly);
+                }
             }
         }
 
@@ -92,11 +116,12 @@ namespace BlightBlossom
 
             // Per-disease settings: mod defaults, then the player's config on top.
             Config.Pathogens ??= new Dictionary<string, Newtonsoft.Json.Linq.JObject>();
-            foreach (var u in BlightConfig.MergeEntries(Config.Pathogens, pathogens.Pathogens, p => p.Code, "Code", "Look", "Color"))
+            foreach (var u in BlightConfig.MergeEntries(Config.Pathogens, pathogens.Pathogens, p => p.Code, "Code", "Look", "Color", "Particles"))
                 Mod.Logger.Warning("Config Pathogens has '{0}', which is not a disease in this version. Ignored.", u);
 
             var registry = new CropRegistry(families, Config);
             Engine = new DiseaseEngine(api, Config, registry, pathogens.Pathogens);
+            ownsEngine = true;
             StrainCatalog.Load(api);
             if (api is ICoreServerAPI sapiForStrains)
             {
@@ -139,13 +164,19 @@ namespace BlightBlossom
             // A client connected to someone else's server writes its own file only for Visuals.
             if (!capi.IsSinglePlayer && !File.Exists(Path.Combine(GamePaths.ModConfig, ConfigFile))) SaveConfig(capi);
 
-            capi.Network.RegisterChannel(ModId)
+            // Message types are registered in the same order on both sides.
+            var channel = capi.Network.RegisterChannel(ModId)
                 .RegisterMessageType<ConfigSyncPacket>()
-                .SetMessageHandler<ConfigSyncPacket>(packet => OnServerConfig(capi, packet));
+                .RegisterMessageType<DiscoveredPacket>()
+                .RegisterMessageType<DiscoverPacket>()
+                .SetMessageHandler<ConfigSyncPacket>(packet => OnServerConfig(capi, packet))
+                .SetMessageHandler<DiscoveredPacket>(packet => discoveryClient?.OnKnown(packet));
 
             capi.Event.BlockTexturesLoaded += () => StrainCatalog.Load(capi);
             symptoms = new SymptomClient(capi, Config);
             symptoms.Start();
+            discoveryClient = new DiscoveryClient(capi, channel, () => Config);
+            discoveryClient.Start();
         }
 
         void OnServerConfig(ICoreClientAPI capi, ConfigSyncPacket packet)
@@ -165,9 +196,17 @@ namespace BlightBlossom
 
         public override void StartServerSide(ICoreServerAPI sapi)
         {
-            var channel = sapi.Network.RegisterChannel(ModId).RegisterMessageType<ConfigSyncPacket>();
+            var channel = sapi.Network.RegisterChannel(ModId)
+                .RegisterMessageType<ConfigSyncPacket>()
+                .RegisterMessageType<DiscoveredPacket>()
+                .RegisterMessageType<DiscoverPacket>();
+            discoveryServer = new DiscoveryServer(channel, code => Engine?.Pathogens.ContainsKey(code) == true);
+            channel.SetMessageHandler<DiscoverPacket>((player, packet) => discoveryServer.OnDiscover(player, packet));
             sapi.Event.PlayerJoin += player =>
+            {
                 channel.SendPacket(new ConfigSyncPacket { Json = ConfigLoader.Serialize(Config) }, player);
+                discoveryServer.SendKnown(player);
+            };
 
             sapi.Event.SaveGameLoaded += () => Engine?.Strains?.Load();
             sapi.Event.GameWorldSave += () => Engine?.Strains?.Save();
@@ -284,6 +323,16 @@ namespace BlightBlossom
                     .WithDescription("Clear all strain fatigue")
                     .HandleWith(args => { Engine?.Strains?.ClearFatigue(); return TextCommandResult.Success("Strain fatigue cleared"); })
                 .EndSubCommand()
+                .BeginSubCommand("discoveries")
+                    .WithDescription("Forget which diseases you've been told about, so the first-sighting messages show again")
+                    .HandleWith(args =>
+                    {
+                        if (!(args.Caller.Player is IServerPlayer sp)) return TextCommandResult.Error("Players only");
+                        sp.ServerData.CustomPlayerData.Remove(DiscoveryServer.DataKey);
+                        discoveryServer.SendKnown(sp);
+                        return TextCommandResult.Success("Disease discoveries reset");
+                    })
+                .EndSubCommand()
                 .BeginSubCommand("crops")
                     .WithDescription("List which family each crop was assigned to")
                     .HandleWith(args =>
@@ -328,6 +377,8 @@ namespace BlightBlossom
                 if (crop2 != null) sb.Append(", ").Append(Engine.Strains?.CountInArea(be.Pos, crop2.TypeName, st.Strain, st.StrainDisease) ?? 0).Append(" in this area");
             }
             sb.Append(" | pH ").Append(st.Ph.ToString("0.00"));
+            var cond = Engine.ConditionsAt(be, be.Api.World.Calendar.TotalHours, 0);
+            sb.Append(" | ").Append(cond.Temp.ToString("0")).Append("°C, air dampness ").Append((cond.Air * 100).ToString("0")).Append('%');
             sb.Append(" | Moisture ").Append((be.MoistureLevel * 100).ToString("0")).Append('%');
             if (st.Waterlogged) sb.Append(" (waterlogged)");
             else if (st.Saturated) sb.Append(" (saturated ").Append((be.Api.World.Calendar.TotalDays - st.WetSinceDays).ToString("0.0")).Append(" of ").Append(Config.Disease.WaterloggedAfterDays.ToString("0.#")).Append(" days)");
@@ -339,9 +390,19 @@ namespace BlightBlossom
         {
             symptoms?.Stop();
             symptoms = null;
-            if (Instance == this) { Instance = null; Engine = null; }
-            harmony?.UnpatchAll(ModId);
-            harmony = null;
+            discoveryClient?.Stop();
+            discoveryClient = null;
+            if (ownsEngine) { Engine = null; ownsEngine = false; }
+
+            lock (liveLock)
+            {
+                live.Remove(this);
+                if (live.Count == 0)
+                {
+                    harmony?.UnpatchAll(ModId);
+                    harmony = null;
+                }
+            }
         }
     }
 }

@@ -183,14 +183,26 @@ namespace BlightBlossom.Strains
 
         // ---------------------------------------------------------------- farmland drops
 
-        /// <summary>Seeds from a strain plant: extra strain seed if healthy and fully grown, plain seed if it got badly sick.</summary>
+        /// <summary>
+        /// Seeds from a strain plant: extra strain seed if fully grown. A cross-pollinating crop
+        /// (rye, maize, brassicas, cucurbits, onions...) may have been pollinated by plain plants of
+        /// the same crop nearby, and then its seed comes out plain. Disease doesn't change a plant's
+        /// genes, so a sick plant still breeds true.
+        /// </summary>
         public void ApplyToHarvest(BlockEntityFarmland be, FieldState st, List<ItemStack> drops)
         {
             if (!st.HasStrain) return;
             var prop = config.Strains;
-            bool keep = st.PlantMaxSeverity < prop.LoseAtSeverity;
 
             var cropBlock = be.GetCrop();
+            var crop = engine.Crops.Get(cropBlock);
+            bool keep = true;
+            if (prop.CrossPollination && crop != null && StrainCatalog.IsOutcrossing(crop.TypeName))
+            {
+                CountPollenNeighbours(be.Pos, crop.TypeName, st.Strain, st.StrainDisease, Math.Max(0, prop.CrossPollinationRadius), out int same, out int other);
+                keep = sapi.World.Rand.NextDouble() >= StrainCatalog.CrossPollinationLoss(same, other);
+            }
+
             bool mature = cropBlock?.CropProps != null && be.GetCropStage(cropBlock) >= cropBlock.CropProps.GrowthStages;
 
             foreach (var stack in drops)
@@ -199,6 +211,26 @@ namespace BlightBlossom.Strains
                 if (!keep) { StrainCatalog.Tag(stack, null, null); continue; }
                 StrainCatalog.Tag(stack, st.Strain, st.StrainDisease);
                 if (mature) stack.StackSize = Math.Max(1, prop.SeedsPerHarvest + (sapi.World.Rand.NextDouble() < prop.ExtraSeedChance ? 1 : 0));
+            }
+        }
+
+        /// <summary>Plants of this crop type within the radius: same strain, and anything else (plain or another strain).</summary>
+        void CountPollenNeighbours(BlockPos center, string cropType, string strain, string disease, int r, out int same, out int other)
+        {
+            same = 0; other = 0;
+            var ba = sapi.World.BlockAccessor;
+            var pos = new BlockPos(center.dimension);
+            for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dz == 0 && dy == 0) continue;
+                pos.Set(center.X + dx, center.Y + dy, center.Z + dz);
+                if (!(ba.GetBlockEntity(pos) is BlockEntityFarmland fl)) continue;
+                if (engine.Crops.Get(fl.GetCrop())?.TypeName != cropType) continue;
+                FieldStore.TryGet(fl, out var s);
+                if (s != null && s.Strain == strain && s.StrainDisease == disease) same++;
+                else other++;
             }
         }
 
@@ -212,7 +244,7 @@ namespace BlightBlossom.Strains
 
         public bool IsWorn(BlockPos pos, CropInfo crop, FieldState st)
         {
-            if (!st.HasStrain || crop == null || !config.Strains.FatigueEnabled) return false;
+            if (!st.HasStrain || crop == null || !config.Strains.FatigueEnabled || !StrainCatalog.Fatigues(st.Strain)) return false;
             return fatigue.TryGetValue(AreaKey(pos, crop.TypeName, st.Strain, st.StrainDisease), out var until) && until > sapi.World.Calendar.TotalDays;
         }
 
@@ -220,7 +252,7 @@ namespace BlightBlossom.Strains
         public void OnStrainHarvest(BlockEntityFarmland be, FieldState st, CropInfo crop)
         {
             var f = config.Strains;
-            if (!st.HasStrain || crop == null || !f.FatigueEnabled || f.FatigueChancePerHarvest <= 0) return;
+            if (!st.HasStrain || crop == null || !f.FatigueEnabled || f.FatigueChancePerHarvest <= 0 || !StrainCatalog.Fatigues(st.Strain)) return;
             string key = AreaKey(be.Pos, crop.TypeName, st.Strain, st.StrainDisease);
             if (fatigue.TryGetValue(key, out var until) && until > sapi.World.Calendar.TotalDays) return;
             if (sapi.World.Rand.NextDouble() >= f.FatigueChancePerHarvest) return;

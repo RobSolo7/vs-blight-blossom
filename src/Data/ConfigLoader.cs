@@ -35,6 +35,7 @@ namespace BlightBlossom.Data
             var root = JObject.Parse(json);
             int version = root.Value<int?>("ConfigVersion") ?? 1;
             if (version < 2) MigrateV1(root);
+            if (version < 3) MigrateV2(root);
             var cfg = root.ToObject<BlightConfig>(JsonSerializer.Create(new JsonSerializerSettings
             {
                 ObjectCreationHandling = ObjectCreationHandling.Replace
@@ -75,6 +76,23 @@ namespace BlightBlossom.Data
                 }
             }
             root.Remove("_comment");
+        }
+
+        /// <summary>
+        /// 0.1.x -> 0.2: lime no longer speeds up clubroot's decay in the soil (it suppresses
+        /// infection; there's little evidence it shortens spore survival). Only reset values that
+        /// still hold the old default, so a player's own tuning is kept. Strains.LoseAtSeverity
+        /// (strain lost on a sick plant) was replaced by cross-pollination and is simply dropped.
+        /// </summary>
+        static void MigrateV2(JObject root)
+        {
+            if (root["Pathogens"]?["clubroot"]?["Ph"] is JObject ph
+                && ph.Value<float?>("FastDecayAbove") == 7.0f && ph.Value<float?>("DecayMul") == 2f)
+            {
+                ph["FastDecayAbove"] = 99f;
+                ph["DecayMul"] = 1f;
+            }
+            (root["Strains"] as JObject)?.Remove("LoseAtSeverity");
         }
 
         public static string Serialize(BlightConfig cfg) => JsonConvert.SerializeObject(cfg, Formatting.Indented);

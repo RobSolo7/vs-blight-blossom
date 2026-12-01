@@ -27,7 +27,8 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | Strains twice as common | `Strains.ChanceMultiplier` to `2` |
 | Bountiful even rarer | `StrainTypes.bountiful.Odds` to `3000` |
 | Strains that never wear out | `Strains.FatigueEnabled` to `false` |
-| Never lose a strain to disease | `Strains.LoseAtSeverity` to `1.01` |
+| Strains that always breed true, even beside plain plants | `Strains.CrossPollination` to `false` |
+| No "new disease spotted" messages | `Visuals.DiscoveryMessages` to `false` |
 | Accept another mod's lime item | add its code to `Lime.Items`, e.g. `"othermod:chalk-*"` |
 | A modded crop isn't getting diseases | add it under `Crops.ExtraFamilyPatterns` (see [MODDED_CROPS.md](MODDED_CROPS.md)) |
 | Waterlogging only from standing water, not long rain | `Disease.WaterloggedAfterDays` to `6` |
@@ -75,7 +76,7 @@ How disease lingers in the ground.
 
 ## Lime
 
-Crushed lime raises soil pH, which suppresses some diseases and clears some from the soil faster.
+Crushed lime raises soil pH, which suppresses some diseases (clubroot, Fusarium wilt) and makes others worse (take-all, pineapple heart rot).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -99,8 +100,9 @@ Rules for rare seed strains found on wild crops. The strain types themselves are
 | `PatchSize` | 8 | Wild patch size in blocks. Every wild crop of one type inside a square this size shares a strain. Changing it reshuffles where strains are. |
 | `SeedsPerHarvest` | 2 | Strain seeds from a healthy, fully grown strain plant. |
 | `ExtraSeedChance` | 0.5 | Chance of one more strain seed on top. |
-| `LoseAtSeverity` | 0.5 | A strain plant that ever got this sick gives plain seed. 1.01 = never lose a strain. |
-| `FatigueEnabled` | true | Overplanted strains stop protecting for a while. |
+| `CrossPollination` | true | Cross-pollinating crops (rye, maize, brassicas, cucurbits, sunflower, onions, carrots, beets...) can lose their strain if plain plants of the same crop grow nearby: the chance is the share of plain plants around it. Self-pollinating crops always breed true. The crop list is `outcrossing` in `config/strains.json`. |
+| `CrossPollinationRadius` | 3 | Blocks around a strain plant that count as its pollen neighbours. |
+| `FatigueEnabled` | true | Overplanted strains stop protecting for a while. Only strains with `Fatigues` true (Resistant, Heirloom). |
 | `FatiguePlantsPerArea` | 64 | Plants of one strain allowed in an area before the local disease can adapt. |
 | `FatigueAreaChunks` | 3 | Area size, in chunks (32 blocks) per side. 3 = 96×96 blocks. |
 | `FatigueChancePerHarvest` | 0.1 | Once over the limit, chance per harvest that the disease adapts. |
@@ -112,11 +114,13 @@ Client side: each player chooses these for themselves, even on a server.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `Particles` | true | Sick crops give off disease-coloured particles. |
+| `Particles` | true | Sick crops with a leaf disease give off disease-coloured spores, and cassava with mosaic virus has whiteflies. Root and soil diseases give off nothing. |
 | `ParticleAmount` | 1 | Multiplies how many particles. 0.5 = half. |
 | `ParticleRange` | 48 | Only crops within this many blocks give off particles. |
 | `ParticleIntervalMs` | 300 | Milliseconds between particle updates. Higher is lighter on the CPU. |
 | `SymptomTextures` | true | Sick crops change colour and show their disease's symptoms. Off = they look healthy (use the info panel). |
+| `DiscoveryMessages` | true | The first time you see each disease, a chat message names it, with a link to its handbook page. Once per disease per player; the server remembers. `/blight discoveries` resets your list. |
+| `DiscoveryRange` | 12 | Blocks from you within which a sick crop (symptoms showing) counts as seen. |
 
 ## Crops
 
@@ -150,10 +154,11 @@ One entry per disease, filled in with the mod's values. The disease codes are li
 | `SoilHalfLifeMonths` | In-game months for soil disease to halve. |
 | `SoilDeposit` | Soil disease left by a plant at 100% severity. |
 | `SpillToNeighbours` | Share of that which also goes into the four neighbouring blocks. |
-| `WaterloggedMul` | Chance multiplier on waterlogged soil. |
+| `HostSpecific` | true = sick neighbours only pass it to the same crop (rusts are specialised: wheat rust doesn't infect maize). Soil and background infection are unaffected. |
+| `WaterloggedMul` | Chance multiplier on waterlogged soil. Below 1 means flooding helps (rice blast). |
 | `HighNitrogenMul` | Chance multiplier on very rich (high-nitrogen) soil. |
-| `Trigger` | The weather window: `TempMin` and `TempMax` (°C), `MoistureMin` and `MoistureMax` (farmland moisture 0–1), `MaxStage` (only the first N growth stages, 0 = all). |
-| `Ph` | Lime effects: at or above `SuppressAbove`, the chance is multiplied by `InfectionMul`. At or above `FastDecayAbove`, soil disease clears `DecayMul` times faster. 99 = no effect. |
+| `Trigger` | The weather window: `TempMin` and `TempMax` (°C), `MoistureMin` and `MoistureMax` (0–1), `MaxStage` (only the first N growth stages, 0 = all). `MoistureSource` says which moisture: `"soil"` (farmland moisture, for root and stem diseases) or `"air"` (damp weather: the region's yearly rainfall plus rain in the last two days, for leaf diseases; watering doesn't change it). |
+| `Ph` | Lime effects: at or above `SuppressAbove`, the chance is multiplied by `InfectionMul`. At or above `WorsenAbove`, it's multiplied by `WorsenMul` (lime making a disease worse). At or above `FastDecayAbove`, soil disease clears `DecayMul` times faster (no disease uses this by default). 99 = no effect. |
 
 Example: make late blight less punishing and stop it attacking tomatoes.
 
@@ -178,6 +183,7 @@ One entry per strain type: resistant, hardy, bountiful, heirloom.
 | `NamedDiseaseMul` | Infection chance multiplier for that disease. 0.15 = 85% less likely. For strains without a named disease, this applies to every disease. |
 | `OtherDiseaseMul` | For strains with a named disease: multiplier for every other disease. |
 | `YieldMul` | Produce multiplier. 1.25 = 25% more. |
+| `Fatigues` | Whether strain fatigue applies. true for single-gene resistance (Resistant, Heirloom), which diseases evolve around; false for Hardy's broad resistance, which lasts. |
 
 ---
 
@@ -186,7 +192,7 @@ One entry per strain type: resistant, hardy, bountiful, heirloom.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `LogCropAssignments` | true | Write which crops landed in which family to the server log at startup. |
-| `ConfigVersion` | 2 | Used by the mod to update older files. Don't change it. |
+| `ConfigVersion` | 3 | Used by the mod to update older files. Don't change it. |
 
 ---
 

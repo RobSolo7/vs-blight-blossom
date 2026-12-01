@@ -92,11 +92,12 @@ namespace BlightBlossom.Disease
 
         /// <summary>
         /// Called each time a crop is about to advance a growth stage (also during catch-up after
-        /// a chunk was unloaded). Returns false to stop this stage from happening.
+        /// a chunk was unloaded, when <paramref name="totalHours"/> is the time of that stage, not now).
+        /// Returns false to stop this stage from happening.
         /// </summary>
-        public bool OnGrowthStage(BlockEntityFarmland be, Block cropBlock, int newStage, ref EnumHandling handling)
+        public bool OnGrowthStage(BlockEntityFarmland be, Block cropBlock, int newStage, double totalHours, ref EnumHandling handling)
         {
-            if (Api.Side != EnumAppSide.Server) return true;
+            if (Api.Side != EnumAppSide.Server || be.Api?.Side != EnumAppSide.Server) return true;
 
             var crop = Crops.Get(cropBlock);
             if (crop == null) return true;
@@ -104,22 +105,30 @@ namespace BlightBlossom.Disease
             var st = FieldStore.Get(be);
             UpdateSoil(st);
 
+            // Over-liming locks up phosphorus: the stage doesn't happen (and doesn't roll for disease).
+            if (cropBlock.CropProps?.RequiredNutrient == EnumSoilNutrient.P
+                && st.Ph > Config.Lime.OverLimePh
+                && Rand.NextDouble() < Config.Lime.OverLimeGrowthPenalty)
+            {
+                handling = EnumHandling.PreventSubsequent;
+                return false;
+            }
+
             bool dirty = false;
             if (st.HasStrain && Strains != null)
             {
                 bool worn = Strains.IsWorn(be.Pos, crop, st);
                 if (worn != st.StrainWorn) { st.StrainWorn = worn; dirty = true; }
             }
-            var climate = Api.World.BlockAccessor.GetClimateAt(be.UpPos, EnumGetClimateMode.NowValues);
-            float temp = climate?.Temperature ?? 15f;
-            float moisture = be.MoistureLevel;
-            float nitrogen = be.Nutrients[0];
+
+            // The weather at the time of this stage: during catch-up that's in the past.
+            var cond = ConditionsAt(be, totalHours, newStage);
 
             if (st.PlantInfected && Pathogens.TryGetValue(st.PlantPathogen, out var current))
             {
                 // Disease gets worse.
                 float susc = CropRegistry.Susceptibility(current, crop);
-                float weather = Math.Max(Config.Disease.MinProgressionInBadWeather, WeatherFactor(current, temp, moisture, newStage, Config.Disease.TemperatureFadeDegrees));
+                float weather = Math.Max(Config.Disease.MinProgressionInBadWeather, WeatherFactor(current, cond, Config.Disease.TemperatureFadeDegrees));
                 st.SetSeverity(Math.Min(1f, st.PlantSeverity
                     + current.Progression * Config.Disease.ProgressionMultiplier * (float)Math.Sqrt(Math.Max(0.05f, susc)) * weather));
                 dirty = true;
@@ -148,7 +157,7 @@ namespace BlightBlossom.Disease
                     float susc = CropRegistry.Susceptibility(p, crop);
                     if (susc <= 0) continue;
 
-                    float chance = InfectionChance(be, st, p, crop, susc, temp, moisture, nitrogen, newStage);
+                    float chance = InfectionChance(be, st, p, crop, susc, cond);
                     if (chance > 0 && Rand.NextDouble() < chance)
                     {
                         st.PlantPathogen = p.Code;
@@ -160,39 +169,97 @@ namespace BlightBlossom.Disease
             }
 
             if (dirty) be.MarkDirty();
-
-            // Over-liming locks up phosphorus.
-            if (cropBlock.CropProps?.RequiredNutrient == EnumSoilNutrient.P
-                && st.Ph > Config.Lime.OverLimePh
-                && Rand.NextDouble() < Config.Lime.OverLimeGrowthPenalty)
-            {
-                handling = EnumHandling.PreventSubsequent;
-                return false;
-            }
-
             return true;
         }
 
-        public float InfectionChance(BlockEntityFarmland be, FieldState st, PathogenDef p, CropInfo crop, float susc,
-            float temp, float moisture, float nitrogen, int stage)
+        /// <summary>What a pathogen sees at one growth stage.</summary>
+        public struct Conditions
         {
-            float weather = WeatherFactor(p, temp, moisture, stage, Config.Disease.TemperatureFadeDegrees);
+            public float Temp;
+            /// <summary>Farmland moisture 0..1.</summary>
+            public float Soil;
+            /// <summary>Damp weather 0..1 (see AirDampness).</summary>
+            public float Air;
+            public float Nitrogen;
+            public int Stage;
+        }
+
+        public Conditions ConditionsAt(BlockEntityFarmland be, double totalHours, int stage)
+        {
+            double days = totalHours / Api.World.Calendar.HoursPerDay;
+            var climate = Api.World.BlockAccessor.GetClimateAt(be.UpPos, EnumGetClimateMode.ForSuppliedDateValues, days);
+            return new Conditions
+            {
+                Temp = climate?.Temperature ?? 15f,
+                Soil = be.MoistureLevel,
+                Air = Pathogens.Values.Any(p => p.Trigger.UsesAir) ? AirDampness(be.UpPos, days, climate) : 0f,
+                Nitrogen = be.Nutrients[0],
+                Stage = stage
+            };
+        }
+
+        WeatherSystemBase weatherSys;
+
+        /// <summary>
+        /// How damp the air and leaves are, 0..1: a base from the region's yearly rainfall plus any
+        /// rain in the last two days. Leaf diseases (late blight, rust, blast, mildew) answer to
+        /// this, not to how wet the farmland is.
+        /// </summary>
+        public float AirDampness(BlockPos pos, double totalDays, ClimateCondition climate)
+        {
+            weatherSys ??= Api.ModLoader.GetModSystem<WeatherSystemBase>();
+            float region = climate?.WorldgenRainfall ?? 0.5f;
+            float recent = 0;
+            if (weatherSys != null)
+            {
+                const int samples = 8;
+                for (int i = 0; i < samples; i++)
+                    recent += weatherSys.GetPrecipitation(pos, totalDays - i * 0.25, climate);
+                recent /= samples;
+            }
+            return AirDampness(region, recent);
+        }
+
+        /// <summary>Pure formula, for tests and tools: yearly rainfall 0..1 and mean precipitation over the last 2 days 0..1.</summary>
+        public static float AirDampness(float regionRainfall, float recentRain)
+            => GameMath.Clamp(0.25f + 0.5f * regionRainfall + 1.5f * recentRain, 0f, 1f);
+
+        public float InfectionChance(BlockEntityFarmland be, FieldState st, PathogenDef p, CropInfo crop, float susc, Conditions cond)
+        {
+            float weather = WeatherFactor(p, cond, Config.Disease.TemperatureFadeDegrees);
             if (weather <= 0) return 0;
 
             float soil = p.SoilBorne ? st.GetInoculum(p.Code) * p.SoilWeight * Config.Soil.InfectionMultiplier : 0;
-            float neighbours = NeighbourPressure(be.Pos, p);
+            float neighbours = NeighbourPressure(be.Pos, p, crop);
 
             float chance = (p.BaseChance + soil + neighbours) * susc * weather * Config.Disease.RateMultiplier;
-
-            if (st.Waterlogged) chance *= p.WaterloggedMul;
-            if (nitrogen > Config.Disease.HighNitrogenAbove) chance *= p.HighNitrogenMul;
-            if (!float.IsNaN(st.Ph) && st.Ph >= p.Ph.SuppressAbove) chance *= p.Ph.InfectionMul;
+            chance *= SoilMultiplier(p, st, cond.Nitrogen, Config.Disease.HighNitrogenAbove);
             if (st.HasStrain) chance *= StrainCatalog.DiseaseMul(st.Strain, st.StrainDisease, p.Code, st.StrainWorn);
 
             return Math.Min(Config.Disease.MaxInfectionChance, chance);
         }
 
-        /// <summary>0..1: how well current conditions suit the pathogen. Fades out over fadeDegrees °C past its range.</summary>
+        /// <summary>Waterlogging, lush growth and pH, multiplied together.</summary>
+        public static float SoilMultiplier(PathogenDef p, FieldState st, float nitrogen, float highNitrogenAbove)
+        {
+            float m = 1;
+            if (st.Waterlogged) m *= p.WaterloggedMul;
+            if (nitrogen > highNitrogenAbove) m *= p.HighNitrogenMul;
+            if (!float.IsNaN(st.Ph))
+            {
+                if (st.Ph >= p.Ph.SuppressAbove) m *= p.Ph.InfectionMul;
+                if (st.Ph >= p.Ph.WorsenAbove) m *= p.Ph.WorsenMul;
+            }
+            return m;
+        }
+
+        public static float WeatherFactor(PathogenDef p, Conditions c, float fadeDegrees = 5f)
+            => WeatherFactor(p, c.Temp, p.Trigger.UsesAir ? c.Air : c.Soil, c.Stage, fadeDegrees);
+
+        /// <summary>
+        /// 0..1: how well conditions suit the pathogen. Fades out over fadeDegrees °C past its range.
+        /// <paramref name="moisture"/> is soil or air dampness, whichever the pathogen's trigger reads.
+        /// </summary>
         public static float WeatherFactor(PathogenDef p, float temp, float moisture, int stage, float fadeDegrees = 5f)
         {
             float fade = Math.Max(0.1f, fadeDegrees);
@@ -207,7 +274,7 @@ namespace BlightBlossom.Disease
             return f;
         }
 
-        float NeighbourPressure(BlockPos center, PathogenDef p)
+        float NeighbourPressure(BlockPos center, PathogenDef p, CropInfo crop)
         {
             int r = Math.Max(0, p.NeighbourRadius);
             float weight = p.NeighbourWeight * Config.Disease.NeighbourSpreadMultiplier;
@@ -225,6 +292,7 @@ namespace BlightBlossom.Disease
                 if (!(ba.GetBlockEntity(pos) is BlockEntityFarmland nb)) continue;
                 if (!FieldStore.TryGet(nb, out var ns) || ns.PlantPathogen != p.Code) continue;
                 if (ns.PlantSeverity < Config.Disease.NeighbourMinSeverity) continue;
+                if (p.HostSpecific && Crops.Get(nb.GetCrop())?.TypeName != crop?.TypeName) continue;
 
                 float dist = Math.Max(1f, (float)Math.Sqrt(dx * dx + dz * dz));
                 sum += weight * ns.PlantSeverity / dist;
@@ -279,7 +347,9 @@ namespace BlightBlossom.Disease
         /// <summary>The crop on this farmland was broken or harvested.</summary>
         public void OnCropRemoved(BlockEntityFarmland be)
         {
-            if (Api.Side != EnumAppSide.Server) return;
+            // BlockCrop.OnBlockBroken runs on the client too. In singleplayer this engine is
+            // reachable from the client thread, so only the server's farmland counts.
+            if (Api.Side != EnumAppSide.Server || be.Api?.Side != EnumAppSide.Server) return;
             if (!FieldStore.TryGet(be, out var st) || (!st.PlantInfected && !st.HasStrain && st.PlantMaxSeverity <= 0)) return;
 
             if (st.HasStrain) Strains?.OnStrainHarvest(be, st, Crops.Get(be.GetCrop()));

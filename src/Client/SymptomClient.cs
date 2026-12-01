@@ -22,7 +22,10 @@ namespace BlightBlossom.Client
         readonly ICoreClientAPI capi;
         readonly BlightConfig config;
         readonly Dictionary<string, int> colors = new Dictionary<string, int>();
+        /// <summary>Pathogen code -> "spores", "insects" or "none".</summary>
+        readonly Dictionary<string, string> kinds = new Dictionary<string, string>();
         readonly SimpleParticleProperties particles;
+        readonly SimpleParticleProperties insects;
         long tickId, buildTickId;
 
         public SymptomClient(ICoreClientAPI capi, BlightConfig config)
@@ -39,6 +42,19 @@ namespace BlightBlossom.Client
                 OpacityEvolve = new EvolvingNatFloat(EnumTransformFunction.QUADRATIC, -16),
                 WindAffectednes = 0.4f,
                 SelfPropelled = false,
+                ShouldDieInLiquid = true
+            };
+
+            // Whitefly: tiny white specks that flit about just above the leaves.
+            insects = new SimpleParticleProperties(
+                1, 1, ColorUtil.ToRgba(230, 250, 250, 240),
+                new Vec3d(), new Vec3d(),
+                new Vec3f(-0.25f, -0.05f, -0.25f), new Vec3f(0.25f, 0.1f, 0.25f),
+                1.6f, 0f, 0.05f, 0.09f, EnumParticleModel.Quad)
+            {
+                RandomVelocityChange = true,
+                SelfPropelled = true,
+                WindAffectednes = 0.1f,
                 ShouldDieInLiquid = true
             };
         }
@@ -70,9 +86,11 @@ namespace BlightBlossom.Client
                 var pathogens = capi.Assets.Get(new AssetLocation(BlightBlossomModSystem.ModId, "config/pathogens.json")).ToObject<PathogensFile>();
                 var looks = new Dictionary<string, string>();
                 colors.Clear();
+                kinds.Clear();
                 foreach (var p in pathogens.Pathogens)
                 {
                     colors[p.Code] = ParseColor(p.Color);
+                    kinds[p.Code] = string.IsNullOrEmpty(p.Particles) ? "none" : p.Particles.ToLowerInvariant();
                     looks[p.Code] = string.IsNullOrEmpty(p.Look) ? SymptomLooks.Wilt : p.Look;
                 }
                 SymptomRegistry.Looks = looks;
@@ -158,14 +176,18 @@ namespace BlightBlossom.Client
                 }
 
                 var s = kv.Value;
+                // Root and soil diseases release nothing into the air: the look of the crop is the only sign.
+                string kind = kinds.TryGetValue(s.Pathogen, out var k) ? k : "none";
+                if (kind != "spores" && kind != "insects") continue;
                 if (rand.NextDouble() > Math.Min(1f, spawnChance[s.Stage] * amount)) continue;
 
-                particles.Color = colors.TryGetValue(s.Pathogen, out var c) ? c : ColorUtil.ToRgba(170, 200, 160, 40);
-                particles.MinQuantity = 1;
-                particles.AddQuantity = Math.Max(0, (int)Math.Round(maxParticles[s.Stage] * Math.Max(1f, amount)) - 1);
-                particles.MinPos.Set(x + 0.15, y + 0.05, z + 0.15);
-                particles.AddPos.Set(0.7, 0.5, 0.7);
-                capi.World.SpawnParticles(particles);
+                var props = kind == "insects" ? insects : particles;
+                if (kind == "spores") props.Color = colors.TryGetValue(s.Pathogen, out var c) ? c : ColorUtil.ToRgba(170, 200, 160, 40);
+                props.MinQuantity = 1;
+                props.AddQuantity = Math.Max(0, (int)Math.Round(maxParticles[s.Stage] * Math.Max(1f, amount)) - 1);
+                props.MinPos.Set(x + 0.15, y + (kind == "insects" ? 0.3 : 0.05), z + 0.15);
+                props.AddPos.Set(0.7, 0.5, 0.7);
+                capi.World.SpawnParticles(props);
             }
         }
     }
