@@ -10,7 +10,7 @@ powershell -ExecutionPolicy Bypass -File tools\test-install.ps1 -TestDataPath "$
 
 `-CopySave` copies (never moves) one of your saves into the test folder for the existing-world checks (section 11).
 
-**Handy commands.** `/gamemode creative` and `/gamemode survival`; `/time` to move time on (`/help time` shows the syntax); `/blight info` on a farmland or crop for the full state. Look at blocks with the info panel (vanilla's "extended debug info" is not needed).
+**Handy commands.** `/gamemode creative` and `/gamemode survival`; `/time` to move time on (`/help time` shows the syntax); `/blight info` on a farmland or crop for the full state. Strain seeds aren't in the creative menu (a strain is a tag on ordinary seeds): take plain seeds from the creative menu, hold them and run `/blight strain <resistant|hardy|bountiful|heirloom> [disease]`, e.g. `/blight strain resistant clubroot` on cabbage seeds (`none` removes it). Look at blocks with the info panel (vanilla's "extended debug info" is not needed).
 
 **Where to look.** Logs are in `<test folder>\Logs`: `server-main.log` and `client-main.log`. Search for `blightblossom`, `Exception` and `Harmony`.
 
@@ -37,7 +37,9 @@ Create a **new** world (creative, flat, default climate) in the test game.
 
 ## 2. Water model
 
-Build these on flat ground, each at least 6 blocks from the others. Till farmland, leave it **unplanted**, and wait about an in-game hour (the mod rescans water hourly). Read moisture from the info panel, and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
+Build these on flat ground, each at least 6 blocks from the others. Till farmland, leave it **unplanted**, and wait about an in-game hour (the mod rescans water hourly). Read the floor from `/blight info` ("ground water keeps it at N%"), and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
+
+New farmland starting at or near 100% is vanilla, not a bug: on its first update it takes in the last 4 days of rain if it's open to the sky. That wetness dries off by about 25% a day down to the floor. Build the roof **before** tilling or placing the farmland to avoid it, or skip 4 days with `/time` and the info panel's moisture settles on the floor.
 
 | # | Build | Expect (moisture floor) |
 | --- | --- | --- |
@@ -107,7 +109,7 @@ Survival mode for drop counts. Sunken channel plot.
 | # | Do | Expect |
 | --- | --- | --- |
 | 7.1 | `/blight strainodds cabbage 20000` | About 1 in 150 Resistant, 500 Hardy, 1500 Bountiful, 5000 Heirloom |
-| 7.2 | Find a wild patch with `/blight strainhere`, break it | Seeds named for the strain; chat message once per patch |
+| 7.2 | Set `Strains.ChanceMultiplier` to 50 and restart (about every second wild patch then carries a strain; at 1 it's ~1 in 100). Find a wild patch with `/blight strainhere`, break it. Set it back to 1 afterwards | Seeds named for the strain; chat message once per patch |
 | 7.3 | Plant, grow and harvest a strain spelt (self-pollinating) beside plain spelt | 2-3 strain seeds, always keeps the strain |
 | 7.4 | A strain cabbage (cross-pollinating) surrounded by plain cabbage within 3 blocks | Often comes out plain; isolated (no cabbage within 3) always keeps it |
 | 7.5 | **Fatigue** (this was broken before 0.2): set `Strains.FatiguePlantsPerArea` 2 and `FatigueChancePerHarvest` 1, restart; plant 4 Resistant cabbage, harvest one | Remaining ones show "(worn out here)" after their next growth stage |

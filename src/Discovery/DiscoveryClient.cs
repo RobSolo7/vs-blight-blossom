@@ -93,6 +93,7 @@ namespace BlightBlossom.Discovery
             string summaryKey = "blightblossom:pathogen-" + code + "-summary";
             string summary = Lang.HasTranslation(summaryKey, true, false) ? Lang.Get(summaryKey) : "";
             capi.ShowChatMessage(Lang.Get("blightblossom:discovery", name, cropName, summary, "handbook://blightblossom:disease-" + code));
+            capi.Logger.Notification("[blightblossom] First sighting shown: {0} on {1}", code, cropName);
             channel.SendPacket(new DiscoverPacket { Code = code });
         }
     }

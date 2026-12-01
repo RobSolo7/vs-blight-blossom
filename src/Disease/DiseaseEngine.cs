@@ -80,6 +80,18 @@ namespace BlightBlossom.Disease
         public void OnMoistureUpdated(BlockEntityFarmland be, double totalDays)
         {
             var d = Config.Disease;
+
+            // The crop died or vanished without the farmland being told (vanilla frost, heat or
+            // animal deaths, blocks replaced by other means): settle it as a removed crop, so the
+            // farmland doesn't keep a dead plant's disease and the soil history counts it.
+            if (FieldStore.TryGet(be, out var known) && known.CropType != null && be.GetCrop() == null)
+            {
+                if (known.PlantInfected && Pathogens.TryGetValue(known.PlantPathogen, out var p)) DepositToSoil(be, known, p, known.PlantSeverity);
+                known.RecordCropHistory();
+                known.ClearCrop();
+                be.MarkDirty();
+            }
+
             bool wet = be.MoistureLevel > d.WaterloggedAbove;
             FieldState st;
             if (wet) st = FieldStore.Get(be);
@@ -361,7 +373,10 @@ namespace BlightBlossom.Disease
             ba.SetBlock(deadCropBlockId, be.UpPos);
             if (ba.GetBlockEntity(be.UpPos) is BlockEntityDeadCrop dead)
             {
-                dead.Inventory[0].Itemstack = new ItemStack(cropBlock);
+                var stack = new ItemStack(cropBlock);
+                // Lets the client draw it as the withered plant instead of vanilla's dead grass.
+                stack.Attributes.SetString(BlightBlossom.Client.DeadCropLook.AttrPathogen, p.Code);
+                dead.Inventory[0].Itemstack = stack;
                 dead.deathReason = EnumCropStressType.Unknown;
                 dead.MarkDirty(true);
             }
@@ -493,8 +508,8 @@ namespace BlightBlossom.Disease
                 if (st.Rotated && st.Repeats > 0)
                     dsc.AppendLine("<font color=\"#e8c547\">" + Lang.Get("blightblossom:info-rotated-fading", st.Repeats + 1) + "</font>");
                 else if (st.Rotated)
-                    dsc.AppendLine(Lang.Get(st.AfterLegume ? "blightblossom:info-rotated-legume" : "blightblossom:info-rotated",
-                        Lang.Get("blightblossom:family-" + st.PrevFamily)));
+                    dsc.AppendLine("<font color=\"#8fbf6a\">" + Lang.Get(st.AfterLegume ? "blightblossom:info-rotated-legume" : "blightblossom:info-rotated",
+                        Lang.Get("blightblossom:family-" + st.PrevFamily)) + "</font>");
                 else if (st.PrevFamily != null && st.PrevFamily == st.CropFamily)
                     dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-not-rotated") + "</font>");
             }

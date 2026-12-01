@@ -23,9 +23,10 @@ namespace BlightBlossom
         const string ConfigFile = "blightblossom.json";
 
         // In singleplayer the client and the server each run their own copy of this mod system in
-        // one process, sharing these statics. Each side registers itself, and patches are removed
-        // only when the last side shuts down, so the server can still save its farmland (with the
-        // disease data patched into it) after the client has gone.
+        // one process, sharing these statics. Each side registers itself. Patches are applied once
+        // per process and never removed: the server can dispose its mod systems before its final
+        // chunk save, and unpatching then saved every farmland without its disease data (soil,
+        // pH, crop history all reset on reload). Every patch is a no-op when no mod system is live.
         static readonly List<BlightBlossomModSystem> live = new List<BlightBlossomModSystem>();
         static readonly object liveLock = new object();
 
@@ -270,6 +271,25 @@ namespace BlightBlossom
                         return (grew ? "Grew. " : "Did not grow. ") + Describe(be, FieldStore.Get(be));
                     }))
                 .EndSubCommand()
+                .BeginSubCommand("chance")
+                    .WithDescription("Show each disease's infection chance per growth stage for the crop you are looking at (pH, soil, waterlogging, weather included)")
+                    .HandleWith(args => WithFarmland(args, (be, st) =>
+                    {
+                        var crop = Engine.Crops.Get(be.GetCrop());
+                        if (crop == null) return "No crop with diseases here";
+                        if (st.PlantInfected) return "Already infected with " + st.PlantPathogen + " (healthy crops roll for infection)";
+                        var cond = Engine.ConditionsAt(be, sapi.World.Calendar.TotalHours, 0);
+                        var parts = new List<string>();
+                        foreach (var p in Engine.Pathogens.Values)
+                        {
+                            float susc = CropRegistry.Susceptibility(p, crop);
+                            if (susc <= 0) continue;
+                            float c = Engine.InfectionChance(be, st, p, crop, susc, cond);
+                            parts.Add(p.Code + " " + (c * 100).ToString("0.0") + "%");
+                        }
+                        return crop.TypeName + ", pH " + st.Ph.ToString("0.00") + ": " + (parts.Count == 0 ? "no diseases" : string.Join(", ", parts));
+                    }))
+                .EndSubCommand()
                 .BeginSubCommand("strain")
                     .WithDescription("Tag the seeds in your hand with a strain (none to remove). Resistant and heirloom need a disease.")
                     .WithArgs(parsers.Word("strain"), parsers.OptionalWord("disease"))
@@ -402,6 +422,12 @@ namespace BlightBlossom
             var cond = Engine.ConditionsAt(be, be.Api.World.Calendar.TotalHours, 0);
             sb.Append(" | ").Append(cond.Temp.ToString("0")).Append("°C, air dampness ").Append((cond.Air * 100).ToString("0")).Append('%');
             sb.Append(" | Moisture ").Append((be.MoistureLevel * 100).ToString("0")).Append('%');
+            if (Config.Irrigation.RealisticWater)
+            {
+                // The floor ground water keeps the soil at; above it is rain or watering that dries off over ~4 days.
+                float? floor = Irrigation.WaterModel.FloorAt(be, Config.Irrigation);
+                sb.Append(", ground water keeps it at ").Append(floor == null ? "? (chunk not loaded)" : (floor.Value * 100).ToString("0") + "%");
+            }
             if (st.Waterlogged) sb.Append(" (waterlogged)");
             else if (st.Saturated) sb.Append(" (saturated ").Append((be.Api.World.Calendar.TotalDays - st.WetSinceDays).ToString("0.0")).Append(" of ").Append(Config.Disease.WaterloggedAfterDays.ToString("0.#")).Append(" days)");
             sb.Append(" | Soil: ").Append(st.Inoculum.Count == 0 ? "clean" : string.Join(", ", st.Inoculum.Select(kv => kv.Key + " " + (kv.Value * 100).ToString("0") + "%")));
@@ -416,14 +442,10 @@ namespace BlightBlossom
             discoveryClient = null;
             if (ownsEngine) { Engine = null; ownsEngine = false; }
 
+            api?.Logger?.Notification("[blightblossom] Mod system shutting down ({0}); patches stay so the final save keeps disease data", api.Side);
             lock (liveLock)
             {
                 live.Remove(this);
-                if (live.Count == 0)
-                {
-                    harmony?.UnpatchAll(ModId);
-                    harmony = null;
-                }
             }
         }
     }

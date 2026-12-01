@@ -17,6 +17,8 @@ namespace BlightBlossom.Client
         public float Severity;
         /// <summary>0 = nothing visible, 1 = light, 2 = heavy, 3 = dying.</summary>
         public int Stage;
+        /// <summary>The farmland that registered it: only that one may remove it.</summary>
+        public BlockEntityFarmland Owner;
     }
 
     /// <summary>
@@ -55,7 +57,8 @@ namespace BlightBlossom.Client
                 Pathogen = st.PlantPathogen,
                 Look = Looks.TryGetValue(st.PlantPathogen, out var look) ? look : "wilt",
                 Severity = st.PlantSeverity,
-                Stage = stage
+                Stage = stage,
+                Owner = be
             };
 
             // Redraw the crop so its look matches the new stage (or the new disease).
@@ -65,13 +68,27 @@ namespace BlightBlossom.Client
             }
         }
 
-        public static void Forget(BlockPos farmlandPos)
+        /// <summary>
+        /// This farmland is gone. Only removes its own entry: when a chunk is resent (common while
+        /// a world loads) the new copy registers before the old copy unloads, and removing by
+        /// position alone wiped the new copy's symptoms (sick crops looked healthy after a reload).
+        /// </summary>
+        public static void Forget(BlockEntityFarmland be)
         {
-            if (farmlandPos == null) return;
-            ByCropPos.TryRemove((farmlandPos.X, farmlandPos.Y + 1, farmlandPos.Z), out _);
+            if (be?.Pos == null) return;
+            var key = (be.Pos.X, be.Pos.Y + 1, be.Pos.Z);
+            if (ByCropPos.TryGetValue(key, out var s) && (s.Owner == null || ReferenceEquals(s.Owner, be)))
+                ((ICollection<KeyValuePair<(int, int, int), Symptom>>)ByCropPos).Remove(new KeyValuePair<(int, int, int), Symptom>(key, s));
         }
 
-        public static void Clear() => ByCropPos.Clear();
+        /// <summary>
+        /// The last sick crop drawn at each position, so a crop that dies can keep its look in the
+        /// moment between the dead-crop block arriving and its contents (which crop it was) arriving.
+        /// </summary>
+        public static readonly ConcurrentDictionary<(int, int, int), (Block block, string look)> LastSick =
+            new ConcurrentDictionary<(int, int, int), (Block, string)>();
+
+        public static void Clear() { ByCropPos.Clear(); LastSick.Clear(); }
 
         public static List<KeyValuePair<(int, int, int), Symptom>> Snapshot() => new List<KeyValuePair<(int, int, int), Symptom>>(ByCropPos);
     }

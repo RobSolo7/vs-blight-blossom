@@ -118,6 +118,13 @@ namespace BlightBlossom.Client
                 var block = ba.GetBlock(pos);
                 if (block != null && wanted.Contains((block.BlockId, kv.Value.Look))) ba.MarkBlockDirty(pos);
             }
+            foreach (var kv in DeadCropLook.Pending)
+            {
+                if (!wanted.Contains(kv.Value)) continue;
+                var (x, y, z) = kv.Key;
+                pos.Set(x, y, z);
+                ba.MarkBlockDirty(pos);
+            }
         }
 
         /// <summary>Atlas positions are invalid after a texture reload: start over and redraw sick crops.</summary>

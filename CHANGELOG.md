@@ -7,7 +7,11 @@ Accuracy pass, first sightings and irrigation layouts.
 **Fixes**
 - Singleplayer: breaking a crop no longer runs the disease logic a second time from the client, which doubled soil spill into neighbouring farmland and strain fatigue rolls.
 - Fields that grew while you were away are now judged on the weather they had at the time, not today's weather.
-- Singleplayer: disease, soil and strain data is no longer at risk of being dropped when quitting (patches are now removed only after both client and server have shut down).
+- Disease, soil, pH and crop history are no longer lost when quitting: the server shut the mod down before its final save, so farmland changed since the last autosave was saved without its data.
+- Sick crops now look sick straight after a world loads (the symptoms were dropped when the game resent a chunk while loading).
+- A crop dying of disease no longer flashes to dead grass for a moment before its dead look appears.
+- Crops killed by frost, heat or animals no longer leave their disease and growth record on the farmland; the dead crop's disease goes into the soil and it counts in the soil history.
+- Handbook: the Irrigation layouts page no longer logs markup errors.
 - Over-limed phosphorus crops no longer roll for disease on the growth stages they skip.
 
 **Closer to the real diseases**
@@ -28,7 +32,11 @@ Accuracy pass, first sightings and irrigation layouts.
 - Realistic irrigation (`Irrigation` config section, on by default): replaces vanilla's water rule, where any still water block wets a 7x7 square on its own level. Every water block within 4 blocks adds moisture, fading with real distance, so channels water strips and lone blocks only their neighbours. The water's height acts as the water table: level with the soil it waterlogs the beds beside it (up to 95%), a block down keeps them moist and drained (up to 80%), two down only a little (up to 45%). Frozen water doesn't count.
 - Irrigation layouts: `tools/irrigation_study.py` simulates a 10x10 field under ten water layouts for every vanilla crop, using the game's moisture and growth rules and this mod's diseases. Results in `docs/IRRIGATION.md`, a picture for the mod page, and a new handbook page.
 - Existing worlds: the first time the mod loads in a world that has already been played, it remembers that, and every player gets a one-time chat warning the next time they join. It explains that level channels now waterlog the rows beside them and single water blocks only wet their neighbours, how to fix it (dig channels a block deeper), with handbook links; server owners also see how to switch back to vanilla water. `/blight notice` shows it again. New worlds get no warning.
-- `/blight info` shows temperature and air dampness.
+- `/blight info` shows temperature and air dampness, and the moisture floor ground water keeps the soil at.
+- `/blight chance`: each disease's infection chance per growth stage for the crop you're looking at.
+- Dead crops keep the plant's shape: killed by a disease, in that disease's final look; by frost, blackened; by heat, scorched. Crops eaten by animals stay vanilla.
+- The info panel colours moisture by the crop's ideal band (green in it, yellow a little dry, orange well out or waterlogged; white with nothing planted), instead of vanilla's "wetter is better". The rotation line is green.
+- Finding strain seeds shows a bold message with a link to the Seed strains handbook page, like a first sighting.
 - Config version 3: new `Irrigation` and `Growing` sections; new settings `Strains.CrossPollination`, `Strains.CrossPollinationRadius`, `Visuals.DiscoveryMessages`, `Visuals.DiscoveryRange`, per-disease `HostSpecific`, `Trigger.MoistureSource`, `Ph.WorsenAbove`/`WorsenMul`, per-strain `Fatigues`. Older files are updated automatically; `Strains.LoseAtSeverity` is removed.
 
 ## 0.1.0 - unreleased

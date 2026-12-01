@@ -1,5 +1,7 @@
 using System;
 using System.Text;
+using BlightBlossom.Data;
+using Vintagestory.API.Config;
 using BlightBlossom.Client;
 using BlightBlossom.Disease;
 using Vintagestory.API.Client;
@@ -69,7 +71,32 @@ namespace BlightBlossom.Patches
         {
             var config = BlightBlossomModSystem.Instance?.Config;
             if (config == null) return;
+            RecolourMoisture(__instance, dsc, config);
             DiseaseEngine.AppendInfo(__instance, dsc, config);
+        }
+
+        /// <summary>
+        /// Vanilla colours moisture red-to-green by how wet it is (wetter is always better). With ideal
+        /// moisture growth that's misleading, so: no crop, plain white; a crop with an ideal band,
+        /// green inside it, yellow when a little outside, orange when well outside or waterlogged.
+        /// Crops without a band keep vanilla's colour.
+        /// </summary>
+        static void RecolourMoisture(BlockEntityFarmland be, StringBuilder dsc, BlightConfig config)
+        {
+            if (config.Growing == null || !config.Growing.IdealMoistureGrowth) return;
+            float moisture = (float)Math.Round(be.MoistureLevel * 100, 0);
+            string vanilla = Lang.Get("farmland-moisture", ColorUtil.Int2Hex(GuiStyle.DamageColorGradient[(int)Math.Min(99, moisture)]), moisture);
+            string colour;
+            if (be.GetCrop() == null) colour = "#ffffff";
+            else if (FieldStore.TryGet(be, out var st) && st.HasBand)
+            {
+                float m = be.MoistureLevel;
+                if (DiseaseEngine.InIdealBand(m, st.IdealMin, st.IdealMax, st.Waterlogged, config.Disease.WaterloggedAbove)) colour = "#8fbf6a";
+                else if (m < st.IdealMin && st.IdealMin - m <= 0.1f) colour = "#e8c547";
+                else colour = "#e8873a";
+            }
+            else return;
+            dsc.Replace(vanilla, Lang.Get("farmland-moisture", colour, moisture));
         }
     }
 
@@ -157,7 +184,7 @@ namespace BlightBlossom.Patches
     {
         public static void Postfix(BlockEntityFarmland __instance)
         {
-            if (__instance.Api?.Side == EnumAppSide.Client) SymptomRegistry.Forget(__instance.Pos);
+            if (__instance.Api?.Side == EnumAppSide.Client) SymptomRegistry.Forget(__instance);
         }
     }
 
@@ -166,7 +193,22 @@ namespace BlightBlossom.Patches
     {
         public static void Postfix(BlockEntityFarmland __instance)
         {
-            if (__instance.Api?.Side == EnumAppSide.Client) SymptomRegistry.Forget(__instance.Pos);
+            if (__instance.Api?.Side == EnumAppSide.Client) SymptomRegistry.Forget(__instance);
+        }
+    }
+
+    /// <summary>
+    /// Client: once a loaded farmland is set up, register its crop's symptoms again and redraw it,
+    /// so sick crops look sick straight after a world loads (not only after the next update).
+    /// </summary>
+    [HarmonyPatch(typeof(BlockEntityFarmland), nameof(BlockEntityFarmland.Initialize))]
+    public static class Patch_Farmland_Initialize
+    {
+        public static void Postfix(BlockEntityFarmland __instance, ICoreAPI api)
+        {
+            if (api?.Side != EnumAppSide.Client || !FieldStore.TryGet(__instance, out var st)) return;
+            SymptomRegistry.OnFarmlandSynced(__instance, st, api.World);
+            if (st.PlantInfected && __instance.Pos != null) api.World.BlockAccessor.MarkBlockDirty(__instance.Pos.UpCopy());
         }
     }
 
@@ -176,8 +218,14 @@ namespace BlightBlossom.Patches
     {
         public static void Postfix(BlockCrop __instance, ref MeshData sourceMesh, BlockPos pos)
         {
-            if (pos == null || SymptomRegistry.ByCropPos.IsEmpty) return;
-            if (!SymptomRegistry.TryGet(pos, out var s) || s.Stage <= 0) return;
+            if (pos == null) return;
+            var key = SymptomRegistry.Key(pos);
+            if (SymptomRegistry.ByCropPos.IsEmpty || !SymptomRegistry.TryGet(pos, out var s) || s.Stage <= 0)
+            {
+                if (!SymptomRegistry.LastSick.IsEmpty) SymptomRegistry.LastSick.TryRemove(key, out _);
+                return;
+            }
+            SymptomRegistry.LastSick[key] = (__instance, s.Look);
             try { TintedTextures.Apply(__instance, ref sourceMesh, s.Look, s.Stage); }
             catch { /* never break chunk drawing over a tint */ }
         }

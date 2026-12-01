@@ -449,7 +449,7 @@ def main():
         seasons = irr.get("seasons", 4)
         best_lines = "\n".join(f"<strong>{c.capitalize()}</strong> ({b['climate'].lower()}, ideal {b['band'][0]}-{b['band'][1]}%): {b['layout']}, {b['vs']:.2f}x vanilla (rain only {b['rain_vs']:.2f}x)"
                                 for c, b in irr["best"].items())
-        mixed_lines = "\n".join(f"• {m['climate']}: {' > '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
+        mixed_lines = "\n".join(f"• {m['climate']}: {' → '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
                                  for m in irr["mixed"].values())
         top = irr["overall"]
         wells_won = [c for c, b in irr["best"].items() if b["layout"] == "Four wells"]
