@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 **Fixes**
 - Info panel: soil wetter than the crop's ideal band (but not waterlogged) now reads "wetter than ideal, fine while it drains" in yellow, and its moisture shows yellow, instead of "just right" in green. Growth and the harvest bonus are unchanged: wet soil that drains still counts.
