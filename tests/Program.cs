@@ -313,7 +313,7 @@ static class Program
             // Every config field is documented
             string doc = File.ReadAllText(Path.Combine(root, "docs/CONFIG.md"));
             var missing = new[] { typeof(DiseaseSettings), typeof(SoilSettings), typeof(LimeSettings), typeof(StrainSettings), typeof(VisualSettings), typeof(CropSettings) }
-                .Concat(new[] { typeof(IrrigationSettings) })
+                .Concat(new[] { typeof(IrrigationSettings), typeof(GrowingSettings) })
                 .SelectMany(t => t.GetFields().Select(f => t.Name.Replace("Settings", "") + "." + f.Name))
                 .Concat(typeof(PathogenDef).GetFields().Select(f => "Pathogens." + f.Name).Where(n => !n.EndsWith(".Code") && !n.EndsWith(".Look") && !n.EndsWith(".Color") && !n.EndsWith(".Particles")))
                 .Concat(typeof(TriggerDef).GetFields().Select(f => "Trigger." + f.Name))
@@ -406,7 +406,51 @@ static class Program
                   && BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(1f) == 0, "floor converts to vanilla's 1 - distance/4");
         }
 
-        Console.WriteLine("9. Harmony patch targets");
+        Console.WriteLine("9. Growing well");
+        {
+            var g = new GrowingSettings();
+            const float wl = 0.8f;
+            Check(DiseaseEngine.GrowthFactor(0.6f, 0.5f, 0.8f, false, g, wl) == 1f && DiseaseEngine.GrowthFactor(0.95f, 0.5f, 0.8f, false, g, wl) == 1f,
+                "full speed inside the band, and after rain (not waterlogged)");
+            Check(Math.Abs(DiseaseEngine.GrowthFactor(0.3f, 0.5f, 0.8f, false, g, wl) - 0.6f) < 1e-4, "20 points too dry: 40% slower");
+            Check(DiseaseEngine.GrowthFactor(0.95f, 0.5f, 0.8f, true, g, wl) == g.WaterloggedGrowth && DiseaseEngine.GrowthFactor(0.95f, 0.7f, 1f, true, g, wl) == 1f,
+                "waterlogged slows most crops but not rice");
+            Check(DiseaseEngine.GrowthFactor(0.05f, 0.5f, 0.8f, false, g, wl) == 0f && DiseaseEngine.GrowthFactor(0.12f, 0.5f, 0.8f, false, g, wl) == g.MinGrowth,
+                "nothing grows below 10%; never slower than MinGrowth above it");
+            Check(DiseaseEngine.InIdealBand(0.6f, 0.5f, 0.8f, false, wl) && !DiseaseEngine.InIdealBand(0.4f, 0.5f, 0.8f, false, wl)
+                  && !DiseaseEngine.InIdealBand(0.95f, 0.5f, 0.8f, true, wl) && DiseaseEngine.InIdealBand(0.95f, 0.7f, 1f, true, wl),
+                "in band: wet enough, and not waterlogged unless it's rice");
+
+            // Crop history and rotation
+            var f = new FieldState();
+            f.Planted("spelt", "grasses", 0.4f, 0.75f);
+            Check(!f.Rotated, "first crop on new farmland: no rotation bonus");
+            f.RecordCropHistory(); f.ClearCrop();
+            f.Planted("turnip", "brassicas", 0.5f, 0.8f);
+            Check(f.Rotated && !f.AfterLegume && f.Repeats == 0, "turnip after spelt: rotated");
+            f.Stages = 8; f.IdealStages = 8;
+            Check(Math.Abs(DiseaseEngine.HarvestBonus(f, g) - (g.IdealMoistureBonus + g.RotationBonus)) < 1e-5, "full moisture bonus plus rotation bonus");
+            f.RecordCropHistory(); f.ClearCrop();
+            f.Planted("turnip", "brassicas", 0.5f, 0.8f);
+            Check(f.Rotated && f.Repeats == 1 && Math.Abs(DiseaseEngine.HarvestBonus(f, g) - g.RotationBonus / 2) < 1e-5, "turnip again: the rotation bonus halves");
+            f.RecordCropHistory(); f.ClearCrop();
+            f.Planted("soybean", "legumes", 0.4f, 0.7f); f.RecordCropHistory(); f.ClearCrop();
+            f.Planted("spelt", "grasses", 0.4f, 0.75f);
+            Check(f.Rotated && f.AfterLegume && Math.Abs(DiseaseEngine.HarvestBonus(f, g) - g.RotationBonus - g.AfterLegumeBonus) < 1e-5, "spelt after soybean: rotation and legume bonus");
+            f.Stages = 4; f.IdealStages = 2;
+            var ft = new TreeAttribute(); f.ToTree(ft);
+            var f2 = new FieldState(); f2.FromTree(TreeAttribute.CreateFromBytes(ft.ToBytes()));
+            Check(f2.CropType == "spelt" && f2.IdealStages == 2 && f2.Stages == 4 && f2.AfterLegume && f2.PrevFamily == "legumes" && Math.Abs(f2.IdealMax - 0.75f) < 1e-5,
+                "growing record and crop history survive save/load and sync to clients");
+            f.ClearCrop();
+            Check(f.PrevFamily == "legumes" && !f.HasBand && f.CropType == null, "clearing the plant keeps the soil's history");
+
+            var fams = JsonConvert.DeserializeObject<FamiliesFile>(File.ReadAllText(Path.Combine(cfgDir, "families.json")));
+            Check(fams.Families.All(x => x.IdealMoisture?.Length == 2 && x.IdealMoisture[0] < x.IdealMoisture[1]) && fams.IdealMoisture["rice"][1] >= 0.95f,
+                "every family has an ideal moisture band; rice's reaches saturation");
+        }
+
+        Console.WriteLine("10. Harmony patch targets");
         var asm = typeof(BlightBlossom.BlightBlossomModSystem).Assembly;
         foreach (var t in asm.GetTypes().Where(t => t.GetCustomAttributes<HarmonyPatch>().Any()))
         {

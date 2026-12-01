@@ -33,6 +33,8 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | A modded crop isn't getting diseases | add it under `Crops.ExtraFamilyPatterns` (see [MODDED_CROPS.md](MODDED_CROPS.md)) |
 | Waterlogging only from standing water, not long rain | `Disease.WaterloggedAfterDays` to `6` |
 | No waterlogging at all | `Disease.WaterloggedAbove` to `1.1` |
+| No harvest bonuses (disease only takes away) | `Growing.IdealMoistureBonus`, `Growing.RotationBonus` and `Growing.AfterLegumeBonus` to `0` |
+| Vanilla growth speed (wetter is always faster) | `Growing.IdealMoistureGrowth` to `false` |
 | Vanilla water (any water block wets a 7x7 square on its level) | `Irrigation.RealisticWater` to `false` |
 | Water that reaches further | `Irrigation.Reach` to `1.2` |
 | Less visual noise | `Visuals.ParticleAmount` to `0.5`, or `Visuals.Particles` to `false` |
@@ -129,6 +131,24 @@ Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`)
 | `RecheckHours` | 1 | In-game hours between rescans of the water around a farmland block. |
 
 Only fresh water counts. Frozen water doesn't. Salt water still harms crops as in vanilla.
+
+## Growing
+
+How well-kept crops grow and yield. With the defaults, a field that's watered right and rotated out-yields vanilla, and a neglected one doesn't (see [IRRIGATION.md](IRRIGATION.md)).
+
+Each crop has an ideal moisture band, set per family (and for a few crops, such as rice) under `idealMoisture` in `config/families.json`.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `IdealMoistureGrowth` | true | Crops grow at full speed inside their band, slower when too dry or waterlogged. Replaces vanilla's curve, where wetter is always faster. false = vanilla. |
+| `DroughtSlowdown` | 0.2 | Growth lost per 10 points of moisture below the band (0.2 = 20% slower). |
+| `WaterloggedGrowth` | 0.5 | Growth speed while waterlogged, for crops whose band stops short of saturation (everything but rice). Brief soaking after rain does no harm. |
+| `MinGrowth` | 0.25 | Slowest a crop grows from too much or too little water. Below 10% moisture vanilla still stops growth. |
+| `IdealMoistureBonus` | 0.25 | Extra produce for a plant that spent every growth stage in its band. Half the time, half the bonus. |
+| `RotationBonus` | 0.2 | Extra produce for a crop that follows a different family on that farmland. Halves each time the same family is grown again. |
+| `AfterLegumeBonus` | 0.1 | Further bonus when the previous family was legumes. |
+
+Bonuses add to produce, never seeds, and stack with strain yield. The info panel shows a crop's band, whether it's in it, and the bonus earned so far.
 
 ## Visuals
 

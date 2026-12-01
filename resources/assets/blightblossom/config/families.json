@@ -4,53 +4,68 @@
   "families": [
     {
       "code": "grasses",
+      "idealMoisture": [0.4, 0.75],
       "patterns": [ "spelt", "rye", "rice", "wildrice", "wheat", "emmer", "einkorn", "durum", "kamut", "triticale", "barley", "oat", "oats", "millet", "sorghum", "teff", "corn", "maize", "sugarcane", "bamboo-crop" ]
     },
     {
       "code": "brassicas",
+      "idealMoisture": [0.5, 0.8],
       "patterns": [ "cabbage", "turnip", "kale", "broccoli", "cauliflower", "brussels*", "kohlrabi", "radish*", "rutabaga", "swede", "mustard*", "rapeseed", "canola", "bokchoy", "pakchoi", "*choy*", "collard*", "horseradish", "arugula", "rocket", "cress", "watercress", "wasabi" ]
     },
     {
       "code": "umbellifers",
+      "idealMoisture": [0.45, 0.75],
       "patterns": [ "carrot*", "parsnip", "fennel", "celery", "celeriac", "dill", "coriander", "cilantro", "parsley", "cumin", "caraway", "anise", "lovage", "chervil" ]
     },
     {
       "code": "alliums",
+      "idealMoisture": [0.4, 0.7],
       "patterns": [ "onion*", "garlic*", "leek*", "shallot*", "chive*", "scallion*", "ramp", "ramps" ]
     },
     {
       "code": "legumes",
+      "idealMoisture": [0.4, 0.7],
       "patterns": [ "soybean", "peanut", "licorice", "liquorice", "bean", "beans", "*bean", "*beans", "pea", "peas", "chickpea", "cowpea", "pigeonpea", "lentil*", "alfalfa", "lucerne", "clover", "lupin*", "vetch", "fava", "broadbean" ]
     },
     {
       "code": "cucurbits",
+      "idealMoisture": [0.45, 0.75],
       "patterns": [ "pumpkin", "squash*", "*squash", "zucchini", "courgette", "cucumber*", "melon*", "*melon", "gourd*", "*gourd", "marrow", "luffa", "loofah" ]
     },
     {
       "code": "nightshades",
+      "idealMoisture": [0.45, 0.75],
       "patterns": [ "potato*", "tomato*", "tomatillo", "bellpepper", "pepper*", "*pepper", "chili*", "chilli*", "capsicum", "eggplant", "aubergine", "tobacco" ]
     },
     {
       "code": "asters",
+      "idealMoisture": [0.35, 0.7],
       "patterns": [ "sunflower", "lettuce", "artichoke", "endive", "chicory", "radicchio", "safflower" ]
     },
     {
       "code": "flax",
+      "idealMoisture": [0.4, 0.7],
       "patterns": [ "flax", "linseed" ]
     },
     {
       "code": "amaranths",
+      "idealMoisture": [0.3, 0.65],
       "patterns": [ "amaranth", "beet*", "*beet", "beetroot", "chard", "spinach", "quinoa" ]
     },
     {
       "code": "spurges",
+      "idealMoisture": [0.3, 0.65],
       "patterns": [ "cassava", "manioc", "yuca" ]
     },
     {
       "code": "bromeliads",
+      "idealMoisture": [0.25, 0.6],
       "patterns": [ "pineapple" ]
     }
   ],
+
+  "_idealMoistureComment": "idealMoisture: the farmland moisture (0-1) a crop grows best in: full speed inside the band, slower when drier (drought stress) or wetter (roots short of air). Based on how much each crop tolerates the soil drying (FAO-56 depletion fractions) and waterlogging. Crop patterns below override the family. Rice is grown flooded.",
+  "idealMoisture": { "rice": [0.7, 1.0], "wildrice": [0.7, 1.0], "peanut": [0.35, 0.65], "rye": [0.35, 0.7], "millet": [0.3, 0.65], "sorghum": [0.3, 0.65], "beet*": [0.45, 0.75], "*beet": [0.45, 0.75], "spinach": [0.45, 0.75], "chard": [0.45, 0.75] },
 
   "exclude": [ "aloe", "healbulb", "sweetpotato", "peppermint", "coffeebean*", "cocoabean*", "cacao*", "vanillabean*" ]
 }

@@ -27,6 +27,60 @@ namespace BlightBlossom.Disease
         /// <summary>Server-computed: the local disease has adapted to this strain here.</summary>
         public bool StrainWorn;
 
+        // Growing record of the plant here (set at planting; synced so clients can show it)
+        /// <summary>Crop type and family of the plant here (null = none, or planted before 0.2).</summary>
+        public string CropType, CropFamily;
+        /// <summary>Ideal moisture band of that crop; NaN = none.</summary>
+        public float IdealMin = float.NaN, IdealMax = float.NaN;
+        /// <summary>Growth stages so far, and how many of them were in the ideal band.</summary>
+        public int Stages, IdealStages;
+        /// <summary>Planted after a different family (break-crop effect); after a legume; harvests of this family in a row since.</summary>
+        public bool Rotated, AfterLegume;
+        public int Repeats;
+
+        // Soil's crop history
+        /// <summary>Family of the last crop this farmland grew, how many in a row, and what came before that run.</summary>
+        public string PrevFamily;
+        public int FamilyRun;
+        public bool RunAfterBreak, RunAfterLegume;
+
+        public bool HasBand => !float.IsNaN(IdealMin);
+
+        /// <summary>A crop of this kind goes in: record it, and work out its rotation from the soil's history.</summary>
+        public void Planted(string cropType, string family, float idealMin, float idealMax)
+        {
+            CropType = cropType; CropFamily = family;
+            IdealMin = idealMin; IdealMax = idealMax;
+            Stages = 0; IdealStages = 0;
+            Rotated = false; AfterLegume = false; Repeats = 0;
+            if (family == null || PrevFamily == null) return;
+            if (PrevFamily != family)
+            {
+                Rotated = true;
+                AfterLegume = PrevFamily == "legumes";
+            }
+            else
+            {
+                Rotated = RunAfterBreak;
+                AfterLegume = RunAfterLegume;
+                Repeats = FamilyRun;
+            }
+        }
+
+        /// <summary>The plant here is gone (harvested, broken or dead): add it to the soil's history.</summary>
+        public void RecordCropHistory()
+        {
+            if (CropFamily == null) return;
+            if (PrevFamily == CropFamily) FamilyRun++;
+            else
+            {
+                RunAfterBreak = PrevFamily != null;
+                RunAfterLegume = PrevFamily == "legumes";
+                PrevFamily = CropFamily;
+                FamilyRun = 1;
+            }
+        }
+
         // Soil
         public Dictionary<string, float> Inoculum = new Dictionary<string, float>();
         /// <summary>NaN until first touched; then the soil pH.</summary>
@@ -64,7 +118,8 @@ namespace BlightBlossom.Disease
 
         public bool HasStrain => !string.IsNullOrEmpty(Strain);
 
-        public bool IsEmpty => !PlantInfected && !HasStrain && PlantMaxSeverity <= 0 && Inoculum.Count == 0 && float.IsNaN(Ph) && !Saturated && !Waterlogged;
+        public bool IsEmpty => !PlantInfected && !HasStrain && PlantMaxSeverity <= 0 && Inoculum.Count == 0 && float.IsNaN(Ph) && !Saturated && !Waterlogged
+            && CropType == null && PrevFamily == null;
 
         /// <summary>Clears the disease on the current plant.</summary>
         public void ClearPlant()
@@ -81,6 +136,10 @@ namespace BlightBlossom.Disease
             Strain = null;
             StrainDisease = null;
             StrainWorn = false;
+            CropType = null; CropFamily = null;
+            IdealMin = float.NaN; IdealMax = float.NaN;
+            Stages = 0; IdealStages = 0;
+            Rotated = false; AfterLegume = false; Repeats = 0;
         }
 
         public void SetSeverity(float s)
@@ -118,6 +177,24 @@ namespace BlightBlossom.Disease
             t.SetDouble("lu", LastSoilUpdateHours);
             if (Saturated) t.SetDouble("ws", WetSinceDays);
             if (Waterlogged) t.SetBool("wl", true);
+            if (CropType != null)
+            {
+                t.SetString("ct", CropType);
+                if (CropFamily != null) t.SetString("cf", CropFamily);
+                if (HasBand) { t.SetFloat("bl", IdealMin); t.SetFloat("bh", IdealMax); }
+                t.SetInt("sg", Stages);
+                t.SetInt("is", IdealStages);
+                if (Rotated) t.SetBool("ro", true);
+                if (AfterLegume) t.SetBool("al", true);
+                if (Repeats > 0) t.SetInt("rp", Repeats);
+            }
+            if (PrevFamily != null)
+            {
+                t.SetString("pf", PrevFamily);
+                t.SetInt("fr", FamilyRun);
+                if (RunAfterBreak) t.SetBool("rb", true);
+                if (RunAfterLegume) t.SetBool("rl", true);
+            }
 
             var inoc = new TreeAttribute();
             foreach (var kv in Inoculum) inoc.SetFloat(kv.Key, kv.Value);
@@ -130,6 +207,7 @@ namespace BlightBlossom.Disease
         {
             Inoculum.Clear();
             ClearCrop();
+            PrevFamily = null; FamilyRun = 0; RunAfterBreak = false; RunAfterLegume = false;
             Ph = float.NaN;
             LastSoilUpdateHours = -1;
             WetSinceDays = -1;
@@ -147,6 +225,19 @@ namespace BlightBlossom.Disease
             LastSoilUpdateHours = t.GetDouble("lu", -1);
             WetSinceDays = t.GetDouble("ws", -1);
             Waterlogged = t.GetBool("wl");
+            CropType = t.GetString("ct");
+            CropFamily = t.GetString("cf");
+            IdealMin = t.HasAttribute("bl") ? t.GetFloat("bl") : float.NaN;
+            IdealMax = t.HasAttribute("bh") ? t.GetFloat("bh") : float.NaN;
+            Stages = t.GetInt("sg");
+            IdealStages = t.GetInt("is");
+            Rotated = t.GetBool("ro");
+            AfterLegume = t.GetBool("al");
+            Repeats = t.GetInt("rp");
+            PrevFamily = t.GetString("pf");
+            FamilyRun = t.GetInt("fr");
+            RunAfterBreak = t.GetBool("rb");
+            RunAfterLegume = t.GetBool("rl");
 
             if (t["inoc"] is ITreeAttribute inoc)
             {

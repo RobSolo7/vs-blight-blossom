@@ -73,6 +73,15 @@
     "MaxDeep": 0.45,
     "RecheckHours": 1.0
   },
+  "Growing": {
+    "IdealMoistureGrowth": true,
+    "DroughtSlowdown": 0.2,
+    "WaterloggedGrowth": 0.5,
+    "MinGrowth": 0.25,
+    "IdealMoistureBonus": 0.25,
+    "RotationBonus": 0.2,
+    "AfterLegumeBonus": 0.1
+  },
   "Crops": {
     "ExtraFamilyPatterns": {},
     "ExtraExcludedCrops": []

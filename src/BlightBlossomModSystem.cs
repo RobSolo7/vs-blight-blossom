@@ -140,8 +140,7 @@ namespace BlightBlossom
                 if (!summary.TryGetValue(key, out var set)) summary[key] = set = new SortedSet<string>();
                 set.Add(block.Code.Domain + ":" + info.TypeName);
 
-                if (info.Family == null) continue;
-                if (!Engine.Pathogens.Values.Any(p => CropRegistry.Susceptibility(p, info) > 0)) continue;
+                if (info.Family == null) continue;   // every family crop: diseases, and the growing record
 
                 var list = block.CropProps.Behaviors?.ToList() ?? new List<CropBehavior>();
                 if (list.Any(b => b is DiseaseCropBehavior)) continue;
@@ -376,6 +375,12 @@ namespace BlightBlossom
                 var crop2 = Engine.Crops.Get(be.GetCrop());
                 if (crop2 != null) sb.Append(", ").Append(Engine.Strains?.CountInArea(be.Pos, crop2.TypeName, st.Strain, st.StrainDisease) ?? 0).Append(" in this area");
             }
+            if (st.HasBand)
+                sb.Append(" | Band ").Append((st.IdealMin * 100).ToString("0")).Append('-').Append((st.IdealMax * 100).ToString("0"))
+                  .Append("%, ").Append(st.IdealStages).Append('/').Append(st.Stages).Append(" stages in it");
+            if (st.Rotated) sb.Append(" | Rotated after ").Append(st.AfterLegume ? "legumes" : st.PrevFamily).Append(", repeats ").Append(st.Repeats);
+            sb.Append(" | Soil history ").Append(st.PrevFamily ?? "none").Append(" x").Append(st.FamilyRun);
+            sb.Append(" | Harvest bonus +").Append((DiseaseEngine.HarvestBonus(st, Config.Growing) * 100).ToString("0")).Append('%');
             sb.Append(" | pH ").Append(st.Ph.ToString("0.00"));
             var cond = Engine.ConditionsAt(be, be.Api.World.Calendar.TotalHours, 0);
             sb.Append(" | ").Append(cond.Temp.ToString("0")).Append("°C, air dampness ").Append((cond.Air * 100).ToString("0")).Append('%');

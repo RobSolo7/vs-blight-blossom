@@ -215,7 +215,7 @@ def main():
         "<strong>Digging out soil</strong>\n"
         "Breaking farmland destroys it and anything in it. That cures the block, but you lose its fertility, and "
         "the blocks around it are probably infected too.\n\n"
-        f"See also: {page_link('spread', 'How disease spreads')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')} · {page_link('families', 'Crop families')} · {page_link('seedstrains', 'Seed strains')}\n\n"
+        f"See also: {page_link('growingwell', 'Growing well')} · {page_link('spread', 'How disease spreads')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')} · {page_link('families', 'Crop families')} · {page_link('seedstrains', 'Seed strains')}\n\n"
         "<strong>Diseases</strong>\n" + disease_links + "\n\n"
         "<i>Blight & Blossom is made with AI (Claude), directed by RobSolo7.</i>")
 
@@ -408,38 +408,70 @@ def main():
         "A good layout is furrow, wet-tolerant row, sensitive row.\n\n"
         f"See also: {page_link('spread', 'How disease spreads')} · {page_link('fieldhealth', 'Field health: start here')}")
 
-    # ---- 7. Irrigation layouts (numbers from tools/irrigation_study.py)
+    # ---- 7. Growing well (bands from families.json, bonuses from ModConfig.cs)
+    grow = config_defaults("GrowingSettings")
+    band_lines = []
+    for code, fam in families.items():
+        if fam.get("idealMoisture"):
+            lo, hi = fam["idealMoisture"]
+            band_lines.append(f"<strong>{lang.get('family-' + code, code)}</strong>: {round(lo * 100)}-{round(hi * 100)}%")
+    for pat, (lo, hi) in fam_file.get("idealMoisture", {}).items():
+        if not pat.startswith("*") and not pat.endswith("*"):
+            band_lines.append(f"{pat.capitalize()}: {round(lo * 100)}-{round(hi * 100)}%" + (" (grown flooded)" if hi >= 0.95 else ""))
+    rot = round(grow["RotationBonus"] * 100)
+    leg = round((grow["RotationBonus"] + grow["AfterLegumeBonus"]) * 100)
+    add_page(7, "growingwell", "Growing well",
+        "Disease takes from your harvest; good farming gives back more than it takes. A field that's watered right and rotated "
+        "out-yields an unmodded one.\n\n"
+        "<strong>Each crop has an ideal moisture</strong>\n"
+        "Look at a crop to see its band and whether it's in it. Inside the band it grows at full speed. "
+        f"Too dry and it slows ({round(grow['DroughtSlowdown'] * 100)}% per 10 points short). "
+        f"Waterlogged (soaked for days) and it grows at {round(grow['WaterloggedGrowth'] * 100)}% speed, unless it's rice. "
+        "A soaking after rain does no harm: drained soil empties in a day or two.\n" + "\n".join(band_lines) + "\n\n"
+        "<strong>Harvest bonuses</strong>\n"
+        f"• <strong>Kept in its band:</strong> up to +{round(grow['IdealMoistureBonus'] * 100)}% produce, for a plant that spent every growth stage in its ideal moisture. Half the time, half the bonus.\n"
+        f"• <strong>Rotated:</strong> +{rot}% for a crop that follows a different family on that farmland, +{leg}% if it follows legumes (beans, peas, peanuts), "
+        "which leave the soil richer. Grow the same family again and the bonus halves each time.\n"
+        "Bonuses add to produce only, never seeds, and the info panel shows what a crop has earned so far.\n\n"
+        "<strong>Why it works</strong>\n"
+        "Real crops yield most when the soil holds water without drowning the roots, and a crop after a different family "
+        "yields more than the same crop again: fewer of its pests and diseases are waiting in the soil, and legumes leave nitrogen behind. "
+        "Farmers call it the break-crop effect.\n\n"
+        "<strong>Rotate every harvest</strong>\n"
+        "Crops ripen in days, so each harvest is a season in farming terms. Split a field into four and move each crop on one step every time you replant, "
+        "through families that don't share diseases: for example spelt, turnip, rye, soybean (grain, roots, grain, legume: the old Norfolk four-course).\n\n"
+        f"See also: {page_link('irrigation', 'Irrigation layouts')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')}")
+
+    # ---- 8. Irrigation layouts (numbers from tools/irrigation_study.py)
     irr_path = os.path.join(ROOT, "tools", "irrigation-summary.json")
     if os.path.exists(irr_path):
         irr = load_json5ish(irr_path)
-        best_lines = "\n".join(f"<strong>{c.capitalize()}</strong> ({b['climate'].lower()}): {b['layout']}, {b['yield_pct']:.0f}% (rain only {b['rain']:.0f}%)"
+        seasons = irr.get("seasons", 4)
+        best_lines = "\n".join(f"<strong>{c.capitalize()}</strong> ({b['climate'].lower()}, ideal {b['band'][0]}-{b['band'][1]}%): {b['layout']}, {b['vs']:.2f}x vanilla (rain only {b['rain_vs']:.2f}x)"
                                 for c, b in irr["best"].items())
-        mixed_lines = "\n".join(f"• {m['climate']}: {', '.join(x.capitalize() for x in m['crops'])}: {m['rotated']:.0f}% rotated, {m['unrotated']:.0f}% if never moved"
+        mixed_lines = "\n".join(f"• {m['climate']}: {' > '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
                                  for m in irr["mixed"].values())
         top = irr["overall"]
-        add_page(7, "irrigation", "Irrigation layouts",
-            "Which way to water a 10x10 field? These numbers come from a simulation of the game's rain, drying and growth, "
-            f"this mod's water rules ({page_link('wetsoil', 'Wet soil')}) and its diseases, over two seasons with the same crop each time. "
-            "100% would be a perfect field: full speed, never sick.\n\n"
-            f"<strong>The best all-rounder: {top['layout'].lower()}</strong>\n"
-            f"{top['note']} Average {top['avg']:.0f}%. "
+        wells_won = [c for c, b in irr["best"].items() if b["layout"] == "Four wells"]
+        add_page(8, "irrigation", "Irrigation layouts",
+            f"Which way to water a 10x10 field? These numbers come from a simulation of {seasons} seasons of the game's rain, drying and growth, "
+            f"this mod's water rules, its diseases and its {page_link('growingwell', 'growing bonuses')}, compared with the same crops in an unmodded game.\n\n"
+            "<strong>Rotate, and you beat vanilla</strong>\n" + mixed_lines + "\n"
+            "Split the field into four quarters and move each crop on one step every time you replant.\n\n"
+            f"<strong>The best all-round layout: {top['layout'].lower()}</strong>\n"
+            f"{top['note']} "
             "It's how real fields have long been laid out, from Aztec chinampas to Dutch polders: narrow beds between ditches, "
             "with the water kept below the surface so the roots get moisture without standing in it.\n\n"
-            "<strong>Best layout by crop</strong>\n" + best_lines + "\n\n"
-            "<strong>Four-quadrant rotation</strong>\n"
-            f"Split the field into four 5x5 quarters. Grow a different family in each, and each season move every crop "
-            "one quarter clockwise: a four-course rotation in one field, with each quarter a firebreak for the others.\n" + mixed_lines + "\n\n"
+            f"<strong>Best layout by crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
             "<strong>Things the numbers show</strong>\n"
-            f"• A single water block (a well) only wets the blocks right beside it: a field with four wells averages {top['wells_avg']:.0f}% harvest, against {top['avg']:.0f}% for {top['layout'].lower()}. "
-            + (f"Where they still come top ({', '.join(c for c, b in irr['best'].items() if b['layout'] == 'Four wells')} in their usual climates), "
-               "it's because those crops do best with the least water: their worst diseases thrive in wet soil, and the rain is enough.\n"
-               if any(b['layout'] == 'Four wells' for b in irr['best'].values()) else "\n") +
+            f"• Growing one crop in one place loses to vanilla: diseases build up. With rain only it averages {top['rain_vs']:.2f}x.\n"
+            "• A single water block (a well) only wets the blocks right beside it. "
+            + (f"Where wells still come top ({', '.join(wells_won)}), it's because those crops do best with the least water.\n" if wells_won else "\n") +
             "• Level water suits rice, which is grown flooded. Most other crops want it a block down.\n"
-            "• Pumpkins and peppers do best with water two blocks down: moist, but never wet enough for Phytophthora.\n"
+            "• Rotating between crops that share a disease (turnip, soybean and carrot all catch white mold) barely helps. Put a grain in between.\n"
             "• Uneven watering makes blocks ripen at different times, so sick plants are always standing somewhere to infect young ones "
-            "(a green bridge). Harvesting and replanting a field all at once breaks it.\n"
-            "• Onions do badly whatever you do if you never move them: white rot builds up in the soil. Rotate.\n\n"
-            f"See also: {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')}")
+            "(a green bridge). Harvesting and replanting a field all at once breaks it.\n\n"
+            f"See also: {page_link('growingwell', 'Growing well')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')}")
 
     # ---- 8. One page per disease
     for i, p in enumerate(pathogens):
@@ -460,7 +492,7 @@ def main():
             f"<i>{t.get('real', '')}</i>\n\n"
             f"{page_link('fieldhealth', 'Field health: start here')}"
         )
-        add_page(10 + i, f"disease-{p['code']}", lang_name(lang, p["code"]), text)
+        add_page(20 + i, f"disease-{p['code']}", lang_name(lang, p["code"]), text)
         if t.get("summary"):
             lang[f"pathogen-{p['code']}-summary"] = t["summary"]
 

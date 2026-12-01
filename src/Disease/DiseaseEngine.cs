@@ -115,6 +115,16 @@ namespace BlightBlossom.Disease
             }
 
             bool dirty = false;
+
+            // Growing record: count the stages spent in the crop's ideal moisture band.
+            if (st.CropType == null) { st.Planted(crop.TypeName, crop.Family, crop.IdealMin, crop.IdealMax); } // planted before 0.2
+            if (st.HasBand)
+            {
+                st.Stages++;
+                if (InIdealBand(be.MoistureLevel, st.IdealMin, st.IdealMax, st.Waterlogged, Config.Disease.WaterloggedAbove)) st.IdealStages++;
+                dirty = true;
+            }
+
             if (st.HasStrain && Strains != null)
             {
                 bool worn = Strains.IsWorn(be.Pos, crop, st);
@@ -170,6 +180,43 @@ namespace BlightBlossom.Disease
 
             if (dirty) be.MarkDirty();
             return true;
+        }
+
+        // ------------------------------------------------------------------ growing well
+
+        /// <summary>
+        /// Wet enough for the crop, and not waterlogged unless it can take it (rice). Soil above the
+        /// band after rain still counts: free-draining soil empties in a day or two, and roots only
+        /// suffer when it stays soaked (waterlogged).
+        /// </summary>
+        public static bool InIdealBand(float moisture, float min, float max, bool waterlogged, float waterloggedAbove)
+        {
+            if (float.IsNaN(min) || moisture < min) return false;
+            return !(waterlogged && max < waterloggedAbove + 0.1f);
+        }
+
+        /// <summary>
+        /// Growth speed from soil moisture for a crop with an ideal band (a water-stress curve, as in
+        /// FAO-56 / Feddes): full speed in the band, slower the drier it gets, and slowed while
+        /// waterlogged unless the crop tolerates it. Below 10% vanilla stops growth anyway.
+        /// </summary>
+        public static float GrowthFactor(float moisture, float min, float max, bool waterlogged, GrowingSettings g, float waterloggedAbove)
+        {
+            if (moisture < 0.1f) return 0f;
+            float f = 1f;
+            if (moisture < min) f = 1f - g.DroughtSlowdown * (min - moisture) / 0.1f;
+            if (waterlogged && max < waterloggedAbove + 0.1f) f = Math.Min(f, g.WaterloggedGrowth);
+            return GameMath.Clamp(f, Math.Max(0.01f, g.MinGrowth), 1f);
+        }
+
+        /// <summary>Extra produce (0.3 = +30%) earned by how this plant was grown: moisture and rotation.</summary>
+        public static float HarvestBonus(FieldState st, GrowingSettings g)
+        {
+            if (g == null) return 0;
+            float b = 0;
+            if (st.Stages > 0) b += g.IdealMoistureBonus * st.IdealStages / (float)st.Stages;
+            if (st.Rotated) b += (g.RotationBonus + (st.AfterLegume ? g.AfterLegumeBonus : 0)) * (float)Math.Pow(0.5, Math.Max(0, st.Repeats));
+            return Math.Max(0, b);
         }
 
         /// <summary>What a pathogen sees at one growth stage.</summary>
@@ -303,6 +350,7 @@ namespace BlightBlossom.Disease
         void KillCrop(BlockEntityFarmland be, Block cropBlock, FieldState st, PathogenDef p)
         {
             DepositToSoil(be, st, p, st.PlantSeverity);
+            st.RecordCropHistory();
             st.ClearCrop();
             be.MarkDirty();
 
@@ -350,10 +398,13 @@ namespace BlightBlossom.Disease
             // BlockCrop.OnBlockBroken runs on the client too. In singleplayer this engine is
             // reachable from the client thread, so only the server's farmland counts.
             if (Api.Side != EnumAppSide.Server || be.Api?.Side != EnumAppSide.Server) return;
-            if (!FieldStore.TryGet(be, out var st) || (!st.PlantInfected && !st.HasStrain && st.PlantMaxSeverity <= 0)) return;
+            if (!FieldStore.TryGet(be, out var st)) return;
 
-            if (st.HasStrain) Strains?.OnStrainHarvest(be, st, Crops.Get(be.GetCrop()));
+            // The crop block is already gone by now (the game removes it before telling the
+            // farmland), so use what was recorded at planting.
+            if (st.HasStrain) Strains?.OnStrainHarvest(be, st, Crops.ByType(st.CropType));
             if (st.PlantInfected && Pathogens.TryGetValue(st.PlantPathogen, out var p)) DepositToSoil(be, st, p, st.PlantSeverity);
+            st.RecordCropHistory();
             st.ClearCrop();
             be.MarkDirty();
         }
@@ -374,6 +425,7 @@ namespace BlightBlossom.Disease
                 mul *= 1f - GameMath.Clamp(st.PlantSeverity, 0, 1) * maxLoss;
             }
             if (st.HasStrain) mul *= StrainCatalog.YieldMul(st.Strain);
+            mul *= 1f + HarvestBonus(st, Config.Growing);
             if (Math.Abs(mul - 1f) < 0.001f && !st.HasStrain) return drops;
 
             var result = new List<ItemStack>();
@@ -418,9 +470,34 @@ namespace BlightBlossom.Disease
         };
 
         /// <summary>Client and server: extra lines for the block info panel.</summary>
-        public static void AppendInfo(BlockEntityFarmland be, StringBuilder dsc, float defaultPh, float soilShowAbove = 0.02f)
+        public static void AppendInfo(BlockEntityFarmland be, StringBuilder dsc, BlightConfig config)
         {
+            float defaultPh = config.Lime.DefaultSoilPh, soilShowAbove = config.Soil.ShowInInfoAbove;
             if (!FieldStore.TryGet(be, out var st)) st = null;
+
+            // Growing well: the crop's ideal moisture, time spent in it, and rotation.
+            if (st != null && st.HasBand && be.GetCrop() != null)
+            {
+                bool inBand = InIdealBand(be.MoistureLevel, st.IdealMin, st.IdealMax, st.Waterlogged, config.Disease.WaterloggedAbove);
+                string state = inBand ? Lang.Get("blightblossom:info-band-ok")
+                    : be.MoistureLevel < st.IdealMin ? Lang.Get("blightblossom:info-band-dry") : Lang.Get("blightblossom:info-band-soaked");
+                dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>", inBand ? "#8fbf6a" : "#e8873a",
+                    Lang.Get("blightblossom:info-band", (st.IdealMin * 100).ToString("0"), (st.IdealMax * 100).ToString("0"), state)));
+                var g = config.Growing;
+                float bonus = HarvestBonus(st, g);
+                if (st.Stages > 0 || bonus > 0)
+                {
+                    string ideal = st.Stages > 0 ? (100f * st.IdealStages / st.Stages).ToString("0") : "-";
+                    dsc.AppendLine(Lang.Get("blightblossom:info-growing", ideal, (bonus * 100).ToString("0")));
+                }
+                if (st.Rotated && st.Repeats > 0)
+                    dsc.AppendLine("<font color=\"#e8c547\">" + Lang.Get("blightblossom:info-rotated-fading", st.Repeats + 1) + "</font>");
+                else if (st.Rotated)
+                    dsc.AppendLine(Lang.Get(st.AfterLegume ? "blightblossom:info-rotated-legume" : "blightblossom:info-rotated",
+                        Lang.Get("blightblossom:family-" + st.PrevFamily)));
+                else if (st.PrevFamily != null && st.PrevFamily == st.CropFamily)
+                    dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-not-rotated") + "</font>");
+            }
 
             // Plant: only visible once symptoms show.
             if (st != null && st.PlantInfected && SeverityBands.Stage(st.PlantSeverity) > 0)

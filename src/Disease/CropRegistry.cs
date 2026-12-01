@@ -13,6 +13,9 @@ namespace BlightBlossom.Disease
         public string TypeName;
         /// <summary>Family code, or null if the crop is not in any family (no diseases).</summary>
         public string Family;
+        /// <summary>Ideal farmland moisture band; NaN if the crop has none (vanilla growth).</summary>
+        public float IdealMin = float.NaN, IdealMax = float.NaN;
+        public bool HasBand => !float.IsNaN(IdealMin);
     }
 
     /// <summary>Works out which family every crop block (vanilla or modded) belongs to.</summary>
@@ -21,6 +24,9 @@ namespace BlightBlossom.Disease
         readonly Dictionary<int, CropInfo> byBlockId = new Dictionary<int, CropInfo>();
         readonly List<(string family, string pattern)> patterns = new List<(string, string)>();
         readonly List<string> excludes = new List<string>();
+        readonly Dictionary<string, float[]> familyBands = new Dictionary<string, float[]>();
+        readonly List<(string pattern, float[] band)> cropBands = new List<(string, float[])>();
+        readonly Dictionary<string, CropInfo> byType = new Dictionary<string, CropInfo>();
 
         public IEnumerable<CropInfo> All => byBlockId.Values;
 
@@ -33,7 +39,12 @@ namespace BlightBlossom.Disease
             foreach (var kv in config.Crops.ExtraFamilyPatterns)
                 foreach (var p in kv.Value) patterns.Add((kv.Key, p));
             foreach (var fam in families.Families)
+            {
                 foreach (var p in fam.Patterns) patterns.Add((fam.Code, p));
+                if (fam.IdealMoisture?.Length == 2) familyBands[fam.Code] = fam.IdealMoisture;
+            }
+            foreach (var kv in families.IdealMoisture ?? new Dictionary<string, float[]>())
+                if (kv.Value?.Length == 2) cropBands.Add((kv.Key, kv.Value));
         }
 
         static readonly Regex trailingStage = new Regex("-\\d+$", RegexOptions.Compiled);
@@ -63,9 +74,22 @@ namespace BlightBlossom.Disease
             }
 
             var info = new CropInfo { Block = block, TypeName = type, Family = family };
+            if (family != null)
+            {
+                float[] band = null;
+                foreach (var (pat, b) in cropBands)
+                    if (Wildcard.Match(pat, type) || Wildcard.Match(pat, full)) { band = b; break; }
+                if (band == null) familyBands.TryGetValue(family, out band);
+                if (band != null) { info.IdealMin = band[0]; info.IdealMax = band[1]; }
+            }
             byBlockId[block.BlockId] = info;
+            if (!byType.ContainsKey(type)) byType[type] = info;
             return info;
         }
+
+        /// <summary>Any registered crop block of this type (e.g. "cabbage"), or null.</summary>
+        public CropInfo ByType(string typeName)
+            => typeName != null && byType.TryGetValue(typeName, out var info) ? info : null;
 
         public CropInfo Get(Block block)
         {

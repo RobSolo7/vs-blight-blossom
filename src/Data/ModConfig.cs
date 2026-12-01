@@ -26,6 +26,7 @@ namespace BlightBlossom.Data
         public StrainSettings Strains = new StrainSettings();
         public VisualSettings Visuals = new VisualSettings();
         public IrrigationSettings Irrigation = new IrrigationSettings();
+        public GrowingSettings Growing = new GrowingSettings();
         public CropSettings Crops = new CropSettings();
 
         /// <summary>Per-disease settings, keyed by pathogen code. Filled from pathogens.json on first start.</summary>
@@ -247,6 +248,40 @@ namespace BlightBlossom.Data
 
         /// <summary>In-game hours between rescans of the water around a farmland block.</summary>
         public float RecheckHours = 1f;
+    }
+
+    public class GrowingSettings
+    {
+        /// <summary>
+        /// Crops grow at full speed inside their ideal moisture band (families.json idealMoisture),
+        /// slower when the soil is drier (drought stress) or wetter (roots short of air). Replaces
+        /// vanilla's curve, where wetter is always faster. False = vanilla growth speed.
+        /// </summary>
+        public bool IdealMoistureGrowth = true;
+
+        /// <summary>Growth lost per 0.1 of moisture below the crop's band (0.1 = 10% slower).</summary>
+        public float DroughtSlowdown = 0.2f;
+
+        /// <summary>
+        /// Growth speed while waterlogged (soaked for days), for crops whose band stops short of
+        /// saturation. Brief soaking after rain does no harm: free-draining soil empties in a day or two.
+        /// </summary>
+        public float WaterloggedGrowth = 0.5f;
+
+        /// <summary>Slowest a crop grows from too much or too little water (vanilla still stops growth below 10% moisture).</summary>
+        public float MinGrowth = 0.25f;
+
+        /// <summary>Extra produce for a plant that spent every growth stage in its ideal moisture band (0.25 = +25%). Partial time, partial bonus.</summary>
+        public float IdealMoistureBonus = 0.25f;
+
+        /// <summary>
+        /// Extra produce for the first crop after the farmland grew a different family (the
+        /// break-crop effect). It halves with each repeat of the same family on that block.
+        /// </summary>
+        public float RotationBonus = 0.2f;
+
+        /// <summary>A further bonus when that previous crop was a legume (beans, peas, peanuts and their kin leave the soil richer).</summary>
+        public float AfterLegumeBonus = 0.1f;
     }
 
     public class VisualSettings

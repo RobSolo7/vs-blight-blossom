@@ -1,112 +1,182 @@
 {
+ "seasons": 4,
  "overall": {
   "layout": "Sunken edge and middle",
   "note": "Sunken channels outside two edges and through the middle (90 farmland): beds 4-5 wide.",
-  "avg": 54.0,
-  "wells_avg": 49.2
+  "vs": 0.76,
+  "wells_vs": 0.76,
+  "rain_vs": 0.47
  },
  "best": {
   "spelt": {
    "layout": "Sunken edge and middle",
-   "yield_pct": 52.8,
-   "rain": 27.5,
-   "climate": "Temperate"
+   "vs": 0.78,
+   "rain_vs": 0.46,
+   "climate": "Temperate",
+   "band": [
+    40,
+    75
+   ]
   },
   "rye": {
    "layout": "Sunken edge and middle",
-   "yield_pct": 75.5,
-   "rain": 57.8,
-   "climate": "Cool and wet"
+   "vs": 1.15,
+   "rain_vs": 0.89,
+   "climate": "Cool and wet",
+   "band": [
+    35,
+    70
+   ]
   },
   "rice": {
    "layout": "Level moat",
-   "yield_pct": 77.0,
-   "rain": 72.8,
-   "climate": "Hot and humid"
+   "vs": 1.02,
+   "rain_vs": 0.99,
+   "climate": "Hot and humid",
+   "band": [
+    70,
+    100
+   ]
   },
   "cabbage": {
-   "layout": "Four wells",
-   "yield_pct": 53.7,
-   "rain": 45.2,
-   "climate": "Cool and wet"
+   "layout": "Sunken edge and middle",
+   "vs": 0.59,
+   "rain_vs": 0.52,
+   "climate": "Cool and wet",
+   "band": [
+    50,
+    80
+   ]
   },
   "turnip": {
-   "layout": "Four wells",
-   "yield_pct": 53.7,
-   "rain": 45.2,
-   "climate": "Cool and wet"
+   "layout": "Sunken edge and middle",
+   "vs": 0.59,
+   "rain_vs": 0.52,
+   "climate": "Cool and wet",
+   "band": [
+    50,
+    80
+   ]
   },
   "carrot": {
    "layout": "Sunken edge and middle",
-   "yield_pct": 60.5,
-   "rain": 30.0,
-   "climate": "Temperate"
+   "vs": 0.82,
+   "rain_vs": 0.49,
+   "climate": "Temperate",
+   "band": [
+    45,
+    75
+   ]
   },
   "parsnip": {
    "layout": "Four wells",
-   "yield_pct": 65.1,
-   "rain": 54.9,
-   "climate": "Cool and wet"
+   "vs": 0.86,
+   "rain_vs": 0.72,
+   "climate": "Cool and wet",
+   "band": [
+    45,
+    75
+   ]
   },
   "onion": {
    "layout": "Four wells",
-   "yield_pct": 26.2,
-   "rain": 17.1,
-   "climate": "Temperate"
+   "vs": 0.24,
+   "rain_vs": 0.15,
+   "climate": "Temperate",
+   "band": [
+    40,
+    70
+   ]
   },
   "soybean": {
    "layout": "Sunken edge and middle",
-   "yield_pct": 58.8,
-   "rain": 7.8,
-   "climate": "Warm and dry"
+   "vs": 0.91,
+   "rain_vs": 0.18,
+   "climate": "Warm and dry",
+   "band": [
+    40,
+    70
+   ]
   },
   "peanut": {
-   "layout": "Sunken edge and middle",
-   "yield_pct": 58.8,
-   "rain": 7.8,
-   "climate": "Warm and dry"
+   "layout": "Two deep channels",
+   "vs": 1.01,
+   "rain_vs": 0.2,
+   "climate": "Warm and dry",
+   "band": [
+    35,
+    65
+   ]
   },
   "pumpkin": {
    "layout": "Two deep channels",
-   "yield_pct": 49.5,
-   "rain": 7.3,
-   "climate": "Warm and dry"
+   "vs": 0.73,
+   "rain_vs": 0.13,
+   "climate": "Warm and dry",
+   "band": [
+    45,
+    75
+   ]
   },
   "bellpepper": {
    "layout": "Two deep channels",
-   "yield_pct": 50.6,
-   "rain": 7.9,
-   "climate": "Warm and dry"
+   "vs": 0.76,
+   "rain_vs": 0.14,
+   "climate": "Warm and dry",
+   "band": [
+    45,
+    75
+   ]
   },
   "sunflower": {
-   "layout": "Sunken edge and middle",
-   "yield_pct": 53.8,
-   "rain": 7.9,
-   "climate": "Warm and dry"
+   "layout": "Two deep channels",
+   "vs": 1.01,
+   "rain_vs": 0.2,
+   "climate": "Warm and dry",
+   "band": [
+    35,
+    70
+   ]
   },
   "flax": {
-   "layout": "Sunken edge and middle",
-   "yield_pct": 35.6,
-   "rain": 22.5,
-   "climate": "Temperate"
+   "layout": "Two sunken channels",
+   "vs": 0.38,
+   "rain_vs": 0.26,
+   "climate": "Temperate",
+   "band": [
+    40,
+    70
+   ]
   },
   "amaranth": {
-   "layout": "Two level channels",
-   "yield_pct": 67.6,
-   "rain": 8.0,
-   "climate": "Warm and dry"
+   "layout": "Sunken edge and middle",
+   "vs": 1.23,
+   "rain_vs": 0.22,
+   "climate": "Warm and dry",
+   "band": [
+    30,
+    65
+   ]
   },
   "cassava": {
-   "layout": "Level moat",
-   "yield_pct": 78.4,
-   "rain": 75.7,
-   "climate": "Hot and humid"
+   "layout": "Four wells",
+   "vs": 1.14,
+   "rain_vs": 1.1,
+   "climate": "Hot and humid",
+   "band": [
+    30,
+    65
+   ]
   },
   "pineapple": {
    "layout": "Four wells",
-   "yield_pct": 59.8,
-   "rain": 55.4,
-   "climate": "Hot and humid"
+   "vs": 0.87,
+   "rain_vs": 0.79,
+   "climate": "Hot and humid",
+   "band": [
+    25,
+    60
+   ]
   }
  },
  "mixed": {
@@ -114,24 +184,26 @@
    "crops": [
     "spelt",
     "turnip",
-    "soybean",
-    "carrot"
+    "rye",
+    "soybean"
    ],
+   "note": "grain, roots, grain, legume: the Norfolk four-course",
    "climate": "Temperate",
-   "rotated": 60.7,
-   "unrotated": 54.1,
+   "rotated_vs": 1.33,
+   "unrotated_vs": 0.82,
    "layout": "Sunken edge and middle"
   },
   "warm": {
    "crops": [
     "spelt",
-    "peanut",
-    "pumpkin",
-    "sunflower"
+    "sunflower",
+    "amaranth",
+    "peanut"
    ],
+   "note": "grain, sunflower, amaranth, legume",
    "climate": "Warm and dry",
-   "rotated": 58.3,
-   "unrotated": 52.9,
+   "rotated_vs": 1.48,
+   "unrotated_vs": 0.99,
    "layout": "Sunken edge and middle"
   },
   "tropical": {
@@ -141,9 +213,10 @@
     "cassava",
     "pineapple"
    ],
+   "note": "rice, legume, cassava, pineapple",
    "climate": "Hot and humid",
-   "rotated": 69.8,
-   "unrotated": 66.3,
+   "rotated_vs": 1.25,
+   "unrotated_vs": 0.93,
    "layout": "Sunken edge and middle"
   }
  }

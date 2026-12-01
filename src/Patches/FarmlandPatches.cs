@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using BlightBlossom.Client;
 using BlightBlossom.Disease;
@@ -68,7 +69,7 @@ namespace BlightBlossom.Patches
         {
             var config = BlightBlossomModSystem.Instance?.Config;
             if (config == null) return;
-            DiseaseEngine.AppendInfo(__instance, dsc, config.Lime.DefaultSoilPh, config.Soil.ShowInInfoAbove);
+            DiseaseEngine.AppendInfo(__instance, dsc, config);
         }
     }
 
@@ -93,6 +94,28 @@ namespace BlightBlossom.Patches
         {
             if (!(__instance is BlockEntityFarmland be) || be.Api?.Side != EnumAppSide.Server) return;
             BlightBlossomModSystem.Engine?.OnMoistureUpdated(be, totalDays);
+        }
+    }
+
+    /// <summary>
+    /// Growth speed: crops with an ideal moisture band grow at full speed inside it and slower when
+    /// too dry or waterlogged, instead of vanilla's "wetter is always faster". Also shown in the
+    /// vanilla info panel's growth speed, on both sides (the band is synced with the farmland data).
+    /// </summary>
+    [HarmonyPatch(typeof(BlockEntitySoilNutrition), nameof(BlockEntitySoilNutrition.GetGrowthRate))]
+    public static class Patch_SoilNutrition_GetGrowthRate
+    {
+        public static void Postfix(BlockEntitySoilNutrition __instance, ref float __result)
+        {
+            if (!(__instance is BlockEntityFarmland be)) return;
+            var config = BlightBlossomModSystem.Instance?.Config;
+            if (config?.Growing == null || !config.Growing.IdealMoistureGrowth) return;
+            if (!FieldStore.TryGet(be, out var st) || !st.HasBand) return;
+
+            float m = be.MoistureLevel;
+            float vanillaMoist = (float)Math.Pow(Math.Max(0.01, m * 100 / 70 - 0.143), 0.35);   // as in GetGrowthRate
+            if (vanillaMoist <= 0) return;
+            __result = __result / vanillaMoist * DiseaseEngine.GrowthFactor(m, st.IdealMin, st.IdealMax, st.Waterlogged, config.Growing, config.Disease.WaterloggedAbove);
         }
     }
 

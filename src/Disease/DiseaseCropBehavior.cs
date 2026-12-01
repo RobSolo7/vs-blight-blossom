@@ -27,6 +27,8 @@ namespace BlightBlossom.Disease
             // The seed is still in the slot at this point, so its strain can be read.
             var st = FieldStore.Get(be);
             st.ClearCrop();
+            var crop = BlightBlossomModSystem.Engine?.Crops.Get(block);
+            if (crop != null) st.Planted(crop.TypeName, crop.Family, crop.IdealMin, crop.IdealMax);
             if (BlightBlossomModSystem.Instance?.Config?.Strains?.Enabled != false
                 && Strains.StrainCatalog.TryGetStrain(itemslot?.Itemstack, out var strain, out var disease))
             {

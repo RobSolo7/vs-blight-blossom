@@ -15,11 +15,17 @@ namespace BlightBlossom.Data
         /// Lets crops from other mods join a family automatically.
         /// </summary>
         public string[] Patterns = new string[0];
+
+        /// <summary>Farmland moisture band (min, max, 0-1) the family grows best in. Null = no preference.</summary>
+        public float[] IdealMoisture;
     }
 
     public class FamiliesFile
     {
         public FamilyDef[] Families = new FamilyDef[0];
+
+        /// <summary>Crop patterns whose ideal moisture differs from their family's, e.g. rice.</summary>
+        public Dictionary<string, float[]> IdealMoisture = new Dictionary<string, float[]>();
 
         /// <summary>Crop patterns that should never get diseases (e.g. medicinal plants).</summary>
         public string[] Exclude = new string[0];
