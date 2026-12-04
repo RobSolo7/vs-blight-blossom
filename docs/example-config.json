@@ -71,7 +71,7 @@
     "MaxLevel": 0.95,
     "MaxSunken": 0.68,
     "MaxDeep": 0.47,
-    "RecheckHours": 1.0
+    "RecheckHours": 3.0
   },
   "Growing": {
     "IdealMoistureGrowth": true,

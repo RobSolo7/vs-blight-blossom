@@ -383,13 +383,15 @@ static class Program
                   && (float)mig.Pathogens["whiterot"]["Ph"]["DecayMul"] == 2f, "0.1 config: clubroot's old lime decay reset, player's own tuning elsewhere kept");
 
             // Config from 0.2.0: old water defaults move to the new ones, a player's own tuning stays
-            var w020 = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Irrigation\": { \"Strength\": 3.0, \"Reach\": 0.85, \"MaxDistance\": 4, \"MaxSunken\": 0.8, \"MaxDeep\": 0.45 } }");
-            var wOwn = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Irrigation\": { \"Strength\": 3.0, \"Reach\": 1.2, \"MaxDistance\": 4, \"MaxSunken\": 0.7, \"MaxDeep\": 0.45 } }");
+            var w020 = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Irrigation\": { \"Strength\": 3.0, \"Reach\": 0.85, \"MaxDistance\": 4, \"MaxSunken\": 0.8, \"MaxDeep\": 0.45, \"RecheckHours\": 1.0 } }");
+            var wOwn = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Irrigation\": { \"Strength\": 3.0, \"Reach\": 1.2, \"MaxDistance\": 4, \"MaxSunken\": 0.7, \"MaxDeep\": 0.45, \"RecheckHours\": 2.0 } }");
             var wDef = new IrrigationSettings();
             Check(w020.Irrigation.Reach == wDef.Reach && w020.Irrigation.Strength == wDef.Strength && w020.Irrigation.MaxDistance == wDef.MaxDistance
                   && w020.Irrigation.MaxSunken == wDef.MaxSunken && w020.Irrigation.MaxDeep == wDef.MaxDeep
                   && wOwn.Irrigation.Reach == 1.2f && wOwn.Irrigation.Strength == 3f && wOwn.Irrigation.MaxSunken == 0.7f && wOwn.Irrigation.MaxDeep == wDef.MaxDeep,
                 "0.2.0 config: old water defaults move to the new even-field ones, a player's own water tuning is kept");
+            Check(wDef.RecheckHours == 3f && w020.Irrigation.RecheckHours == 3f && wOwn.Irrigation.RecheckHours == 2f,
+                "0.2.0 config: water rescans move from every hour to every 3 hours, a player's own interval is kept");
 
             // Discovery storage
             var set = BlightBlossom.Discovery.DiscoveryServer.Parse("clubroot, takeall,,lateblight");
@@ -420,6 +422,12 @@ static class Program
             Check(F(new (int, int, int)[0]) == 0 && F(new[] { (9, 0, 0) }) == 0, "no water, or water too far: nothing");
             Check(Math.Abs(BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(0.75f) - 1f) < 1e-5
                   && BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(1f) == 0, "floor converts to vanilla's 1 - distance/4");
+            double Due(double roll) => BlightBlossom.Irrigation.WaterModel.NextDue(100, w, roll) - 100;
+            var rng = new Random(7);
+            var gaps = Enumerable.Range(0, 2000).Select(_ => Due(rng.NextDouble())).ToList();
+            Check(Due(0) == 1.5 && Due(1) == 4.5 && gaps.Min() >= 1.5 && gaps.Max() <= 4.5 && Math.Abs(gaps.Average() - 3) < 0.1
+                  && gaps.Select(g => Math.Round(g, 1)).Distinct().Count() > 20,
+                $"water rescans come every 3 in-game hours on average, each block 1.5-4.5 h apart so a farm's blocks don't rescan together (mean {gaps.Average():0.00} h)");
         }
 
         Console.WriteLine("9. Growing well");

@@ -37,7 +37,7 @@ Create a **new** world (creative, flat, default climate) in the test game.
 
 ## 2. Water model
 
-Build these on flat ground, each at least 10 blocks from the others (water now reaches 8 blocks). Till farmland, leave it **unplanted**, and wait about an in-game hour (the mod rescans water hourly). Read the floor from `/blight info` ("ground water keeps it at N%"), and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
+Build these on flat ground, each at least 10 blocks from the others (water now reaches 8 blocks). Till farmland, leave it **unplanted**, and wait about 5 in-game hours (each block rescans its water every 1.5-4.5 hours), or quit and reload the world to rescan straight away. Read the floor from `/blight info` ("ground water keeps it at N%"), and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
 
 New farmland starting at or near 100% is vanilla, not a bug: on its first update it takes in the last 4 days of rain if it's open to the sky. That wetness dries off by about 25% a day down to the floor. Build the roof **before** tilling or placing the farmland to avoid it, or skip 4 days with `/time` and the info panel's moisture settles on the floor.
 

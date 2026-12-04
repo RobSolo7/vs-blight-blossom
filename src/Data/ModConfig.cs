@@ -250,8 +250,12 @@ namespace BlightBlossom.Data
         /// <summary>Highest moisture from water two blocks below: capillary rise only (about 45% across a field; rain does the rest).</summary>
         public float MaxDeep = 0.47f;
 
-        /// <summary>In-game hours between rescans of the water around a farmland block.</summary>
-        public float RecheckHours = 1f;
+        /// <summary>
+        /// In-game hours between rescans of the water around a farmland block, on average: each block
+        /// waits a random 50-150% of it so a farm's blocks don't all rescan at once. Water dug or
+        /// drained nearby takes about this long to show, as a real water table takes hours to respond.
+        /// </summary>
+        public float RecheckHours = 3f;
     }
 
     public class GrowingSettings

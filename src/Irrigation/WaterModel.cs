@@ -52,13 +52,22 @@ namespace BlightBlossom.Irrigation
         /// <summary>The vanilla code takes a water distance and turns it into a floor of 1 - distance/4.</summary>
         public static float FloorToVanillaDistance(float floor) => 4f * (1f - GameMath.Clamp(floor, 0f, 1f));
 
-        class Cached { public double Hours = -1; public float Floor; }
+        class Cached { public double Hours = -1; public double Due = -1; public float Floor; }
         static readonly ConditionalWeakTable<BlockEntitySoilNutrition, Cached> cache = new ConditionalWeakTable<BlockEntitySoilNutrition, Cached>();
 
         /// <summary>
+        /// When the next rescan is due: <see cref="IrrigationSettings.RecheckHours"/> on average, but
+        /// each block gets a random 50-150% of it, so a farm's blocks drift apart and don't all rescan
+        /// in the same tick. <paramref name="roll"/> is 0..1.
+        /// </summary>
+        public static double NextDue(double now, IrrigationSettings s, double roll)
+            => now + Math.Max(0.1, s.RecheckHours) * (0.5 + GameMath.Clamp(roll, 0, 1));
+
+        /// <summary>
         /// Moisture floor for this farmland from the water around it, or null if a neighbouring
-        /// chunk isn't loaded yet (then vanilla's own value is kept until it is). Rescanned at most
-        /// once per <see cref="IrrigationSettings.RecheckHours"/> in-game hours.
+        /// chunk isn't loaded yet (then vanilla's own value is kept until it is). Rescanned about
+        /// once per <see cref="IrrigationSettings.RecheckHours"/> in-game hours (see <see cref="NextDue"/>):
+        /// a ground water table takes hours to respond to a new or drained ditch anyway.
         /// </summary>
         public static float? FloorAt(BlockEntitySoilNutrition be, IrrigationSettings s)
         {
@@ -66,7 +75,7 @@ namespace BlightBlossom.Irrigation
             if (api == null || be.Pos == null) return null;
             double now = api.World.Calendar.TotalHours;
             var c = cache.GetValue(be, _ => new Cached());
-            if (c.Hours >= 0 && now - c.Hours < Math.Max(0.1, s.RecheckHours) && now >= c.Hours) return c.Floor;
+            if (c.Hours >= 0 && now < c.Due && now >= c.Hours) return c.Floor;
 
             var ba = api.World.BlockAccessor;
             int r = Math.Max(1, s.MaxDistance);
@@ -89,6 +98,7 @@ namespace BlightBlossom.Irrigation
             }
             c.Floor = Floor(water, s);
             c.Hours = now;
+            c.Due = NextDue(now, s, api.World.Rand.NextDouble());
             return c.Floor;
         }
     }

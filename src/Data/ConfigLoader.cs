@@ -115,6 +115,8 @@ namespace BlightBlossom.Data
             }
             if (irr.Value<float?>("MaxSunken") == 0.8f) irr["MaxSunken"] = 0.68f;
             if (irr.Value<float?>("MaxDeep") == 0.45f) irr["MaxDeep"] = 0.47f;
+            // Each rescan now reads 4x the blocks, so rescan less often (and a water table is slow anyway).
+            if (irr.Value<float?>("RecheckHours") == 1f) irr["RecheckHours"] = 3f;
         }
 
         public static string Serialize(BlightConfig cfg) => JsonConvert.SerializeObject(cfg, Formatting.Indented);

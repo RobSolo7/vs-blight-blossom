@@ -128,7 +128,7 @@ Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`)
 | `MaxLevel` | 0.95 | Highest moisture from water level with the farmland: the water table is in the root zone, so it can waterlog. |
 | `MaxSunken` | 0.68 | Highest moisture from water one block below: moist but drained. |
 | `MaxDeep` | 0.47 | Highest moisture from water two blocks below: capillary rise only. |
-| `RecheckHours` | 1 | In-game hours between rescans of the water around a farmland block. Raise it if big farms cause lag: each rescan reads every block within `MaxDistance`. |
+| `RecheckHours` | 3 | In-game hours between rescans of the water around a farmland block, on average: each block waits a random 50-150% of it, so a farm's blocks don't all rescan at once. New or drained water nearby takes about this long to show, as a real water table takes hours to respond. Raise it if big farms cause lag: each rescan reads every block within `MaxDistance`. |
 
 Only fresh water counts. Frozen water doesn't. Salt water still harms crops as in vanilla.
 

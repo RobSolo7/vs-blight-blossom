@@ -8,6 +8,7 @@
 - New defaults: `Irrigation.Strength` 0.4, `Reach` 5, `MaxDistance` 8, `MaxSunken` 0.68, `MaxDeep` 0.47. Config files still on the 0.2.0 water defaults are updated automatically; values you changed yourself are kept.
 - Irrigation layouts (handbook, wiki and docs/IRRIGATION.md): the best field for each crop, and four-crop rotations for each field in each climate, so every crop in a rotation suits the ground it shares.
 - Shallow-rooted crops need moister soil to grow at full speed: brassicas, alliums, nightshades and lettuce from 55%, umbellifers and cucurbits from 50% (FAO-56 depletion fractions). Deep-rooted grains and legumes are unchanged. Wetter is never faster in itself: inside the band growth is full speed, and the wetter the soil the more the root diseases like it.
+- Water is rescanned every 3 in-game hours on average instead of every hour, with each farmland block at its own random 1.5-4.5 h so a farm doesn't rescan all at once (each rescan now reads four times as many blocks). A ditch you dig or drain takes a few hours to show, as a real water table would. `Irrigation.RecheckHours` 1 becomes 3 when updating an untouched config.
 - Existing farms: rows beside a sunken ditch get drier (about 65% instead of 75%) and rows further out wetter. Vegetables on rain-only ground may now grow slower.
 
 ## 0.2.1
