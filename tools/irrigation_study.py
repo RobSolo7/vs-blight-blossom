@@ -21,6 +21,7 @@ layouts are compared under real disease pressure. Results are averaged over seve
 Writes:
   docs/IRRIGATION.md                    the results and recommended layouts
   docs/moddb/irrigation-1280.png        layouts picture for the mod database page
+  docs/moddb/vs-vanilla-1600.png        every crop vs vanilla, farmed well in its own climate
   build/irrigation-results.json         raw numbers
   tools/irrigation-summary.json         short summary for the in-game handbook page
 Usage:  python tools/irrigation_study.py [--quick | --draw-only]   (--draw-only rewrites the markdown and picture from build/)
@@ -679,6 +680,7 @@ def main():
         write_markdown(saved["table"], saved["mixed"])
         write_summary(saved["table"], saved["mixed"])
         draw(saved["table"], saved["mixed"])
+        draw_vs_vanilla(saved["table"], saved["mixed"])
         return
     quick = "--quick" in sys.argv
     seeds = list(range(3 if quick else 8))
@@ -725,6 +727,7 @@ def main():
     write_markdown(table, mixed)
     write_summary(table, mixed)
     draw(table, mixed)
+    draw_vs_vanilla(table, mixed)
     print("Wrote docs/IRRIGATION.md and docs/moddb/irrigation-1280.png")
 
 
@@ -1177,17 +1180,81 @@ def findings(table, mixed):
     return out
 
 
-def draw(table, mixed):
-    from PIL import Image, ImageDraw, ImageFont
+def pil_font(size, bold=False):
+    """DejaVu Sans where it's installed (Linux), else Segoe UI or Arial (Windows)."""
+    from PIL import ImageFont
+    for p in (f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf",
+              f"C:/Windows/Fonts/{'segoeuib' if bold else 'segoeui'}.ttf", f"C:/Windows/Fonts/{'arialbd' if bold else 'arial'}.ttf"):
+        try:
+            return ImageFont.truetype(p, size)
+        except OSError:
+            pass
+    return ImageFont.load_default()
 
-    def font(size, bold=False):
-        for p in (f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf",
-                  f"C:/Windows/Fonts/{'segoeuib' if bold else 'segoeui'}.ttf", f"C:/Windows/Fonts/{'arialbd' if bold else 'arial'}.ttf"):
-            try:
-                return ImageFont.truetype(p, size)
-            except OSError:
-                pass
-        return ImageFont.load_default()
+
+def vs_vanilla_rows(table, mixed):
+    """Per crop, in its home climate: its best rotation (the one where it yields most) vs vanilla, and
+    the same crop grown alone on its best even field vs vanilla. Sorted best first."""
+    rows = []
+    for crop, home in CROPS.items():
+        m = mixed[home]
+        t = m["trials"][m["cover"][crop]]
+        cs = t["crop"][crop]
+        alone = table[crop][best_field(table[crop])]["yield_pct"] / VANILLA[crop]["yield_pct"]
+        rows.append(dict(crop=crop, home=home, rotated=cs["vs"], harvest=cs["yield_pct"], alone=alone,
+                         field=LAYOUTS[t["layout"]]["name"], crops=t["crops"]))
+    return sorted(rows, key=lambda r: -r["rotated"])
+
+
+def draw_vs_vanilla(table, mixed):
+    """docs/moddb/vs-vanilla-1600.png: every crop vs vanilla, farmed well in its own climate."""
+    from PIL import Image, ImageDraw
+    font = pil_font
+    rows = vs_vanilla_rows(table, mixed)
+    W, H = 1600, 900
+    img = Image.new("RGB", (W, H), (38, 33, 24))
+    d = ImageDraw.Draw(img)
+    NAME = {"bellpepper": "Pepper"}
+    PAPER, MUTED, ACCENT, GREY, GRID = (240, 232, 212), (196, 180, 140), (214, 150, 60), (112, 100, 78), (70, 62, 48)
+    beat = sum(r["rotated"] > 1 for r in rows)
+    d.text((48, 30), "Farm well, beat vanilla with every crop", fill=PAPER, font=font(42, True))
+    d.text((48, 88), f"Each crop in its own climate, rotated on the field that suits it: {beat} of {len(rows)} beat vanilla, "
+           f"{min(r['rotated'] for r in rows):.2f}x to {max(r['rotated'] for r in rows):.2f}x. "
+           f"Four seasons, disease, heat and cold counted.", fill=MUTED, font=font(22))
+
+    x0, x1, y0, y1 = 100, W - 110, 175, H - 150
+    vmax = 1.6
+    y = lambda v: y1 - (y1 - y0) * min(v, vmax) / vmax
+    for v in (0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5):
+        d.line([(x0, y(v)), (x1, y(v))], fill=GRID if v != 1.0 else PAPER, width=1 if v != 1.0 else 2)
+        d.text((x0 - 14, y(v)), f"{v:.2f}x", fill=MUTED if v != 1.0 else PAPER, font=font(17), anchor="rm")
+    d.text((x1 + 12, y(1.0)), "vanilla", fill=PAPER, font=font(18, True), anchor="lm")
+
+    slot = (x1 - x0) / len(rows)
+    bw, aw = slot * 0.46, slot * 0.18
+    for i, r in enumerate(rows):
+        cx = x0 + slot * (i + 0.5)
+        # grown alone, never moved (thin, behind)
+        d.rectangle([cx + bw / 2 - aw + 4, y(r["alone"]), cx + bw / 2 + 4, y1], fill=GREY)
+        # rotated in its climate
+        d.rectangle([cx - bw / 2 - 2, y(r["rotated"]), cx + bw / 2 - 2 - aw + 2, y1], fill=ACCENT if r["rotated"] > 1 else GREY)
+        d.text((cx - aw / 2, y(r["rotated"]) - 7), f"{r['rotated']:.2f}", fill=PAPER, font=font(17, True), anchor="mb")
+        d.text((cx, y1 + 12), NAME.get(r["crop"], r["crop"].capitalize()), fill=PAPER, font=font(16, True), anchor="mt")
+        d.text((cx, y1 + 40), CLIMATES[r["home"]]["name"].split(" ")[0].lower(), fill=MUTED, font=font(16), anchor="mt")
+        d.text((cx, y1 + 62), r["field"].split(" ")[0].lower(), fill=MUTED, font=font(16), anchor="mt")
+
+    ly = H - 36
+    d.rectangle([48, ly - 11, 70, ly + 11], fill=ACCENT)
+    d.text((80, ly), "rotated every harvest, on the even field that suits it, in its own climate", fill=MUTED, font=font(19), anchor="lm")
+    d.rectangle([900, ly - 11, 914, ly + 11], fill=GREY)
+    d.text((924, ly), "the same crop grown alone, never moved", fill=MUTED, font=font(19), anchor="lm")
+    os.makedirs(os.path.join(ROOT, "docs", "moddb"), exist_ok=True)
+    img.save(os.path.join(ROOT, "docs", "moddb", "vs-vanilla-1600.png"))
+
+
+def draw(table, mixed):
+    from PIL import Image, ImageDraw
+    font = pil_font
 
     W, H = 1280, 760
     img = Image.new("RGB", (W, H), (38, 33, 24))
