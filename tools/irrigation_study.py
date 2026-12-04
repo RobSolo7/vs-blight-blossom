@@ -88,6 +88,36 @@ CROPS = {
     "flax": "temperate", "amaranth": "warm", "cassava": "tropical", "pineapple": "tropical",
 }
 
+# Vanilla crop temperature limits (assets/survival/blocktypes/plant/crop/*.json in 1.22.7, cropProps):
+# (coldDamageBelow, heatDamageAbove, damageGrowthStuntMul). None = the crop sets no limit (spelt,
+# soybean, sunflower, flax, pumpkin, bellpepper; onion and cabbage set only one). A crop that spends
+# time past a limit while growing is "damaged": its harvest is multiplied by damageGrowthStuntMul, and
+# more than 48 hours of accumulated exposure kills it (exposure counts up 1 per hour, back down 0.1
+# per hour outside the limits), as BlockEntityFarmland.updateCropDamage. Most crops set no
+# damageGrowthStuntMul; the game's default for it is 0, which would make any damage wipe out the
+# harvest, so 0.5 is assumed for those.
+CROP_TEMP = {
+    "rye": (-12, 27, 0.75), "rice": (8, 46, 0.5), "cabbage": (None, 35, 0.5), "turnip": (None, 27, 0.5),
+    "carrot": (-10, 32, 0.75), "parsnip": (-10, 32, 0.75), "onion": (-1, None, 0.5), "peanut": (10, 42, 0.5),
+    "amaranth": (6, 42, 0.5), "cassava": (4, 44, 0.5), "pineapple": (6, 48, 0.5),
+}
+CROP_DEATH_HOURS = 48
+DIURNAL = 4.0               # day/night swing either side of the daily mean, degrees (an assumption)
+DELAY_GROWTH_BELOW = 10     # assets/survival/config/farming.json: growth slows below this...
+LOSS_PER_DEGREE = 0.1       # ...by this much per degree
+
+
+def hourly_temps(temps):
+    """Daily mean temperatures to hourly ones: warmest mid-afternoon, coolest before dawn."""
+    h = np.arange(len(temps) * 24)
+    return np.repeat(temps, 24) + DIURNAL * np.sin(2 * np.pi * ((h % 24) - 9) / 24)
+
+
+def temp_growth(t):
+    """Vanilla's chance a growth step isn't paused by cold (BlockEntityFastForwardGrowth): 1 above 10 degrees."""
+    return np.clip(1 + (t - DELAY_GROWTH_BELOW) * LOSS_PER_DEGREE, 0, 1)
+
+
 # Growing-season weather. rain = the region's yearly rainfall (0..1, as in world generation).
 CLIMATES = {
     "cool":      dict(name="Cool and wet",  temp=13, tsd=4, rain=0.70, wet=0.40),
@@ -350,6 +380,8 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
     region = CLIMATES[climate]["rain"]
     recent = np.convolve(rain, np.ones(48) / 48)[:len(rain)]
     air = np.array([air_dampness(region, x) for x in recent])
+    temp_h = hourly_temps(temps)
+    cold_growth = temp_growth(temp_h)
     growing = np.ones(days * 24, dtype=bool)
     for k in range(seasons - 1):
         start = (k * (SEASON_DAYS + WINTER_DAYS) + SEASON_DAYS) * 24
@@ -367,7 +399,7 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
                 if not growing[h]:
                     prog = 0.0
                     continue
-                prog += (growth_speed(m[h]) if band is None else growth_factor(m[h], band, logged[h])) / STAGE_HOURS
+                prog += (growth_speed(m[h]) if band is None else growth_factor(m[h], band, logged[h])) * cold_growth[h] / STAGE_HOURS
                 if prog >= 1:
                     prog -= 1
                     events.append(h)
@@ -393,6 +425,25 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
     prev_fam = np.full((N, N), None, dtype=object)
     rotated = np.zeros((N, N), dtype=bool); after_legume = np.zeros((N, N), dtype=bool)
     repeats = np.zeros((N, N))   # harvests of this family in a row since the break
+    # Vanilla crop temperature damage: hours of exposure (net of recovery), and whether it happened.
+    exposure = {crop: (temp_h < (lim[0] if lim[0] is not None else -999)) | (temp_h > (lim[1] if lim[1] is not None else 999))
+                for crop, lim in CROP_TEMP.items()}
+    dmg = np.zeros((N, N)); stunted = np.zeros((N, N), dtype=bool)
+    since = np.zeros((N, N), dtype=int)   # hour the block's damage was last brought up to date
+    temp_deaths = 0
+    # Per crop: plantings that ended (harvested, died or lost to winter), what they yielded, heat/cold deaths.
+    crop_ended, crop_units, crop_temp_dead = {}, {}, {}
+
+    def tally_end(mask, units=None):
+        for c in {crop_grid[r, cc] for r, cc in zip(*np.nonzero(mask))}:
+            sel = mask & (crop_grid == c)
+            crop_ended[c] = crop_ended.get(c, 0) + int(sel.sum())
+            if units is not None:
+                crop_units[c] = crop_units.get(c, 0.0) + float(units[sel].sum())
+
+    def stunt(mask):
+        mul = np.array([[CROP_TEMP.get(crop_grid[r, c], (None, None, 1))[2] for c in range(N)] for r in range(N)])
+        return np.where(mask & stunted, mul, 1.0)
     fam_grid = lambda g: np.array([[family_of(g[r, c]) if g[r, c] else None for c in range(N)] for r in range(N)], dtype=object)
     fams = fam_grid(crop_grid)
 
@@ -454,6 +505,7 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
         while season_idx < len(season_starts) and h >= season_starts[season_idx]:
             # Winter took whatever was still growing; sick plants rot into the soil. Replant everything.
             season_idx += 1
+            tally_end(farm)
             for p in pathogens:
                 mask = farm & ~dead & (path == p["code"])
                 if mask.any():
@@ -473,6 +525,7 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
             after_legume[changed] = (prev_fam == "legumes")[changed]
             repeats[changed] = 0
             ideal_cnt[:] = 0; stage_cnt[:] = 0
+            dmg[:] = 0; stunted[:] = False; since[:] = season_starts[season_idx - 1]
         decay(h)
         m, logged, _ = classes[key]
         f, crop_here = key
@@ -483,6 +536,33 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
             continue
         band = band_of(crop_here)
         alive = cls & ~dead
+        # Temperature damage over the hours since these blocks were last updated.
+        exp = exposure.get(crop_here)
+        if exp is not None and alive.any():
+            for start in np.unique(since[alive]):
+                grp = alive & (since == start)
+                window = exp[start:h][growing[start:h]]
+                if not window.any():
+                    dmg[grp] = np.maximum(0, dmg[grp] - 0.1 * len(window))
+                    continue
+                acc = dmg[grp]
+                for e in window:
+                    acc = acc + 1 if e else np.maximum(0, acc - 0.1)
+                dmg[grp] = acc
+                stunted[grp] = True
+            died = alive & (dmg > CROP_DEATH_HOURS)
+            if died.any():
+                for p in pathogens:
+                    sick = died & (path == p["code"])
+                    if sick.any():
+                        deposit(sick, sev, p["code"])
+                temp_deaths += int(died.sum())
+                crop_temp_dead[crop_here] = crop_temp_dead.get(crop_here, 0) + int(died.sum())
+                dead |= died
+                path[died] = ""
+                sev[died] = 0
+                alive &= ~died
+        since[cls] = h
         stage_cnt[alive] += 1
         if in_band(m[h], band, logged[h]):
             ideal_cnt[alive] += 1
@@ -544,25 +624,29 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
         if together:
             ripe = farm & (stage > STAGES) if (stage[farm] > STAGES).all() else np.zeros_like(farm)
         if ripe.any():
+            before = harvest.copy()
             for p in pathogens:
                 code = p["code"]
                 mask = ripe & ~dead & (path == code)
                 if not mask.any():
                     continue
                 maxloss = 0.8 if p.get("effect") == "lethal" else p.get("maxYieldLoss", 0.5)
-                harvest[mask] += (1 - np.minimum(1, sev[mask]) * maxloss) * (1 + bonus(mask)[mask])
+                harvest[mask] += (1 - np.minimum(1, sev[mask]) * maxloss) * (1 + bonus(mask)[mask]) * stunt(mask)[mask]
                 deposit(mask, sev, code)
                 infected_harvests += int(mask.sum())
             clean = ripe & ~dead & (path == "")
-            harvest[clean] += 1 + bonus(clean)[clean]
+            harvest[clean] += (1 + bonus(clean)[clean]) * stunt(clean)[clean]
             total_harvests += int(ripe.sum())
+            tally_end(ripe, harvest - before)
+            dmg[ripe] = 0; stunted[ripe] = False; since[ripe] = h
             replanted(ripe)
             path[ripe] = ""
             sev[ripe] = 0
             stage[ripe] = 1
             dead[ripe] = False
 
-    return dict(harvest=harvest, infected=infected_harvests, harvests=total_harvests, deaths=deaths,
+    return dict(harvest=harvest, infected=infected_harvests, harvests=total_harvests, deaths=deaths, temp_deaths=temp_deaths,
+                crop_ended=crop_ended, crop_units=crop_units, crop_temp_dead=crop_temp_dead,
                 speed={(round(k[0], 2), k[1]): len(ev) for k, (_, _, ev) in classes.items()})
 
 
@@ -664,7 +748,14 @@ def write_summary(table, mixed):
         mixed={f"{clim}/{lay}": dict(crops=r["crops"], note=r["note"], climate=CLIMATES[clim]["name"],
                                      rotated_vs=round(r["rotated"] / r["vanilla"], 2), unrotated_vs=round(r["unrotated"] / r["vanilla"], 2),
                                      layout=LAYOUTS[lay]["name"])
-               for clim, m in mixed.items() for lay, r in m["best"].items()})
+               for clim, m in mixed.items() for lay, r in m["best"].items()},
+        cover={CLIMATES[clim]["name"]: [dict(crops=r["crops"], note=r["note"], layout=LAYOUTS[r["layout"]]["name"],
+                                             harvest_pct=r["rotated"], rotated_vs=round(r["rotated"] / r["vanilla"], 2),
+                                             unrotated_vs=round(r["unrotated"] / r["vanilla"], 2),
+                                             best_for=[c for c in CROPS if m["cover"].get(c) == i],
+                                             crop={c: r["crop"][c] for c in CROPS if m["cover"].get(c) == i})
+                                        for i, r in enumerate(m["trials"]) if i in m["cover"].values()]
+               for clim, m in mixed.items()})
     with open(os.path.join(ROOT, "tools", "irrigation-summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)
         f.write("\n")
@@ -708,12 +799,43 @@ TRIALS = {
     ],
     "tropical": [
         dict(layout="drained", crops=["cassava", "peanut", "amaranth", "pineapple"], note="cassava, legume, amaranth, pineapple"),
-        dict(layout="moist", crops=["rice", "cassava", "rice", "peanut"], note="rice, cassava, rice, legume"),
         dict(layout="moist", crops=["rice", "peanut", "cassava", "pineapple"], note="rice, legume, cassava, pineapple"),
         dict(layout="lvlsides", crops=["rice", "rice", "rice", "rice"], note="rice every crop, as in real paddies"),
     ],
 }
 TIERS = ("moist", "drained", "lvlsides")   # the even fields, wettest first except the paddy last
+
+# Rotations that between them hold every crop, tried in every climate on both the drained and the
+# moist field, so every crop has a rotation it fits into everywhere (in some climates a crop just
+# can't do well: too hot, too cold or too dry, and the numbers show it). Each puts a grain, amaranth
+# or other non-host between crops that share a disease. Versions without rye are for hot climates,
+# where rye (heat damage above 27 degrees) dies. No crop twice in one list: the cycle moves each
+# block on to the crop after its current one.
+COVER = [
+    (["spelt", "cabbage", "rye", "soybean"], "grain, greens, grain, legume"),
+    (["spelt", "cabbage", "amaranth", "soybean"], "grain, greens, amaranth, legume"),
+    (["spelt", "turnip", "amaranth", "peanut"], "grain, roots, amaranth, legume"),
+    (["rye", "carrot", "spelt", "onion"], "grain, roots, grain, onion"),
+    (["spelt", "carrot", "amaranth", "onion"], "grain, roots, amaranth, onion"),
+    (["spelt", "parsnip", "rye", "flax"], "grain, roots, grain, flax"),
+    (["spelt", "parsnip", "amaranth", "flax"], "grain, roots, amaranth, flax"),
+    (["spelt", "pumpkin", "rye", "bellpepper"], "grain, pumpkin, grain, pepper"),
+    (["spelt", "pumpkin", "amaranth", "bellpepper"], "grain, pumpkin, amaranth, pepper"),
+    (["spelt", "sunflower", "amaranth", "peanut"], "grain, sunflower, amaranth, legume"),
+    (["rice", "sunflower", "cassava", "pineapple"], "rice, sunflower, cassava, pineapple"),
+    (["cassava", "peanut", "amaranth", "pineapple"], "cassava, legume, amaranth, pineapple"),
+]
+for _clim, _trials in TRIALS.items():
+    _have = {(t["layout"], tuple(t["crops"])) for t in _trials}
+    for _lay in ("drained", "moist"):
+        for _crops, _note in COVER:
+            if (_lay, tuple(_crops)) not in _have:
+                _trials.append(dict(layout=_lay, crops=_crops, note=_note))
+    if ("lvlsides", ("rice",) * 4) not in _have:
+        _trials.append(dict(layout="lvlsides", crops=["rice"] * 4, note="rice every crop, as in real paddies"))
+for _clim, _trials in TRIALS.items():
+    for _t in _trials:   # the cycle finds a block's next crop by name, so a crop may only repeat if it's the only one
+        assert len(set(_t["crops"])) in (1, len(_t["crops"])), f"{_clim}: {_t['crops']} repeats a crop"
 
 
 def quadrant_grid(crops, shift):
@@ -754,10 +876,30 @@ def _mixed_job(args):
     g = np.where(farm, quadrant_grid(crops, 0), None).astype(object)
     r = simulate(layout, g.copy(), climate, seed, tog, vanilla=vanilla, grids=[g] * SEASONS,
                  cycle=list(crops) if mode == "rotated" and len(set(crops)) > 1 else None)
-    return climate, tuple(crops), layout, mode, float(np.nansum(r["harvest"])), r["deaths"]
+    return (climate, tuple(crops), layout, mode, float(np.nansum(r["harvest"])), r["deaths"], r["temp_deaths"],
+            r["crop_ended"], r["crop_units"], r["crop_temp_dead"])
+
+
+def per_crop(rs, crop):
+    """One crop's average yield per planting (1 = a full, healthy harvest) and heat/cold deaths, over runs."""
+    ended = sum(x[7].get(crop, 0) for x in rs)
+    units = sum(x[8].get(crop, 0.0) for x in rs)
+    return (units / ended if ended else 0.0), sum(x[9].get(crop, 0) for x in rs)
 
 
 VANILLA_LAYOUTS = ("wells", "lvlmoat", "lvlin")
+
+
+def crop_stats(rot, van, n):
+    """Each crop in a rotation: its yield per planting (% of a full healthy harvest), vs the same crop in
+    vanilla's best layout, and how many of its plants heat or cold kill per season (whole field)."""
+    out = {}
+    for crop in {c for x in rot for c in x[7]}:
+        y, td = per_crop(rot, crop)
+        vy, _ = per_crop(van, crop)
+        out[crop] = dict(yield_pct=round(100 * y, 1), vs=round(y / vy, 2) if vy else None,
+                         temp_dead=round(td / n / SEASONS, 1))
+    return out
 
 
 def run_mixed(seeds):
@@ -783,11 +925,16 @@ def run_mixed(seeds):
             rot = pick("rotated", t["layout"])
             rows.append(dict(crops=t["crops"], note=t["note"], layout=t["layout"], rotated=pct(rot),
                              unrotated=pct(pick("unrotated", t["layout"])), vanilla=pct(van), vanilla_layout=van[0][2],
-                             dead_per_season=round(sum(x[5] for x in rot) / n / SEASONS, 1)))
+                             dead_per_season=round(sum(x[5] for x in rot) / n / SEASONS, 1),
+                             temp_deaths_per_season=round(sum(x[6] for x in rot) / n / SEASONS, 1),
+                             crop=crop_stats(rot, van, n)))
         rows.sort(key=lambda r: (TIERS.index(r["layout"]), -r["rotated"] / r["vanilla"]))
         best = {lay: max((r for r in rows if r["layout"] == lay), key=lambda r: r["rotated"] / r["vanilla"])
                 for lay in TIERS if any(r["layout"] == lay for r in rows)}
-        out[clim] = dict(climate=clim, trials=rows, best=best)
+        # For every crop, the rotation where that crop itself yields most in this climate.
+        cover = {crop: rows.index(max((r for r in rows if crop in r["crops"]), key=lambda r: r["crop"][crop]["yield_pct"]))
+                 for crop in CROPS if any(crop in r["crops"] for r in rows)}
+        out[clim] = dict(climate=clim, trials=rows, best=best, cover=cover)
     return out
 
 
@@ -858,6 +1005,10 @@ def write_markdown(table, mixed):
         f"and how high the water sits caps how wet the soil can get: level with the soil up to {WATER['MaxLevel'] * 100:.0f}% (waterlogging), "
         f"a block below up to {WATER['MaxSunken'] * 100:.0f}% (moist but drained), two below up to {WATER['MaxDeep'] * 100:.0f}%.",
         "- **Rain and drying** follow Vintage Story 1.22: rain adds moisture on open ground, and soil dries by a quarter a day.",
+        f"- **Heat and cold** follow Vintage Story 1.22 too, for this mod and vanilla alike: crops grow slower below {DELAY_GROWTH_BELOW} degrees "
+        f"({LOSS_PER_DEGREE * 100:.0f}% per degree), and a crop past its own heat or cold limit (in its game file) while growing yields less, "
+        f"dying after {CROP_DEATH_HOURS} hours of it. Days swing {DIURNAL:g} degrees either side of the day's average (an assumption). "
+        "Crops whose file sets no damage multiplier are assumed to lose half their yield.",
         "- **Growth**: each crop has an ideal moisture band (`idealMoisture` in `families.json`). Inside it, it grows at full "
         f"speed. Below it, it slows ({GROW['DroughtSlowdown'] * 100:.0f}% per 10 points too dry), and while waterlogged it "
         f"grows at {GROW['WaterloggedGrowth'] * 100:.0f}% speed unless it's rice. Vanilla instead grows everything faster the wetter it is.",
@@ -910,9 +1061,33 @@ def write_markdown(table, mixed):
         "",
         "(~ is water. Letters are the four crops; the arrow shows one step of the rotation.)",
         "",
-        "| Climate | Field | Rotation | | Rotated | Same crops, never moved |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "### A rotation for every crop",
+        "",
+        "Every crop, in every climate, with the rotation where that crop does best. **Harvest** is what that crop "
+        "gives per planting, as a share of a full, healthy harvest without bonuses (over 100% means bonuses beat the losses), "
+        "counting plants lost to disease, heat, cold and winter; **vs vanilla** compares with the same crop in vanilla in "
+        f"that climate. Crops take vanilla's heat and cold damage: past its limit while growing a crop yields less, and after "
+        f"{CROP_DEATH_HOURS} hours of it the crop dies. Some crops simply don't suit some climates (rye and turnip die in "
+        "the heat, rice and peanut in the cold), and the low numbers are meant to say so.",
+        "",
     ]
+    for clim, m in mixed.items():
+        lines += [f"**{CLIMATES[clim]['name']}**", "",
+                  "| Crop | Field | Rotation | Harvest | vs vanilla | Lost to heat or cold |",
+                  "| --- | --- | --- | --- | --- | --- |"]
+        for crop in CROPS:
+            if crop not in m["cover"]:
+                continue
+            t = m["trials"][m["cover"][crop]]
+            cs = t["crop"][crop]
+            lost = cs["temp_dead"]
+            lines.append(f"| {crop.capitalize()} | {LAYOUTS[t['layout']]['name']} | {' > '.join(c.capitalize() for c in t['crops'])} "
+                         f"| {cs['yield_pct']:.0f}% | {x(cs['vs']) if cs['vs'] else '-'} | {f'{lost:.0f} plants a season' if lost >= 1 else '-'} |")
+        lines.append("")
+    lines += ["### Every rotation tried", "",
+              "<details><summary>All rotations, by climate and field (bold: the best on that field)</summary>", "",
+              "| Climate | Field | Rotation | | Rotated | Same crops, never moved |",
+              "| --- | --- | --- | --- | --- | --- |"]
     for clim, m in mixed.items():
         last = None
         for i, t in enumerate(m["trials"]):
@@ -921,6 +1096,7 @@ def write_markdown(table, mixed):
                          f"| {' > '.join(c.capitalize() for c in t['crops'])} | {t['note']} "
                          f"| {'**' if top_row else ''}{x(t['rotated'] / t['vanilla'])}{'**' if top_row else ''} | {x(t['unrotated'] / t['vanilla'])} |")
             last = t["layout"]
+    lines += ["", "</details>"]
     lines += ["", "Rotating only works if the crops don't share diseases: turnip, soybean and carrot are all white mold "
               "hosts, so rotating between them barely helps. Grains and amaranth break it.", "",
               "## Which field for each crop", "",
@@ -1005,7 +1181,8 @@ def draw(table, mixed):
     from PIL import Image, ImageDraw, ImageFont
 
     def font(size, bold=False):
-        for p in (f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf",):
+        for p in (f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf",
+                  f"C:/Windows/Fonts/{'segoeuib' if bold else 'segoeui'}.ttf", f"C:/Windows/Fonts/{'arialbd' if bold else 'arial'}.ttf"):
             try:
                 return ImageFont.truetype(p, size)
             except OSError:

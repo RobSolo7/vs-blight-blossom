@@ -460,6 +460,12 @@ def main():
         for m in irr["mixed"].values():
             if m["climate"] not in climates:
                 climates.append(m["climate"])
+        cover_lines = "\n".join(
+            f"<strong>{clim}</strong>\n" + "\n".join(
+                f"• {' → '.join(x.capitalize() for x in r['crops'])} ({r['layout'].lower()}): best for "
+                + ", ".join(f"{c.capitalize()} ({r['crop'][c]['yield_pct']:.0f}%)" for c in r['best_for'])
+                for r in rows)
+            for clim, rows in irr.get("cover", {}).items())
         mixed_lines = "\n".join(
             f"<strong>{clim}</strong>\n" + "\n".join(
                 f"• {m['layout']}: {' → '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
@@ -477,7 +483,11 @@ def main():
             "<strong>Rotate, and you beat vanilla</strong>\n"
             "Split the field into four quarters and move each crop on one step every time you replant. Every crop in a rotation passes through "
             "the same ground, so pick crops that suit the same field. The best rotation found for each field:\n" + mixed_lines + "\n\n"
-            f"<strong>Which field for each crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
+            + ("<strong>A rotation for every crop</strong>\n"
+               "Whatever you want to grow, here is the rotation where it does best in each climate. The percentage is what "
+               "that crop gives per planting, against a full, healthy harvest. Some crops just don't suit some climates: "
+               "rye and turnip die in the heat, rice and peanut in the cold.\n" + cover_lines + "\n\n" if cover_lines else "")
+            + f"<strong>Which field for each crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
             "<strong>Things the numbers show</strong>\n"
             f"• Growing one crop in one place loses to vanilla: diseases build up. With rain only it averages {top['rain_vs']:.2f}x.\n"
             "• A drained field suits most crops: 50% is already inside nearly every crop's band, and root and stem diseases stay quiet. "
