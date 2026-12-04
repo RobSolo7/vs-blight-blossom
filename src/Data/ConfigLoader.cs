@@ -36,6 +36,7 @@ namespace BlightBlossom.Data
             int version = root.Value<int?>("ConfigVersion") ?? 1;
             if (version < 2) MigrateV1(root);
             if (version < 3) MigrateV2(root);
+            if (version < 4) MigrateV3(root);
             var cfg = root.ToObject<BlightConfig>(JsonSerializer.Create(new JsonSerializerSettings
             {
                 ObjectCreationHandling = ObjectCreationHandling.Replace
@@ -95,6 +96,25 @@ namespace BlightBlossom.Data
                 ph["DecayMul"] = 1f;
             }
             (root["Strains"] as JObject)?.Remove("LoseAtSeverity");
+        }
+
+        /// <summary>
+        /// 0.2.0/0.2.1 -> 0.2.2: water reaches further, so a field between two channels is watered evenly
+        /// and how deep the water sits sets how wet (about 90% level, 65% one block down, 45% two
+        /// down). Only values still on the old defaults are moved; the fade (Strength, Reach,
+        /// MaxDistance) moves as one, so a player's own tuning is never mixed with the new shape.
+        /// </summary>
+        static void MigrateV3(JObject root)
+        {
+            if (!(root["Irrigation"] is JObject irr)) return;
+            if (irr.Value<float?>("Strength") == 3f && irr.Value<float?>("Reach") == 0.85f && irr.Value<int?>("MaxDistance") == 4)
+            {
+                irr["Strength"] = 0.4f;
+                irr["Reach"] = 5f;
+                irr["MaxDistance"] = 8;
+            }
+            if (irr.Value<float?>("MaxSunken") == 0.8f) irr["MaxSunken"] = 0.68f;
+            if (irr.Value<float?>("MaxDeep") == 0.45f) irr["MaxDeep"] = 0.47f;
         }
 
         public static string Serialize(BlightConfig cfg) => JsonConvert.SerializeObject(cfg, Formatting.Indented);

@@ -8,15 +8,15 @@ How much a 10x10 field gives over 4 growing seasons with this mod, compared with
 
 | How you farm | Harvest vs vanilla |
 | --- | --- |
-| One crop, never moved, rain only | 0.47x on average |
-| One crop, never moved, best water layout | 0.83x on average |
-| Four crops rotated at every harvest, best layout | **1.25x to 1.48x** |
+| One crop, never moved, rain only | 0.46x on average |
+| One crop, never moved, best water layout | 0.98x on average |
+| Four crops rotated at every harvest, on the field that suits them | **1.15x to 1.77x** |
 
 Diseases build up when one crop stays put, so a careless farm loses to vanilla. A farm that keeps each crop in its ideal moisture and rotates families beats vanilla by a clear margin: that's the reward for farming well.
 
 ## How the model works
 
-- **Water**: this mod's water model replaces vanilla's rule (any single water block wetting a 7x7 square). Every water block nearby adds moisture, fading with real distance, so a long channel waters a strip while a lone block only wets its neighbours. How high the water sits caps how wet the soil can get: level with the soil up to 95% (waterlogging), a block below up to 80% (moist but drained), two below up to 45%.
+- **Water**: this mod's water model replaces vanilla's rule (any single water block wetting a 7x7 square). Every water block nearby adds moisture, fading with real distance, so a long channel waters a strip while a lone block only wets a little. Soil water moves sideways over metres, so a field between two channels is watered evenly, and how high the water sits caps how wet the soil can get: level with the soil up to 95% (waterlogging), a block below up to 68% (moist but drained), two below up to 47%.
 - **Rain and drying** follow Vintage Story 1.22: rain adds moisture on open ground, and soil dries by a quarter a day.
 - **Growth**: each crop has an ideal moisture band (`idealMoisture` in `families.json`). Inside it, it grows at full speed. Below it, it slows (20% per 10 points too dry), and while waterlogged it grows at 50% speed unless it's rice. Vanilla instead grows everything faster the wetter it is.
 - **Rewards**: a plant that spent its growing stages in its band gives up to +25% produce. A crop after a different family gets +20% (+30% after legumes), halving for each repeat of the same family on that block.
@@ -24,9 +24,33 @@ Diseases build up when one crop stays put, so a careless farm loses to vanilla. 
 - **Two ways of farming** are averaged: harvesting and replanting each block as soon as it's ripe, and doing the whole field at once. When blocks ripen at different times, sick plants are always standing somewhere to infect the young ones (a *green bridge*).
 - Each crop is tested in the climate it's usually grown in, over 4 seasons, averaged over several runs with different weather.
 
+## Three even fields
+
+Dig channels along two sides of a field, 10 blocks apart, and the whole field sits at one moisture. How deep the water is decides which:
+
+| Field | Water | Moisture across the field | Best for (grown alone) |
+| --- | --- | --- | --- |
+| **Moist field** | a block below the soil | 64-66% | Spelt, Onion |
+| **Drained field** | two blocks below the soil | 44-46% | Rye, Cabbage, Turnip, Carrot, Parsnip, Soybean, Peanut, Pumpkin, Bellpepper, Sunflower, Flax, Amaranth, Cassava, Pineapple |
+| **Paddy field** | level with the soil | 89-92% | Rice |
+
+For a bigger field, repeat the pattern: channel, 10 rows, channel, 10 rows, as long as you like. Every row stays within a few points of the rest (closer channels make it a little wetter, wider gaps let the middle dry out). Keep the channels running a few blocks past the ends of the field, or the corners come out drier.
+
+```
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~   <- channel
+ . . . . . . . . . . . .
+ .    10 rows of crop   .
+ . . . . . . . . . . . .
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~   <- channel
+ . . . . . . . . . . . .
+ .    10 rows of crop   .
+ . . . . . . . . . . . .
+ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~   <- channel
+```
+
 ## Rotation
 
-Split the field (sunken edge and middle, the best all-round layout) into four 5x5 quarters and give each a different crop. Every time you harvest a block, replant it with the next crop in the list. Vintage Story crops ripen in days, so each harvest is a season in farming terms: rotate every time, not once a year.
+Pick the field for the crops, then split it into four 5x5 quarters and give each a different crop. Every time you harvest a block, replant it with the next crop in the list. Vintage Story crops ripen in days, so each harvest is a season in farming terms: rotate every time, not once a year. Every crop in a rotation passes through the same ground, so they all need to suit its moisture.
 
 ```
  Season 1                 Season 2
@@ -35,7 +59,7 @@ Split the field (sunken edge and middle, the best all-round layout) into four 5x
  A A A A A B B B B B      D D D D D A A A A A
  A A A A A B B B B B      D D D D D A A A A A
  A A A A A B B B B B      D D D D D A A A A A
- ~ ~ ~ ~ ~ ~ ~ ~ ~ ~  ->  ~ ~ ~ ~ ~ ~ ~ ~ ~ ~
+ A A A A A B B B B B  ->  D D D D D A A A A A
  D D D D D C C C C C      C C C C C B B B B B
  D D D D D C C C C C      C C C C C B B B B B
  D D D D D C C C C C      C C C C C B B B B B
@@ -46,90 +70,109 @@ Split the field (sunken edge and middle, the best all-round layout) into four 5x
 
 (~ is water. Letters are the four crops; the arrow shows one step of the rotation.)
 
-| Climate | Rotation | | Rotated | Same crops, never moved |
-| --- | --- | --- | --- | --- |
-| Temperate | Spelt > Turnip > Rye > Soybean | grain, roots, grain, legume: the Norfolk four-course | **1.33x** | 0.82x |
-|  | Spelt > Turnip > Amaranth > Soybean | grain, roots, amaranth, legume | 1.30x | 0.80x |
-|  | Spelt > Carrot > Flax > Soybean | grain, roots, flax, legume | 1.20x | 0.68x |
-|  | Spelt > Turnip > Soybean > Carrot | three white mold hosts in a row | 1.05x | 0.71x |
-| Warm and dry | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | **1.48x** | 0.99x |
-|  | Spelt > Peanut > Amaranth > Pumpkin | grain, legume, amaranth, pumpkin | 1.29x | 0.91x |
-|  | Spelt > Pumpkin > Rye > Peanut | grain, pumpkin, grain, legume | 1.29x | 0.92x |
-|  | Spelt > Peanut > Pumpkin > Sunflower | three white mold hosts in a row | 1.21x | 0.84x |
-| Hot and humid | Rice > Peanut > Cassava > Pineapple | rice, legume, cassava, pineapple | **1.25x** | 0.93x |
-|  | Rice > Cassava > Rice > Peanut | rice, cassava, rice, legume | 1.22x | 0.98x |
+| Climate | Field | Rotation | | Rotated | Same crops, never moved |
+| --- | --- | --- | --- | --- | --- |
+| Temperate | Moist field | Spelt > Flax > Rye > Soybean | grain, flax, grain, legume | **1.44x** | 0.81x |
+|  |  | Spelt > Turnip > Rye > Soybean | the Norfolk four-course on wetter ground | 1.40x | 0.81x |
+|  |  | Spelt > Carrot > Rye > Soybean | grain, roots, grain, legume | 1.40x | 0.93x |
+|  |  | Spelt > Turnip > Rye > Amaranth | grain, roots, grain, amaranth: no legume, nothing that minds wet soil | 1.37x | 0.98x |
+|  |  | Spelt > Onion > Rye > Soybean | grain, onion, grain, legume | 1.33x | 0.77x |
+|  | Drained field | Spelt > Flax > Rye > Soybean | grain, flax, grain, legume | **1.52x** | 0.90x |
+|  |  | Spelt > Carrot > Rye > Soybean | grain, roots, grain, legume | 1.50x | 1.08x |
+|  |  | Spelt > Turnip > Amaranth > Soybean | grain, roots, amaranth, legume | 1.42x | 0.95x |
+|  |  | Spelt > Turnip > Rye > Soybean | grain, roots, grain, legume: the Norfolk four-course | 1.41x | 0.94x |
+|  |  | Spelt > Turnip > Soybean > Carrot | three white mold hosts in a row | 1.31x | 0.87x |
+|  |  | Spelt > Onion > Rye > Soybean | grain, onion, grain, legume | 1.28x | 0.82x |
+| Cool and wet | Moist field | Rye > Cabbage > Spelt > Amaranth | grain, greens, grain, amaranth: wet-tolerant only | **1.40x** | 1.03x |
+|  |  | Rye > Turnip > Spelt > Parsnip | grain, roots, grain, roots | 1.37x | 0.94x |
+|  |  | Rye > Parsnip > Spelt > Cabbage | grain, roots, grain, greens | 1.37x | 0.95x |
+|  |  | Rye > Turnip > Spelt > Soybean | grain, roots, grain, legume | 1.33x | 0.88x |
+|  | Drained field | Rye > Turnip > Spelt > Soybean | grain, roots, grain, legume | **1.40x** | 0.94x |
+|  |  | Rye > Parsnip > Spelt > Cabbage | grain, roots, grain, greens | 1.38x | 0.98x |
+| Warm and dry | Moist field | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | **1.51x** | 1.01x |
+|  |  | Spelt > Amaranth > Rye > Sunflower | grain, amaranth, grain, sunflower: no legume | 1.51x | 1.14x |
+|  |  | Spelt > Bellpepper > Rye > Peanut | grain, pepper, grain, legume | 1.45x | 0.98x |
+|  |  | Spelt > Peanut > Amaranth > Pumpkin | grain, legume, amaranth, pumpkin | 1.39x | 0.92x |
+|  | Drained field | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | **1.77x** | 1.25x |
+|  |  | Spelt > Peanut > Amaranth > Pumpkin | grain, legume, amaranth, pumpkin | 1.53x | 1.20x |
+|  |  | Spelt > Peanut > Pumpkin > Sunflower | three white mold hosts in a row | 1.52x | 1.19x |
+|  |  | Spelt > Bellpepper > Rye > Peanut | grain, pepper, grain, legume | 1.37x | 1.06x |
+| Hot and humid | Moist field | Rice > Peanut > Cassava > Pineapple | rice, legume, cassava, pineapple | **1.38x** | 1.02x |
+|  |  | Rice > Cassava > Rice > Peanut | rice, cassava, rice, legume | 1.34x | 1.08x |
+|  | Drained field | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | **1.42x** | 1.10x |
+|  | Paddy field | Rice > Rice > Rice > Rice | rice every crop, as in real paddies | **1.15x** | 1.15x |
 
 Rotating only works if the crops don't share diseases: turnip, soybean and carrot are all white mold hosts, so rotating between them barely helps. Grains and amaranth break it.
 
-## Best water layout for each crop
+## Which field for each crop
 
-Each crop grown alone, never moved (the worst case for disease).
+Each crop grown alone, never moved (the worst case for disease), harvest vs vanilla.
 
-| Crop | Climate | Ideal moisture | Best layout | vs vanilla | Rain only |
-| --- | --- | --- | --- | --- | --- |
-| Spelt | Temperate | 40-75% | Sunken edge and middle | **0.78x** | 0.46x |
-| Rye | Cool and wet | 35-70% | Sunken edge and middle | **1.15x** | 0.89x |
-| Rice | Hot and humid | 70-100% | Level moat | **1.02x** | 0.99x |
-| Cabbage | Cool and wet | 50-80% | Sunken edge and middle | **0.59x** | 0.52x |
-| Turnip | Cool and wet | 50-80% | Sunken edge and middle | **0.59x** | 0.52x |
-| Carrot | Temperate | 45-75% | Sunken edge and middle | **0.82x** | 0.49x |
-| Parsnip | Cool and wet | 45-75% | Four wells | **0.86x** | 0.72x |
-| Onion | Temperate | 40-70% | Four wells | **0.24x** | 0.15x |
-| Soybean | Warm and dry | 40-70% | Sunken edge and middle | **0.91x** | 0.18x |
-| Peanut | Warm and dry | 35-65% | Two deep channels | **1.01x** | 0.20x |
-| Pumpkin | Warm and dry | 45-75% | Two deep channels | **0.73x** | 0.13x |
-| Bellpepper | Warm and dry | 45-75% | Two deep channels | **0.76x** | 0.14x |
-| Sunflower | Warm and dry | 35-70% | Two deep channels | **1.01x** | 0.20x |
-| Flax | Temperate | 40-70% | Two sunken channels | **0.38x** | 0.26x |
-| Amaranth | Warm and dry | 30-65% | Sunken edge and middle | **1.23x** | 0.22x |
-| Cassava | Hot and humid | 30-65% | Four wells | **1.14x** | 1.10x |
-| Pineapple | Hot and humid | 25-60% | Four wells | **0.87x** | 0.79x |
+| Crop | Climate | Ideal moisture | Moist field | Drained field | Paddy field | Rain only |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spelt | Temperate | 40-75% | **0.85x** | 0.85x | 0.43x | 0.46x |
+| Rye | Cool and wet | 35-70% | 1.28x | **1.28x** | 0.52x | 0.89x |
+| Rice | Hot and humid | 70-100% | 1.06x | 1.06x | **1.15x** | 0.99x |
+| Cabbage | Cool and wet | 55-80% | 0.63x | **0.65x** | 0.27x | 0.49x |
+| Turnip | Cool and wet | 55-80% | 0.63x | **0.65x** | 0.27x | 0.49x |
+| Carrot | Temperate | 50-75% | 0.82x | **1.04x** | 0.33x | 0.48x |
+| Parsnip | Cool and wet | 50-75% | 0.85x | **1.02x** | 0.35x | 0.71x |
+| Onion | Temperate | 55-80% | **0.14x** | 0.14x | 0.10x | 0.13x |
+| Soybean | Warm and dry | 40-70% | 0.92x | **1.33x** | 0.22x | 0.18x |
+| Peanut | Warm and dry | 35-65% | 0.92x | **1.33x** | 0.22x | 0.20x |
+| Pumpkin | Warm and dry | 50-75% | 0.31x | **1.09x** | 0.04x | 0.13x |
+| Bellpepper | Warm and dry | 55-80% | 0.46x | **0.93x** | 0.04x | 0.10x |
+| Sunflower | Warm and dry | 35-70% | 0.78x | **1.27x** | 0.32x | 0.20x |
+| Flax | Temperate | 40-70% | 0.38x | **0.38x** | 0.21x | 0.26x |
+| Amaranth | Warm and dry | 30-65% | 1.37x | **1.37x** | 0.55x | 0.22x |
+| Cassava | Hot and humid | 30-65% | 1.18x | **1.18x** | 0.48x | 1.10x |
+| Pineapple | Hot and humid | 25-60% | 0.82x | **0.88x** | 0.35x | 0.79x |
 
 ## Every layout
 
 Harvest vs vanilla, each crop grown alone. **Bold** is the best for that crop.
 
-| Crop | Rain only | Four wells | Two level channels | Two sunken channels | Sunken side channels | Sunken centre channel | Sunken every third row | Sunken edge and middle | Two deep channels | Level moat | Sunken moat |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Spelt | 0.46 | 0.68 | 0.46 | 0.74 | 0.59 | 0.55 | 0.65 | **0.78** | 0.67 | 0.51 | 0.63 |
-| Rye | 0.89 | 1.10 | 0.59 | 1.02 | 1.02 | 0.93 | 0.90 | **1.15** | 1.00 | 0.78 | 1.07 |
-| Rice | 0.99 | 0.99 | 0.93 | 0.90 | 1.01 | 0.91 | 0.81 | 0.98 | 0.86 | **1.02** | 1.01 |
-| Cabbage | 0.52 | 0.59 | 0.32 | 0.54 | 0.57 | 0.53 | 0.51 | **0.59** | 0.57 | 0.43 | 0.58 |
-| Turnip | 0.52 | 0.59 | 0.32 | 0.54 | 0.57 | 0.53 | 0.51 | **0.59** | 0.57 | 0.43 | 0.58 |
-| Carrot | 0.49 | 0.78 | 0.41 | 0.73 | 0.64 | 0.58 | 0.64 | **0.82** | 0.81 | 0.52 | 0.66 |
-| Parsnip | 0.72 | **0.86** | 0.44 | 0.75 | 0.79 | 0.74 | 0.67 | 0.83 | 0.84 | 0.59 | 0.79 |
-| Onion | 0.15 | **0.24** | 0.12 | 0.17 | 0.20 | 0.17 | 0.13 | 0.17 | 0.16 | 0.15 | 0.18 |
-| Soybean | 0.18 | 0.78 | 0.42 | 0.81 | 0.47 | 0.46 | 0.67 | **0.91** | 0.90 | 0.43 | 0.57 |
-| Peanut | 0.20 | 0.86 | 0.42 | 0.81 | 0.51 | 0.48 | 0.67 | 0.91 | **1.01** | 0.46 | 0.59 |
-| Pumpkin | 0.13 | 0.63 | 0.12 | 0.39 | 0.35 | 0.31 | 0.22 | 0.47 | **0.73** | 0.22 | 0.30 |
-| Bellpepper | 0.14 | 0.67 | 0.18 | 0.47 | 0.37 | 0.33 | 0.27 | 0.58 | **0.76** | 0.25 | 0.37 |
-| Sunflower | 0.20 | 0.84 | 0.41 | 0.71 | 0.48 | 0.46 | 0.63 | 0.81 | **1.01** | 0.44 | 0.56 |
-| Flax | 0.26 | 0.32 | 0.26 | **0.38** | 0.30 | 0.27 | 0.34 | 0.37 | 0.33 | 0.25 | 0.31 |
-| Amaranth | 0.22 | 1.01 | 0.63 | 1.09 | 0.61 | 0.59 | 0.96 | **1.23** | 1.06 | 0.60 | 0.74 |
-| Cassava | 1.10 | **1.14** | 0.54 | 0.96 | 1.10 | 1.02 | 0.84 | 1.07 | 0.96 | 0.70 | 1.14 |
-| Pineapple | 0.79 | **0.87** | 0.43 | 0.69 | 0.84 | 0.78 | 0.59 | 0.74 | 0.75 | 0.57 | 0.83 |
+| Crop | Rain only | Four wells | Two level channels | Two sunken channels | Sunken centre channel | Sunken every third row | Sunken edge and middle | Two deep channels | Level moat | Sunken moat | Paddy field | Moist field | Drained field |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spelt | 0.46 | 0.82 | 0.36 | 0.72 | 0.79 | 0.64 | 0.79 | 0.71 | 0.42 | **0.85** | 0.43 | 0.85 | 0.85 |
+| Rye | 0.89 | 1.23 | 0.41 | 1.03 | 1.15 | 0.90 | 1.15 | 1.03 | 0.52 | 1.28 | 0.52 | 1.28 | **1.28** |
+| Rice | 0.99 | 1.05 | 0.95 | 0.87 | 0.99 | 0.77 | 0.97 | 0.88 | **1.16** | 1.07 | 1.15 | 1.06 | 1.06 |
+| Cabbage | 0.49 | 0.59 | 0.23 | 0.53 | 0.58 | 0.49 | 0.56 | 0.53 | 0.25 | 0.62 | 0.27 | 0.63 | **0.65** |
+| Turnip | 0.49 | 0.59 | 0.23 | 0.53 | 0.58 | 0.49 | 0.56 | 0.53 | 0.25 | 0.62 | 0.27 | 0.63 | **0.65** |
+| Carrot | 0.48 | 0.95 | 0.30 | 0.69 | 0.79 | 0.63 | 0.77 | 0.83 | 0.33 | 0.82 | 0.33 | 0.82 | **1.04** |
+| Parsnip | 0.71 | 0.96 | 0.32 | 0.73 | 0.78 | 0.64 | 0.79 | 0.80 | 0.35 | 0.86 | 0.35 | 0.85 | **1.02** |
+| Onion | 0.13 | 0.13 | 0.12 | 0.14 | **0.18** | 0.14 | 0.15 | 0.12 | 0.10 | 0.15 | 0.10 | 0.14 | 0.14 |
+| Soybean | 0.18 | 1.22 | 0.22 | 0.77 | 0.85 | 0.70 | 0.84 | 1.06 | 0.25 | 0.91 | 0.22 | 0.92 | **1.33** |
+| Peanut | 0.20 | 1.24 | 0.22 | 0.77 | 0.85 | 0.70 | 0.84 | 1.06 | 0.25 | 0.91 | 0.22 | 0.92 | **1.33** |
+| Pumpkin | 0.13 | 0.95 | 0.04 | 0.23 | 0.52 | 0.21 | 0.23 | 0.89 | 0.03 | 0.25 | 0.04 | 0.31 | **1.09** |
+| Bellpepper | 0.10 | 0.89 | 0.05 | 0.36 | 0.65 | 0.30 | 0.36 | 0.87 | 0.04 | 0.35 | 0.04 | 0.46 | **0.93** |
+| Sunflower | 0.20 | 1.16 | 0.27 | 0.66 | 0.76 | 0.58 | 0.72 | 0.98 | 0.31 | 0.77 | 0.32 | 0.78 | **1.27** |
+| Flax | 0.26 | **0.39** | 0.23 | 0.37 | 0.38 | 0.34 | 0.38 | 0.36 | 0.24 | 0.38 | 0.21 | 0.38 | 0.38 |
+| Amaranth | 0.22 | 1.32 | 0.44 | 1.09 | 1.23 | 0.96 | 1.23 | 1.10 | 0.55 | 1.37 | 0.55 | 1.37 | **1.37** |
+| Cassava | 1.10 | 1.14 | 0.39 | 0.96 | 1.08 | 0.84 | 1.06 | 0.95 | 0.47 | 1.18 | 0.48 | 1.18 | **1.18** |
+| Pineapple | 0.79 | 0.87 | 0.29 | 0.70 | 0.78 | 0.64 | 0.73 | 0.73 | 0.34 | 0.81 | 0.35 | 0.82 | **0.88** |
 
 Plants killed by disease per season (a 10x10 field; replanting each block as it ripens can lose more than 100):
 
-| Crop | Rain only | Four wells | Two level channels | Two sunken channels | Sunken side channels | Sunken centre channel | Sunken every third row | Sunken edge and middle | Two deep channels | Level moat | Sunken moat |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Spelt | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 0 |
-| Rye | 1 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 2 | 2 |
-| Rice | 15 | 23 | 9 | 11 | 28 | 24 | 10 | 21 | 11 | 28 | 32 |
-| Cabbage | 12 | 32 | 42 | 70 | 41 | 38 | 57 | 81 | 23 | 42 | 53 |
-| Turnip | 12 | 32 | 42 | 70 | 41 | 38 | 57 | 81 | 23 | 42 | 53 |
-| Carrot | 0 | 1 | 1 | 2 | 1 | 1 | 2 | 1 | 0 | 1 | 1 |
-| Parsnip | 3 | 2 | 2 | 3 | 3 | 3 | 3 | 4 | 2 | 3 | 3 |
-| Onion | 220 | 339 | 309 | 495 | 323 | 310 | 441 | 572 | 451 | 338 | 417 |
-| Soybean | 0 | 0 | 38 | 5 | 3 | 4 | 22 | 8 | 0 | 15 | 4 |
-| Peanut | 0 | 0 | 38 | 5 | 2 | 4 | 22 | 8 | 0 | 18 | 5 |
-| Pumpkin | 0 | 3 | 309 | 354 | 64 | 83 | 462 | 335 | 1 | 175 | 176 |
-| Bellpepper | 0 | 1 | 248 | 291 | 58 | 74 | 412 | 267 | 0 | 150 | 133 |
-| Sunflower | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Flax | 118 | 299 | 164 | 288 | 245 | 236 | 246 | 351 | 302 | 225 | 283 |
-| Amaranth | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 0 |
-| Cassava | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| Pineapple | 188 | 141 | 78 | 145 | 173 | 143 | 137 | 176 | 107 | 105 | 178 |
+| Crop | Rain only | Four wells | Two level channels | Two sunken channels | Sunken centre channel | Sunken every third row | Sunken edge and middle | Two deep channels | Level moat | Sunken moat | Paddy field | Moist field | Drained field |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Spelt | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 |
+| Rye | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 1 | 1 | 1 | 1 |
+| Rice | 8 | 6 | 2 | 6 | 5 | 5 | 6 | 6 | 3 | 6 | 3 | 7 | 8 |
+| Cabbage | 11 | 29 | 13 | 37 | 42 | 30 | 44 | 21 | 20 | 49 | 19 | 48 | 22 |
+| Turnip | 11 | 29 | 13 | 37 | 42 | 30 | 44 | 21 | 20 | 49 | 19 | 48 | 22 |
+| Carrot | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 1 | 1 | 1 | 0 | 0 |
+| Parsnip | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 2 | 1 | 1 | 2 |
+| Onion | 97 | 293 | 107 | 255 | 282 | 218 | 290 | 261 | 152 | 326 | 152 | 331 | 330 |
+| Soybean | 0 | 0 | 38 | 0 | 0 | 0 | 0 | 0 | 49 | 0 | 65 | 0 | 0 |
+| Peanut | 0 | 0 | 38 | 0 | 0 | 0 | 0 | 0 | 49 | 0 | 65 | 0 | 0 |
+| Pumpkin | 0 | 3 | 141 | 227 | 128 | 198 | 268 | 1 | 181 | 293 | 179 | 259 | 2 |
+| Bellpepper | 0 | 0 | 138 | 163 | 71 | 150 | 200 | 1 | 177 | 225 | 177 | 173 | 0 |
+| Sunflower | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Flax | 59 | 185 | 48 | 147 | 171 | 123 | 172 | 152 | 74 | 201 | 84 | 201 | 200 |
+| Amaranth | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| Cassava | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Pineapple | 94 | 74 | 32 | 68 | 80 | 54 | 91 | 61 | 50 | 102 | 45 | 99 | 82 |
 
 ## The layouts
 
@@ -137,26 +180,25 @@ Plants killed by disease per season (a 10x10 field; replanting each block as it 
 - **Four wells**: Single water blocks level with the soil (96 farmland): vanilla's favourite.
 - **Two level channels**: Channels on rows 3 and 8 (80 farmland), water level with the soil.
 - **Two sunken channels**: Channels on rows 3 and 8 (80 farmland), water a block below the soil: beds 4 wide between ditches.
-- **Sunken side channels**: Sunken channels along two sides, outside the field (100 farmland).
 - **Sunken centre channel**: One sunken channel through the middle (90 farmland).
 - **Sunken every third row**: Sunken channels on rows 3, 6 and 9 (70 farmland): every block is beside a ditch.
 - **Sunken edge and middle**: Sunken channels outside two edges and through the middle (90 farmland): beds 4-5 wide.
 - **Two deep channels**: Channels on rows 3 and 8, water two blocks below the soil.
 - **Level moat**: Water all the way round, level with the soil.
 - **Sunken moat**: Water all the way round, a block below the soil.
+- **Paddy field**: Level channels along two sides, 10 apart: the whole field waterlogged. For rice.
+- **Moist field**: Channels along two sides, 10 apart, water a block below the soil: the whole field moist but drained.
+- **Drained field**: Channels along two sides, 10 apart, water two blocks below the soil: the whole field on the dry side, topped up by rain.
 
 ## What it shows
 
-- **Sunken edge and middle** is best for Spelt, Rye, Cabbage, Turnip, Carrot, Soybean, Amaranth.
-- **Four wells** is best for Parsnip, Onion, Cassava, Pineapple.
-- **Two deep channels** is best for Peanut, Pumpkin, Bellpepper, Sunflower.
-- **Level moat** is best for Rice.
-- **Two sunken channels** is best for Flax.
-- **Sunken edge and middle** is the best all-rounder. Four wells, vanilla's favourite, does worse with this mod's water: a single block of water only wets the blocks right beside it.
+- **Drained field** is the best all-rounder of the three even fields.
+- A drained field (44-46%) beats a moist one for Pumpkin (+60), Sunflower (+38), Bellpepper (+37), Soybean (+32), Peanut (+32), Carrot (+18), Parsnip (+14), Pineapple (+6): deep roots cope with the drier soil, and their root and stem diseases (white mold, Phytophthora) do better in wet ground.
+- Turnip, Cabbage, Flax, Cassava, Amaranth, Rye, Rice, Onion, Spelt do about as well either way. Grow them on whichever field the rest of the rotation needs.
+- Four wells, vanilla's favourite, leaves the field uneven (36-52%): lone blocks of water add up, but the corners stay drier than the middle.
 - The same two channels do better with the water a block below the soil than level with it, where the beds beside them sit in waterlogged ground.
-- Irrigation pays most for Amaranth and least for Pineapple, whose climate brings enough rain.
-- Where four wells still comes top, it's because it barely waters anything (13-30% moisture): it's the lightest watering tested. Parsnip (two deep channels within 2), Onion (sunken side channels within 4), Cassava (sunken moat within 0), Pineapple (sunken side channels within 3) do best with the least water: either their worst diseases thrive in wet soil, or their climate's rain is already enough. The best real layout is close behind.
-- Level (wetter) channels beat sunken ones only for Rice (+3).
+- Irrigation pays most for Soybean and least for Rice, whose climate brings enough rain.
+- Onion, Flax stay well below vanilla on every field: their losses come from diseases that don't depend on water (see the deaths table). Rotation is the cure, not irrigation.
 
 ---
 

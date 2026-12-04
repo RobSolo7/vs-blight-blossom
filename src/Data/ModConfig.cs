@@ -18,7 +18,7 @@ namespace BlightBlossom.Data
         public string _readme = "Blight & Blossom settings. Every option is explained at https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md . Restart the game (or server) after editing. Delete this file to restore all defaults; delete one entry under Pathogens or StrainTypes to reset just that one.";
 
         /// <summary>Bumped when the layout changes. Don't edit.</summary>
-        public int ConfigVersion = 3;
+        public int ConfigVersion = 4;
 
         public DiseaseSettings Disease = new DiseaseSettings();
         public SoilSettings Soil = new SoilSettings();
@@ -226,25 +226,29 @@ namespace BlightBlossom.Data
         public bool RealisticWater = true;
 
         /// <summary>How much each nearby water block adds.</summary>
-        public float Strength = 3.0f;
+        public float Strength = 0.4f;
 
-        /// <summary>How quickly a water block's effect fades with distance, in blocks. Higher = water reaches further.</summary>
-        public float Reach = 0.85f;
+        /// <summary>
+        /// How quickly a water block's effect fades with distance, in blocks. Higher = water reaches
+        /// further. Soil water moves sideways over metres, so a field between two channels up to 10
+        /// blocks apart is watered evenly (within a few points), and how deep the water sits decides how wet.
+        /// </summary>
+        public float Reach = 5f;
 
         /// <summary>Furthest a water block can wet farmland, in blocks.</summary>
-        public int MaxDistance = 4;
+        public int MaxDistance = 8;
 
         /// <summary>Highest moisture from water above the farmland (a raised pond or canal): can flood it.</summary>
         public float MaxRaised = 1.0f;
 
-        /// <summary>Highest moisture from water level with the farmland: the water table is in the root zone.</summary>
+        /// <summary>Highest moisture from water level with the farmland: the water table is in the root zone (about 90%, waterlogged: rice paddies).</summary>
         public float MaxLevel = 0.95f;
 
-        /// <summary>Highest moisture from water one block below the farmland: moist but drained.</summary>
-        public float MaxSunken = 0.8f;
+        /// <summary>Highest moisture from water one block below the farmland: moist but drained, near field capacity (about 65% across a field).</summary>
+        public float MaxSunken = 0.68f;
 
-        /// <summary>Highest moisture from water two blocks below: capillary rise only.</summary>
-        public float MaxDeep = 0.45f;
+        /// <summary>Highest moisture from water two blocks below: capillary rise only (about 45% across a field; rain does the rest).</summary>
+        public float MaxDeep = 0.47f;
 
         /// <summary>In-game hours between rescans of the water around a farmland block.</summary>
         public float RecheckHours = 1f;

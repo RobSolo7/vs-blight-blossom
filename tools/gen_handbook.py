@@ -366,17 +366,18 @@ def main():
         "<strong>Moisture</strong>\n"
         "Farmland moisture shows when you look at it. Rain raises it on open ground, and it dries by about a quarter a day. "
         "Water in the ground nearby keeps a floor under it, and two things decide how much:\n"
-        "• <strong>How much water, and how far.</strong> Every water block within 4 blocks adds moisture, fading quickly with distance. "
-        "Water spreading from a single block thins out in every direction, so a lone block only wets the blocks right beside it, "
-        "while a long channel feeds a whole strip.\n"
-        "• <strong>How high the water sits.</strong> This is the water table. Water level with the soil puts it in the root zone: "
-        "the beds beside it reach 90% and waterlog. Water one block below the soil (a sunken ditch) is how real fields are watered and drained: "
-        "about 75% beside it, 50% two blocks away, 25% three away, never soaked. Two blocks down, only a little rises to the roots (under 45%).\n"
+        "• <strong>How much water, and how far.</strong> Every water block within 8 blocks adds moisture, fading slowly with distance: "
+        "soil water seeps sideways for metres. Water spreading from a single block thins out in every direction, so a lone block only wets a little, "
+        "while a long channel feeds a wide strip, and two channels up to 10 blocks apart water the whole field between them evenly.\n"
+        "• <strong>How high the water sits.</strong> This is the water table, and it decides how wet that field is. "
+        "Water level with the soil puts it in the root zone: about 90%, waterlogged, a rice paddy. "
+        "Water one block below the soil (a sunken ditch, the way real arable land is drained): about 65%, a <strong>moist field</strong>. "
+        "Water two blocks below: about 45%, a <strong>drained field</strong>, which leans on rain.\n"
         "A watering can tops soil up by hand. Crops grow faster in moist soil, and stop below 10%.\n\n"
         "<strong>Saturated and waterlogged</strong>\n"
         f"Above {wet_line}% moisture, soil is <font color=\"#8fb8de\"><strong>saturated</strong></font>. "
         f"If it stays saturated for {wet_days:g} days without a break, it becomes <font color=\"#5b9bd5\"><strong>waterlogged</strong></font>. "
-        "A single downpour won't do it; a long wet spell will, and it happens soonest beside water, where the soil never drops below 75%. Both show in the farmland's info. "
+        "A single downpour won't do it; a long wet spell will, and it happens soonest beside level water, where the soil never drops below 90%. Both show in the farmland's info. "
         "As soon as it dries below the line, the count starts again.\n\n"
         "<strong>What waterlogging does</strong>\n" +
         "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: {p['waterloggedMul']:g}x more likely" for p in boosted) + "\n"
@@ -393,9 +394,10 @@ def main():
         "Happy in wet ground: " + "; ".join(fam_label(f) for f in tolerant) + ". "
         f"(Any seedling can still get {lang_name(lang, 'dampingoff')} in cold, soaking soil.)\n\n"
         "<strong>Designing a farm around it</strong>\n"
-        "• Plant the rows next to water with crops that don't mind it, and keep sensitive crops two or more blocks back, where the soil is moist but not saturated.\n"
-        "• Dig channels a block deeper than the field, so the water sits below the soil: the beds stay moist but drain. Keep level water for rice paddies.\n"
-        f"• Ready-made layouts for a 10x10 field: {page_link('irrigation', 'Irrigation layouts')}.\n"
+        "• Pick the field for the crops: run channels along both sides, 10 blocks apart, one block deep for a moist field, two blocks deep for a drained one, level for rice. "
+        "For a bigger field, repeat: channel, 10 rows, channel, 10 rows. Run the channels a few blocks past the ends, or the corners come out drier.\n"
+        "• Everything in a rotation shares the same ground, so rotate crops that suit the same field.\n"
+        f"• Which field for which crop, and rotations for each: {page_link('irrigation', 'Irrigation layouts')}.\n"
         "• In rainy climates, a roof over sensitive beds keeps the rain off; you can water them yourself.\n"
         f"• Sow sensitive seedlings once the weather warms, or keep seed beds out of the wettest spots, to dodge {lang_name(lang, 'dampingoff')}.\n"
         "• If a bed is waterlogged, the fastest fix is moving the crop, not the water.\n\n"
@@ -438,6 +440,7 @@ def main():
         "Farmers call it the break-crop effect.\n\n"
         "<strong>Rotate every harvest</strong>\n"
         "Crops ripen in days, so each harvest is a season in farming terms. Split a field into four and move each crop on one step every time you replant, "
+        "picking crops that suit the same field (most do best in a drained field), "
         "through families that don't share diseases: for example spelt, turnip, rye, soybean (grain, roots, grain, legume: the old Norfolk four-course).\n\n"
         f"See also: {page_link('irrigation', 'Irrigation layouts')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')}")
 
@@ -446,27 +449,42 @@ def main():
     if os.path.exists(irr_path):
         irr = load_json5ish(irr_path)
         seasons = irr.get("seasons", 4)
-        best_lines = "\n".join(f"<strong>{c.capitalize()}</strong> ({b['climate'].lower()}, ideal {b['band'][0]}-{b['band'][1]}%): {b['layout']}, {b['vs']:.2f}x vanilla (rain only {b['rain_vs']:.2f}x)"
-                                for c, b in irr["best"].items())
-        mixed_lines = "\n".join(f"• {m['climate']}: {' → '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
-                                 for m in irr["mixed"].values())
         top = irr["overall"]
-        wells_won = [c for c, b in irr["best"].items() if b["layout"] == "Four wells"]
+        best_lines = "\n".join(f"<strong>{c.capitalize()}</strong> ({b['climate'].lower()}, ideal {b['band'][0]}-{b['band'][1]}%): {b['layout'].lower()}, {b['vs']:.2f}x vanilla "
+                                f"(drained {b['drained_vs']:.2f}x, moist {b['moist_vs']:.2f}x, rain only {b['rain_vs']:.2f}x)"
+                                for c, b in irr["best"].items())
+        field_lines = "\n".join(f"• <strong>{f['name']}</strong> ({f['moisture'][0]}-{f['moisture'][1]}%): {f['note'].split(': ')[0]}. "
+                                 f"Best for {', '.join(c.capitalize() for c in f['crops']) or 'nothing grown alone'}."
+                                 for f in irr["fields"].values())
+        climates = []
+        for m in irr["mixed"].values():
+            if m["climate"] not in climates:
+                climates.append(m["climate"])
+        mixed_lines = "\n".join(
+            f"<strong>{clim}</strong>\n" + "\n".join(
+                f"• {m['layout']}: {' → '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
+                for m in irr["mixed"].values() if m["climate"] == clim)
+            for clim in climates)
         add_page(8, "irrigation", "Irrigation layouts",
-            f"Which way to water a 10x10 field? These numbers come from a simulation of {seasons} seasons of the game's rain, drying and growth, "
+            f"Which way to water a field? These numbers come from a simulation of {seasons} seasons of the game's rain, drying and growth, "
             f"this mod's water rules, its diseases and its {page_link('growingwell', 'growing bonuses')}, compared with the same crops in an unmodded game.\n\n"
-            "<strong>Rotate, and you beat vanilla</strong>\n" + mixed_lines + "\n"
-            "Split the field into four quarters and move each crop on one step every time you replant.\n\n"
-            f"<strong>The best all-round layout: {top['layout'].lower()}</strong>\n"
-            f"{top['note']} "
-            "It's how real fields have long been laid out, from Aztec chinampas to Dutch polders: narrow beds between ditches, "
-            "with the water kept below the surface so the roots get moisture without standing in it.\n\n"
-            f"<strong>Best layout by crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
+            "<strong>Three even fields</strong>\n"
+            "Run channels along two sides of a field, 10 blocks apart, and the whole field sits at one moisture. How deep the water is decides which:\n"
+            + field_lines + "\n"
+            "For a bigger field, repeat the pattern: channel, 10 rows, channel, 10 rows. Run the channels a few blocks past the ends, or the corners come out drier. "
+            "It's how real fields have long been laid out, from Aztec chinampas to Dutch polders: the whole field drained to one water table, "
+            "and the crop chosen to suit the field.\n\n"
+            "<strong>Rotate, and you beat vanilla</strong>\n"
+            "Split the field into four quarters and move each crop on one step every time you replant. Every crop in a rotation passes through "
+            "the same ground, so pick crops that suit the same field. The best rotation found for each field:\n" + mixed_lines + "\n\n"
+            f"<strong>Which field for each crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
             "<strong>Things the numbers show</strong>\n"
             f"• Growing one crop in one place loses to vanilla: diseases build up. With rain only it averages {top['rain_vs']:.2f}x.\n"
-            "• A single water block (a well) only wets the blocks right beside it. "
-            + (f"Where wells still come top ({', '.join(wells_won)}), it's because those crops do best with the least water.\n" if wells_won else "\n") +
-            "• Level water suits rice, which is grown flooded. Most other crops want it a block down.\n"
+            "• A drained field suits most crops: 50% is already inside nearly every crop's band, and root and stem diseases stay quiet. "
+            "Pumpkins, peppers and legumes do far worse in a moist field.\n"
+            "• A moist field is for crops that don't mind the wet: grains, cabbage and turnip, amaranth, cassava, and rice without a paddy.\n"
+            "• Level water suits rice, which is grown flooded, and nothing else.\n"
+            "• A single water block (a well) only wets a little, but several add up, unevenly.\n"
             "• Rotating between crops that share a disease (turnip, soybean and carrot all catch white mold) barely helps. Put a grain in between.\n"
             "• Uneven watering makes blocks ripen at different times, so sick plants are always standing somewhere to infect young ones "
             "(a green bridge). Harvesting and replanting a field all at once breaks it.\n\n"

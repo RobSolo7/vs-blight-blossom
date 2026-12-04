@@ -37,19 +37,20 @@ Create a **new** world (creative, flat, default climate) in the test game.
 
 ## 2. Water model
 
-Build these on flat ground, each at least 6 blocks from the others. Till farmland, leave it **unplanted**, and wait about an in-game hour (the mod rescans water hourly). Read the floor from `/blight info` ("ground water keeps it at N%"), and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
+Build these on flat ground, each at least 10 blocks from the others (water now reaches 8 blocks). Till farmland, leave it **unplanted**, and wait about an in-game hour (the mod rescans water hourly). Read the floor from `/blight info` ("ground water keeps it at N%"), and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
 
 New farmland starting at or near 100% is vanilla, not a bug: on its first update it takes in the last 4 days of rain if it's open to the sky. That wetness dries off by about 25% a day down to the floor. Build the roof **before** tilling or placing the farmland to avoid it, or skip 4 days with `/time` and the info panel's moisture settles on the floor.
 
 | # | Build | Expect (moisture floor) |
 | --- | --- | --- |
-| 2.1 | A straight water channel 9 long, **level** with the farmland, farmland rows beside it | Row beside it ~88%, next ~60%, next ~29% |
-| 2.2 | The same, but water **one block lower** than the farmland (dig 2 deep, water in the bottom block only) | ~74% / ~51% / ~24% |
-| 2.3 | Water **two blocks lower** | ~42% / ~29% / ~14% |
-| 2.4 | A **single** water block level with the farmland | ~57% beside it, ~40% diagonal, ~23% two away |
+| 2.1 | A straight water channel 9 long, **level** with the farmland, farmland rows beside it | Row beside it ~85%, next ~81%, next ~77%, fading slowly to ~47% eight rows out |
+| 2.2 | The same, but water **one block lower** than the farmland (dig 2 deep, water in the bottom block only) | ~61% / ~58% / ~55% |
+| 2.3 | Water **two blocks lower** | ~42% / ~40% / ~38% |
+| 2.4 | A **single** water block level with the farmland | ~27% beside it, ~25% diagonal, ~22% two away |
 | 2.5 | Freeze test: in winter (or a cold biome) the channel freezes | Frozen water stops counting; moisture falls toward rain-only |
 | 2.6 | Set `Irrigation.RealisticWater` false, restart | Vanilla: 75% / 50% / 25% from any same-level water, diagonals the same |
 | 2.7 | Load a chunk edge next to water (farmland on a chunk border) | No errors; moisture correct once both chunks are loaded |
+| 2.8 | Even fields: a 10x10 patch of farmland between two straight channels 11 apart (10 rows between them), each running 8 blocks past both ends. Build it three times: water level, one block lower, two blocks lower | Every block within a few points: level ~89-92%, one lower ~64-66%, two lower ~44-46% |
 
 ## 3. Waterlogging and growth speed
 

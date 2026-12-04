@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2
+
+**Even fields**
+- Water now seeps sideways for metres, as soil water does, instead of fading within a block or two. Two channels up to 10 blocks apart water the whole field between them to within a few points, so a field can be one crop again instead of a strip of different crops at each distance from the ditch.
+- How deep the water sits sets how wet the whole field is: level with the soil about 90% (a rice paddy), one block below about 65% (a moist field, near field capacity, where real arable drainage keeps it), two blocks below about 45% (a drained field that leans on rain).
+- New defaults: `Irrigation.Strength` 0.4, `Reach` 5, `MaxDistance` 8, `MaxSunken` 0.68, `MaxDeep` 0.47. Config files still on the 0.2.0 water defaults are updated automatically; values you changed yourself are kept.
+- Irrigation layouts (handbook, wiki and docs/IRRIGATION.md): the best field for each crop, and four-crop rotations for each field in each climate, so every crop in a rotation suits the ground it shares.
+- Shallow-rooted crops need moister soil to grow at full speed: brassicas, alliums, nightshades and lettuce from 55%, umbellifers and cucurbits from 50% (FAO-56 depletion fractions). Deep-rooted grains and legumes are unchanged. Wetter is never faster in itself: inside the band growth is full speed, and the wetter the soil the more the root diseases like it.
+- Existing farms: rows beside a sunken ditch get drier (about 65% instead of 75%) and rows further out wetter. Vegetables on rain-only ground may now grow slower.
+
 ## 0.2.1
 
 **Fixes**
@@ -8,6 +18,8 @@
 ## 0.2.0 - first public release
 
 Accuracy pass, first sightings and irrigation layouts.
+
+## 0.2.1
 
 **Fixes**
 - Singleplayer: breaking a crop no longer runs the disease logic a second time from the client, which doubled soil spill into neighbouring farmland and strain fatigue rolls.

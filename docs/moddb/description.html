@@ -30,8 +30,8 @@
   <li><strong>Soil memory</strong>: soil-borne diseases stay in the farmland, from one season (take-all) to many years (white rot).</li>
   <li><strong>Weather and soil triggers</strong>: temperature, waterlogging, nitrogen and pH all matter. Root diseases answer to wet soil; leaf diseases answer to damp weather. Lime fights clubroot but makes take-all worse.</li>
   <li><strong>Visible symptoms</strong>: wilt, white dusting, blight blotches, orange rust, mosaic mottling and dieback that worsen from Light to Dying. Leaf diseases give off spores; root diseases show nothing above ground, just like real life. Works with texture packs.</li>
-  <li><strong>Farm well, harvest more</strong>: each crop has an ideal soil moisture. Keep it there for up to +25% produce, and rotate families for up to +30% more. A well-run, rotated field yields 1.25&ndash;1.5&times; vanilla; a neglected monoculture about half.</li>
-  <li><strong>Realistic irrigation</strong>: water adds up and fades with distance, and its height is the water table. Level water waterlogs the beds beside it; water a block down keeps them moist and drained. Can be switched back to vanilla.</li>
+  <li><strong>Farm well, harvest more</strong>: each crop has an ideal soil moisture. Keep it there for up to +25% produce, and rotate families for up to +30% more. A well-run, rotated field yields 1.15&ndash;1.7&times; vanilla; a neglected monoculture about half.</li>
+  <li><strong>Realistic irrigation</strong>: water adds up and seeps sideways, so two channels water a whole field evenly, and its height is the water table: level water makes a paddy, a block down a moist field, two blocks down a drained field. Can be switched back to vanilla.</li>
   <li><strong>Rare wild seed strains</strong>: about 1 in 105 wild crop patches carries Resistant, Hardy, Bountiful or Heirloom seed. Traders never sell them.</li>
   <li><strong>Handbook</strong>: a <em>Crop Diseases</em> category with a start-here guide, rotation chart, irrigation layouts and a page for every disease. First sightings link straight to it.</li>
   <li><strong>Works with modded crops</strong> and is <strong>fully configurable</strong>.</li>
@@ -44,7 +44,7 @@
 
 <h2>Installation</h2>
 <p>Drop the zip, unzipped, into <code>VintagestoryData/Mods</code>. Needed on the server <strong>and</strong> on every player's game. Requires Vintage Story 1.22.</p>
-<p><strong>Adding it to an existing world?</strong> Soil starts clean, so diseases build up gradually. Farms watered by level channels or single water blocks will behave differently straight away; every player gets a one-time chat message explaining what changed and how to fix it (dig channels a block deeper).</p>
+<p><strong>Adding it to an existing world?</strong> Soil starts clean, so diseases build up gradually. Farms watered by level channels or single water blocks will behave differently straight away; every player gets a one-time chat message explaining what changed and how to fix it (dig channels one or two blocks deeper).</p>
 
 <h2>Configuration</h2>
 <p><code>VintagestoryData/ModConfig/blightblossom.json</code> is created on first run with every setting filled in: infection rates, whether diseases kill, soil persistence, lime, strains, irrigation, growing bonuses, visuals, modded crops and every single disease. On a server, the server's file sets the rules. Restart after editing. Every setting, with quick recipes ("fewer diseases", "turn one disease off"): <a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md">CONFIG.md</a>.</p>
@@ -72,7 +72,7 @@
 
 <h2>Known issues</h2>
 <ul>
-  <li>Level water channels now waterlog the rows beside them. This is intended: dig channels a block deeper, or switch to vanilla water.</li>
+  <li>Level water channels now waterlog the rows beside them. This is intended: dig channels one or two blocks deeper, or switch to vanilla water.</li>
   <li>Diseases are rolled as a crop grows, so a freshly planted field shows nothing for a while.</li>
 </ul>
 

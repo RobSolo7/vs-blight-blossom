@@ -9,17 +9,17 @@
     },
     {
       "code": "brassicas",
-      "idealMoisture": [0.5, 0.8],
+      "idealMoisture": [0.55, 0.8],
       "patterns": [ "cabbage", "turnip", "kale", "broccoli", "cauliflower", "brussels*", "kohlrabi", "radish*", "rutabaga", "swede", "mustard*", "rapeseed", "canola", "bokchoy", "pakchoi", "*choy*", "collard*", "horseradish", "arugula", "rocket", "cress", "watercress", "wasabi" ]
     },
     {
       "code": "umbellifers",
-      "idealMoisture": [0.45, 0.75],
+      "idealMoisture": [0.5, 0.75],
       "patterns": [ "carrot*", "parsnip", "fennel", "celery", "celeriac", "dill", "coriander", "cilantro", "parsley", "cumin", "caraway", "anise", "lovage", "chervil" ]
     },
     {
       "code": "alliums",
-      "idealMoisture": [0.4, 0.7],
+      "idealMoisture": [0.55, 0.8],
       "patterns": [ "onion*", "garlic*", "leek*", "shallot*", "chive*", "scallion*", "ramp", "ramps" ]
     },
     {
@@ -29,12 +29,12 @@
     },
     {
       "code": "cucurbits",
-      "idealMoisture": [0.45, 0.75],
+      "idealMoisture": [0.5, 0.75],
       "patterns": [ "pumpkin", "squash*", "*squash", "zucchini", "courgette", "cucumber*", "melon*", "*melon", "gourd*", "*gourd", "marrow", "luffa", "loofah" ]
     },
     {
       "code": "nightshades",
-      "idealMoisture": [0.45, 0.75],
+      "idealMoisture": [0.55, 0.8],
       "patterns": [ "potato*", "tomato*", "tomatillo", "bellpepper", "pepper*", "*pepper", "chili*", "chilli*", "capsicum", "eggplant", "aubergine", "tobacco" ]
     },
     {
@@ -64,8 +64,8 @@
     }
   ],
 
-  "_idealMoistureComment": "idealMoisture: the farmland moisture (0-1) a crop grows best in: full speed inside the band, slower when drier (drought stress) or wetter (roots short of air). Based on how much each crop tolerates the soil drying (FAO-56 depletion fractions) and waterlogging. Crop patterns below override the family. Rice is grown flooded.",
-  "idealMoisture": { "rice": [0.7, 1.0], "wildrice": [0.7, 1.0], "peanut": [0.35, 0.65], "rye": [0.35, 0.7], "millet": [0.3, 0.65], "sorghum": [0.3, 0.65], "beet*": [0.45, 0.75], "*beet": [0.45, 0.75], "spinach": [0.45, 0.75], "chard": [0.45, 0.75] },
+  "_idealMoistureComment": "idealMoisture: the farmland moisture (0-1) a crop grows best in: full speed inside the band, slower when drier (drought stress) or wetter (roots short of air). Based on how much each crop tolerates the soil drying (FAO-56 depletion fractions: shallow-rooted vegetables such as onion, cabbage, pepper and lettuce stress first, so their band starts higher; deep-rooted grains and legumes cope with drier ground) and waterlogging. Crop patterns below override the family. Rice is grown flooded.",
+  "idealMoisture": { "rice": [0.7, 1.0], "wildrice": [0.7, 1.0], "peanut": [0.35, 0.65], "rye": [0.35, 0.7], "millet": [0.3, 0.65], "sorghum": [0.3, 0.65], "beet*": [0.45, 0.75], "*beet": [0.45, 0.75], "spinach": [0.45, 0.75], "chard": [0.45, 0.75], "lettuce": [0.55, 0.8], "endive": [0.55, 0.8], "chicory": [0.55, 0.8], "radicchio": [0.55, 0.8] },
 
   "exclude": [ "aloe", "healbulb", "sweetpotato", "peppermint", "coffeebean*", "cocoabean*", "cacao*", "vanillabean*" ]
 }

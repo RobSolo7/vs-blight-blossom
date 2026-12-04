@@ -1,6 +1,6 @@
 {
   "_readme": "Blight & Blossom settings. Every option is explained at https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md . Restart the game (or server) after editing. Delete this file to restore all defaults; delete one entry under Pathogens or StrainTypes to reset just that one.",
-  "ConfigVersion": 3,
+  "ConfigVersion": 4,
   "Disease": {
     "RateMultiplier": 1.0,
     "ProgressionMultiplier": 1.0,
@@ -64,13 +64,13 @@
   },
   "Irrigation": {
     "RealisticWater": true,
-    "Strength": 3.0,
-    "Reach": 0.85,
-    "MaxDistance": 4,
+    "Strength": 0.4,
+    "Reach": 5.0,
+    "MaxDistance": 8,
     "MaxRaised": 1.0,
     "MaxLevel": 0.95,
-    "MaxSunken": 0.8,
-    "MaxDeep": 0.45,
+    "MaxSunken": 0.68,
+    "MaxDeep": 0.47,
     "RecheckHours": 1.0
   },
   "Growing": {

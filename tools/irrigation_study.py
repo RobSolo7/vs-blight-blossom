@@ -23,7 +23,7 @@ Writes:
   docs/moddb/irrigation-1280.png        layouts picture for the mod database page
   build/irrigation-results.json         raw numbers
   tools/irrigation-summary.json         short summary for the in-game handbook page
-Usage:  python tools/irrigation_study.py [--quick | --draw-only]
+Usage:  python tools/irrigation_study.py [--quick | --draw-only]   (--draw-only rewrites the markdown and picture from build/)
 """
 import json, math, os, random, re, sys
 from multiprocessing import Pool
@@ -32,7 +32,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = os.path.join(ROOT, "resources", "assets", "blightblossom", "config")
 N = 10                      # field size
-PAD = 4                     # room around the field for outside channels
+PAD = 8                     # room around the field for outside channels (the water model's MaxDistance)
 DAYS_PER_MONTH = 9          # Vintage Story default
 SEASON_DAYS = 63            # 7 months of growing weather
 WINTER_DAYS = 45            # soil keeps decaying, nothing grows
@@ -131,8 +131,6 @@ LAYOUTS = {
                     note="Channels on rows 3 and 8 (80 farmland), water level with the soil."),
     "sunin":   dict(name="Two sunken channels", water=rows(2, 7),
                     note="Channels on rows 3 and 8 (80 farmland), water a block below the soil: beds 4 wide between ditches."),
-    "sunsides": dict(name="Sunken side channels", water=rows(-1, N),
-                    note="Sunken channels along two sides, outside the field (100 farmland)."),
     "suncentre": dict(name="Sunken centre channel", water=rows(4),
                     note="One sunken channel through the middle (90 farmland)."),
     "sunthirds": dict(name="Sunken every third row", water=rows(2, 5, 8),
@@ -145,6 +143,14 @@ LAYOUTS = {
                     note="Water all the way round, level with the soil."),
     "sunmoat": dict(name="Sunken moat", water=ring(1),
                     note="Water all the way round, a block below the soil."),
+    # The three even fields: channels along two sides, 10 apart, at three depths. Repeat the
+    # pattern (channel, 10 rows, channel, 10 rows...) for a field of any size.
+    "lvlsides": dict(name="Paddy field", water=rows(-1, N, dy=0),
+                    note="Level channels along two sides, 10 apart: the whole field waterlogged. For rice."),
+    "moist":   dict(name="Moist field", water=rows(-1, N),
+                    note="Channels along two sides, 10 apart, water a block below the soil: the whole field moist but drained."),
+    "drained": dict(name="Drained field", water=rows(-1, N, dy=-2),
+                    note="Channels along two sides, 10 apart, water two blocks below the soil: the whole field on the dry side, topped up by rain."),
 }
 
 
@@ -586,6 +592,8 @@ def main():
         with open(os.path.join(ROOT, "build", "irrigation-results.json")) as f:
             saved = json.load(f)
         VANILLA = saved.get("vanilla", {})
+        write_markdown(saved["table"], saved["mixed"])
+        write_summary(saved["table"], saved["mixed"])
         draw(saved["table"], saved["mixed"])
         return
     quick = "--quick" in sys.argv
@@ -613,7 +621,7 @@ def main():
         n = a["n"]
         tables[tog].setdefault(crop, {})[lay] = dict(
             yield_pct=round(100 * a["units"] / n / ideal, 1),
-            dead_per_season=round(a["deaths"] / n / 2, 1),
+            dead_per_season=round(a["deaths"] / n / SEASONS, 1),
             infected_pct=round(100 * a["inf"] / max(1, a["hv"]), 1))
     table = {crop: {lay: dict(yield_pct=round((tables[False][crop][lay]["yield_pct"] + tables[True][crop][lay]["yield_pct"]) / 2, 1),
                               dead_per_season=round((tables[False][crop][lay]["dead_per_season"] + tables[True][crop][lay]["dead_per_season"]) / 2, 1),
@@ -623,15 +631,22 @@ def main():
         for lay in LAYOUTS:
             table[crop][lay]["vs_vanilla"] = round(table[crop][lay]["yield_pct"] / vanilla[crop]["yield_pct"], 2)
 
-    # Mixed field: four-quadrant rotation on the best all-round layout.
+    # Mixed field: four-quadrant rotations, each on the even field that suits its crops.
     VANILLA = vanilla
-    mixed = run_mixed(seeds, overall_best(table))
+    mixed = run_mixed(seeds)
 
     os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
     with open(os.path.join(ROOT, "build", "irrigation-results.json"), "w") as f:
         json.dump(dict(table=table, mixed=mixed, vanilla=vanilla), f, indent=1)
     write_markdown(table, mixed)
-    # Small summary for the in-game handbook page (tools/gen_handbook.py reads it).
+    write_summary(table, mixed)
+    draw(table, mixed)
+    print("Wrote docs/IRRIGATION.md and docs/moddb/irrigation-1280.png")
+
+
+def write_summary(table, mixed):
+    """Small summary for the in-game handbook page (tools/gen_handbook.py reads it)."""
+    vanilla = VANILLA
     top = overall_best(table)
     vs = lambda c, k: round(table[c][k]["yield_pct"] / vanilla[c]["yield_pct"], 2)
     summary = dict(
@@ -640,41 +655,65 @@ def main():
                      vs=round(sum(vs(c, top) for c in CROPS) / len(CROPS), 2),
                      wells_vs=round(sum(vs(c, "wells") for c in CROPS) / len(CROPS), 2),
                      rain_vs=round(sum(vs(c, "rain") for c in CROPS) / len(CROPS), 2)),
-        best={crop: dict(layout=LAYOUTS[best_for(table[crop])[0]]["name"], vs=vs(crop, best_for(table[crop])[0]),
+        fields={k: dict(name=LAYOUTS[k]["name"], note=LAYOUTS[k]["note"], moisture=field_moisture(k),
+                        crops=[c for c in CROPS if best_field(table[c]) == k]) for k in TIERS},
+        best={crop: dict(layout=LAYOUTS[best_field(table[crop])]["name"], vs=vs(crop, best_field(table[crop])),
+                         drained_vs=vs(crop, "drained"), moist_vs=vs(crop, "moist"),
                          rain_vs=vs(crop, "rain"), climate=CLIMATES[clim]["name"],
                          band=[round(v * 100) for v in band_of(crop)]) for crop, clim in CROPS.items()},
-        mixed={k: dict(crops=m["crops"], note=m["note"], climate=CLIMATES[m["climate"]]["name"],
-                       rotated_vs=round(m["rotated"] / m["vanilla"], 2), unrotated_vs=round(m["unrotated"] / m["vanilla"], 2),
-                       layout=LAYOUTS[m["layout"]]["name"]) for k, m in mixed.items()})
+        mixed={f"{clim}/{lay}": dict(crops=r["crops"], note=r["note"], climate=CLIMATES[clim]["name"],
+                                     rotated_vs=round(r["rotated"] / r["vanilla"], 2), unrotated_vs=round(r["unrotated"] / r["vanilla"], 2),
+                                     layout=LAYOUTS[lay]["name"])
+               for clim, m in mixed.items() for lay, r in m["best"].items()})
     with open(os.path.join(ROOT, "tools", "irrigation-summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1)
         f.write("\n")
-    draw(table, mixed)
-    print("Wrote docs/IRRIGATION.md and docs/moddb/irrigation-1280.png")
 
 
-# Rotations to try in a mixed field: the best all-round layout split into four 5x5 quadrants, one
-# crop in each, and every time a block is replanted it moves on to the next crop in the list.
-# Each list is tried as a rotation, against the same crops left where they are, and against vanilla.
+# Rotations to try in a mixed field: an even field (moist, drained or paddy) split into four 5x5
+# quadrants, one crop in each, and every time a block is replanted it moves on to the next crop in
+# the list. Each list is tried as a rotation, against the same crops left where they are, and against
+# vanilla. Every crop in a rotation shares the field, so they all need to suit its moisture.
 TRIALS = {
     "temperate": [
-        dict(crops=["spelt", "turnip", "rye", "soybean"], note="grain, roots, grain, legume: the Norfolk four-course"),
-        dict(crops=["spelt", "turnip", "amaranth", "soybean"], note="grain, roots, amaranth, legume"),
-        dict(crops=["spelt", "carrot", "flax", "soybean"], note="grain, roots, flax, legume"),
-        dict(crops=["spelt", "turnip", "soybean", "carrot"], note="three white mold hosts in a row"),
+        dict(layout="drained", crops=["spelt", "turnip", "rye", "soybean"], note="grain, roots, grain, legume: the Norfolk four-course"),
+        dict(layout="drained", crops=["spelt", "carrot", "rye", "soybean"], note="grain, roots, grain, legume"),
+        dict(layout="drained", crops=["spelt", "turnip", "amaranth", "soybean"], note="grain, roots, amaranth, legume"),
+        dict(layout="drained", crops=["spelt", "onion", "rye", "soybean"], note="grain, onion, grain, legume"),
+        dict(layout="drained", crops=["spelt", "flax", "rye", "soybean"], note="grain, flax, grain, legume"),
+        dict(layout="drained", crops=["spelt", "turnip", "soybean", "carrot"], note="three white mold hosts in a row"),
+        dict(layout="moist", crops=["spelt", "turnip", "rye", "amaranth"], note="grain, roots, grain, amaranth: no legume, nothing that minds wet soil"),
+        dict(layout="moist", crops=["spelt", "turnip", "rye", "soybean"], note="the Norfolk four-course on wetter ground"),
+        dict(layout="moist", crops=["spelt", "carrot", "rye", "soybean"], note="grain, roots, grain, legume"),
+        dict(layout="moist", crops=["spelt", "onion", "rye", "soybean"], note="grain, onion, grain, legume"),
+        dict(layout="moist", crops=["spelt", "flax", "rye", "soybean"], note="grain, flax, grain, legume"),
+    ],
+    "cool": [
+        dict(layout="drained", crops=["rye", "turnip", "spelt", "soybean"], note="grain, roots, grain, legume"),
+        dict(layout="drained", crops=["rye", "parsnip", "spelt", "cabbage"], note="grain, roots, grain, greens"),
+        dict(layout="moist", crops=["rye", "cabbage", "spelt", "amaranth"], note="grain, greens, grain, amaranth: wet-tolerant only"),
+        dict(layout="moist", crops=["rye", "turnip", "spelt", "parsnip"], note="grain, roots, grain, roots"),
+        dict(layout="moist", crops=["rye", "turnip", "spelt", "soybean"], note="grain, roots, grain, legume"),
+        dict(layout="moist", crops=["rye", "parsnip", "spelt", "cabbage"], note="grain, roots, grain, greens"),
     ],
     "warm": [
-        dict(crops=["spelt", "sunflower", "amaranth", "peanut"], note="grain, sunflower, amaranth, legume"),
-        dict(crops=["spelt", "peanut", "amaranth", "pumpkin"], note="grain, legume, amaranth, pumpkin"),
-        dict(crops=["spelt", "pumpkin", "rye", "peanut"], note="grain, pumpkin, grain, legume"),
-        dict(crops=["spelt", "peanut", "pumpkin", "sunflower"], note="three white mold hosts in a row"),
+        dict(layout="drained", crops=["spelt", "sunflower", "amaranth", "peanut"], note="grain, sunflower, amaranth, legume"),
+        dict(layout="drained", crops=["spelt", "peanut", "amaranth", "pumpkin"], note="grain, legume, amaranth, pumpkin"),
+        dict(layout="drained", crops=["spelt", "bellpepper", "rye", "peanut"], note="grain, pepper, grain, legume"),
+        dict(layout="drained", crops=["spelt", "peanut", "pumpkin", "sunflower"], note="three white mold hosts in a row"),
+        dict(layout="moist", crops=["spelt", "amaranth", "rye", "sunflower"], note="grain, amaranth, grain, sunflower: no legume"),
+        dict(layout="moist", crops=["spelt", "sunflower", "amaranth", "peanut"], note="grain, sunflower, amaranth, legume"),
+        dict(layout="moist", crops=["spelt", "bellpepper", "rye", "peanut"], note="grain, pepper, grain, legume"),
+        dict(layout="moist", crops=["spelt", "peanut", "amaranth", "pumpkin"], note="grain, legume, amaranth, pumpkin"),
     ],
     "tropical": [
-        dict(crops=["rice", "peanut", "cassava", "pineapple"], note="rice, legume, cassava, pineapple"),
-        dict(crops=["rice", "cassava", "rice", "peanut"], note="rice, cassava, rice, legume"),
+        dict(layout="drained", crops=["cassava", "peanut", "amaranth", "pineapple"], note="cassava, legume, amaranth, pineapple"),
+        dict(layout="moist", crops=["rice", "cassava", "rice", "peanut"], note="rice, cassava, rice, legume"),
+        dict(layout="moist", crops=["rice", "peanut", "cassava", "pineapple"], note="rice, legume, cassava, pineapple"),
+        dict(layout="lvlsides", crops=["rice", "rice", "rice", "rice"], note="rice every crop, as in real paddies"),
     ],
 }
-MIXED = {k: dict(climate=k, crops=v[0]["crops"]) for k, v in TRIALS.items()}   # replaced by the best trial in main
+TIERS = ("moist", "drained", "lvlsides")   # the even fields, wettest first except the paddy last
 
 
 def quadrant_grid(crops, shift):
@@ -714,17 +753,21 @@ def _mixed_job(args):
     farm = ~np.isnan(fl)
     g = np.where(farm, quadrant_grid(crops, 0), None).astype(object)
     r = simulate(layout, g.copy(), climate, seed, tog, vanilla=vanilla, grids=[g] * SEASONS,
-                 cycle=list(crops) if mode == "rotated" else None)
+                 cycle=list(crops) if mode == "rotated" and len(set(crops)) > 1 else None)
     return climate, tuple(crops), layout, mode, float(np.nansum(r["harvest"])), r["deaths"]
 
 
-def run_mixed(seeds, layout):
-    """Every trial rotation on the given layout, the same crops never moved, and vanilla (its best layout)."""
-    jobs = []
+VANILLA_LAYOUTS = ("wells", "lvlmoat", "lvlin")
+
+
+def run_mixed(seeds):
+    """Every trial rotation on its own field, the same crops never moved, and vanilla (its best layout)."""
+    jobs, van_keys = [], set()
     for clim, trials in TRIALS.items():
         for t in trials:
-            jobs += [(clim, t["crops"], layout, s, tog, mode) for s in seeds for tog in (False, True) for mode in ("rotated", "unrotated")]
-            jobs += [(clim, t["crops"], lay, s, tog, "vanilla") for lay in ("wells", "lvlmoat", "lvlin") for s in seeds for tog in (False, True)]
+            jobs += [(clim, t["crops"], t["layout"], s, tog, mode) for s in seeds for tog in (False, True) for mode in ("rotated", "unrotated")]
+            van_keys.add((clim, tuple(t["crops"])))
+    jobs += [(clim, list(crops), lay, s, tog, "vanilla") for clim, crops in sorted(van_keys) for lay in VANILLA_LAYOUTS for s in seeds for tog in (False, True)]
     with Pool() as pool:
         res = pool.map(_mixed_job, jobs, chunksize=4)
     ideal = 100 * ideal_units("temperate", 0, SEASONS)
@@ -734,16 +777,17 @@ def run_mixed(seeds, layout):
         rows = []
         for t in trials:
             key = tuple(t["crops"])
-            pick = lambda mode, lay=layout: [r for r in res if r[0] == clim and r[1] == key and r[3] == mode and r[2] == lay]
+            pick = lambda mode, lay: [r for r in res if r[0] == clim and r[1] == key and r[3] == mode and r[2] == lay]
             pct = lambda rs: round(100 * sum(x[4] for x in rs) / n / ideal, 1)
-            van = max((pick("vanilla", lay) for lay in ("wells", "lvlmoat", "lvlin")), key=lambda rs: sum(x[4] for x in rs))
-            rot = pick("rotated")
-            rows.append(dict(crops=t["crops"], note=t["note"], rotated=pct(rot), unrotated=pct(pick("unrotated")),
-                             vanilla=pct(van), vanilla_layout=van[0][2],
+            van = max((pick("vanilla", lay) for lay in VANILLA_LAYOUTS), key=lambda rs: sum(x[4] for x in rs))
+            rot = pick("rotated", t["layout"])
+            rows.append(dict(crops=t["crops"], note=t["note"], layout=t["layout"], rotated=pct(rot),
+                             unrotated=pct(pick("unrotated", t["layout"])), vanilla=pct(van), vanilla_layout=van[0][2],
                              dead_per_season=round(sum(x[5] for x in rot) / n / SEASONS, 1)))
-        rows.sort(key=lambda r: -r["rotated"] / r["vanilla"])
-        best = rows[0]
-        out[clim] = dict(best, climate=clim, layout=layout, trials=rows)
+        rows.sort(key=lambda r: (TIERS.index(r["layout"]), -r["rotated"] / r["vanilla"]))
+        best = {lay: max((r for r in rows if r["layout"] == lay), key=lambda r: r["rotated"] / r["vanilla"])
+                for lay in TIERS if any(r["layout"] == lay for r in rows)}
+        out[clim] = dict(climate=clim, trials=rows, best=best)
     return out
 
 
@@ -752,6 +796,27 @@ def run_mixed(seeds, layout):
 
 def best_for(row):
     return max(row.items(), key=lambda kv: kv[1]["yield_pct"])
+
+
+def best_field(row):
+    """The best of the three even fields (moist, drained, paddy) for one crop."""
+    return max(TIERS, key=lambda k: row[k]["yield_pct"])
+
+
+def field_moisture(layout):
+    """Lowest and highest moisture floor across a layout's farmland, in whole percent."""
+    fl = floors(layout)
+    return [round(float(np.nanmin(fl)) * 100), round(float(np.nanmax(fl)) * 100)]
+
+
+def all_rotations(mixed):
+    """Every rotation tried, as (climate, row)."""
+    return [(clim, r) for clim, m in mixed.items() for r in m["trials"]]
+
+
+def best_rotations(mixed):
+    """The best rotation on each even field in each climate, as (climate, row)."""
+    return [(clim, r) for clim, m in mixed.items() for r in m["best"].values()]
 
 
 def x(v):
@@ -765,7 +830,7 @@ def write_markdown(table, mixed):
     vs = lambda c, k: table[c][k]["yield_pct"] / van[c]["yield_pct"]
     best_mono = [vs(c, best_for(table[c])[0]) for c in CROPS]
     careless = [vs(c, "rain") for c in CROPS]
-    rot = [m["rotated"] / m["vanilla"] for m in mixed.values()]
+    rot = [r["rotated"] / r["vanilla"] for _, r in best_rotations(mixed)]
     lines = [
         "# Growing well: irrigation, rotation and the harvest",
         "",
@@ -780,7 +845,7 @@ def write_markdown(table, mixed):
         "| --- | --- |",
         f"| One crop, never moved, rain only | {x(sum(careless) / len(careless))} on average |",
         f"| One crop, never moved, best water layout | {x(sum(best_mono) / len(best_mono))} on average |",
-        f"| Four crops rotated at every harvest, best layout | **{x(min(rot))} to {x(max(rot))}** |",
+        f"| Four crops rotated at every harvest, on the field that suits them | **{x(min(rot))} to {x(max(rot))}** |",
         "",
         "Diseases build up when one crop stays put, so a careless farm loses to vanilla. A farm that keeps each crop "
         "in its ideal moisture and rotates families beats vanilla by a clear margin: that's the reward for farming well.",
@@ -789,8 +854,9 @@ def write_markdown(table, mixed):
         "",
         "- **Water**: this mod's water model replaces vanilla's rule (any single water block wetting a 7x7 square). "
         "Every water block nearby adds moisture, fading with real distance, so a long channel waters a strip while a lone "
-        "block only wets its neighbours. How high the water sits caps how wet the soil can get: level with the soil up to "
-        "95% (waterlogging), a block below up to 80% (moist but drained), two below up to 45%.",
+        "block only wets a little. Soil water moves sideways over metres, so a field between two channels is watered evenly, "
+        f"and how high the water sits caps how wet the soil can get: level with the soil up to {WATER['MaxLevel'] * 100:.0f}% (waterlogging), "
+        f"a block below up to {WATER['MaxSunken'] * 100:.0f}% (moist but drained), two below up to {WATER['MaxDeep'] * 100:.0f}%.",
         "- **Rain and drying** follow Vintage Story 1.22: rain adds moisture on open ground, and soil dries by a quarter a day.",
         "- **Growth**: each crop has an ideal moisture band (`idealMoisture` in `families.json`). Inside it, it grows at full "
         f"speed. Below it, it slows ({GROW['DroughtSlowdown'] * 100:.0f}% per 10 points too dry), and while waterlogged it "
@@ -804,36 +870,69 @@ def write_markdown(table, mixed):
         "infect the young ones (a *green bridge*).",
         f"- Each crop is tested in the climate it's usually grown in, over {SEASONS} seasons, averaged over several runs with different weather.",
         "",
-        "## Rotation",
+        "## Three even fields",
         "",
-        f"Split the field ({LAYOUTS[top]['name'].lower()}, the best all-round layout) into four 5x5 quarters and give each a "
-        "different crop. Every time you harvest a block, replant it with the next crop in the list. Vintage Story crops ripen in "
-        "days, so each harvest is a season in farming terms: rotate every time, not once a year.",
+        "Dig channels along two sides of a field, 10 blocks apart, and the whole field sits at one moisture. How deep the water "
+        "is decides which:",
+        "",
+        "| Field | Water | Moisture across the field | Best for (grown alone) |",
+        "| --- | --- | --- | --- |",
+        *[f"| **{LAYOUTS[k]['name']}** | {dict(lvlsides='level with the soil', moist='a block below the soil', drained='two blocks below the soil')[k]} "
+          f"| {field_moisture(k)[0]}-{field_moisture(k)[1]}% | {', '.join(c.capitalize() for c in CROPS if best_field(table[c]) == k) or '-'} |"
+          for k in TIERS],
+        "",
+        "For a bigger field, repeat the pattern: channel, 10 rows, channel, 10 rows, as long as you like. Every row stays "
+        "within a few points of the rest (closer channels make it a little wetter, wider gaps let the middle dry out). "
+        "Keep the channels running a few blocks past the ends of the field, or the corners come out drier.",
         "",
         "```",
-        *quadrant_ascii(top),
+        " ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~   <- channel",
+        " . . . . . . . . . . . .",
+        " .    10 rows of crop   .",
+        " . . . . . . . . . . . .",
+        " ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~   <- channel",
+        " . . . . . . . . . . . .",
+        " .    10 rows of crop   .",
+        " . . . . . . . . . . . .",
+        " ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~   <- channel",
+        "```",
+        "",
+        "## Rotation",
+        "",
+        "Pick the field for the crops, then split it into four 5x5 quarters and give each a different crop. Every time you "
+        "harvest a block, replant it with the next crop in the list. Vintage Story crops ripen in days, so each harvest is a "
+        "season in farming terms: rotate every time, not once a year. Every crop in a rotation passes through the same "
+        "ground, so they all need to suit its moisture.",
+        "",
+        "```",
+        *quadrant_ascii("drained"),
         "```",
         "",
         "(~ is water. Letters are the four crops; the arrow shows one step of the rotation.)",
         "",
-        "| Climate | Rotation | | Rotated | Same crops, never moved |",
-        "| --- | --- | --- | --- | --- |",
+        "| Climate | Field | Rotation | | Rotated | Same crops, never moved |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for clim, m in mixed.items():
+        last = None
         for i, t in enumerate(m["trials"]):
-            lines.append(f"| {CLIMATES[clim]['name'] if i == 0 else ''} | {' > '.join(c.capitalize() for c in t['crops'])} | {t['note']} "
-                         f"| {'**' if i == 0 else ''}{x(t['rotated'] / t['vanilla'])}{'**' if i == 0 else ''} | {x(t['unrotated'] / t['vanilla'])} |")
+            top_row = m["best"].get(t["layout"]) == t
+            lines.append(f"| {CLIMATES[clim]['name'] if i == 0 else ''} | {LAYOUTS[t['layout']]['name'] if t['layout'] != last else ''} "
+                         f"| {' > '.join(c.capitalize() for c in t['crops'])} | {t['note']} "
+                         f"| {'**' if top_row else ''}{x(t['rotated'] / t['vanilla'])}{'**' if top_row else ''} | {x(t['unrotated'] / t['vanilla'])} |")
+            last = t["layout"]
     lines += ["", "Rotating only works if the crops don't share diseases: turnip, soybean and carrot are all white mold "
               "hosts, so rotating between them barely helps. Grains and amaranth break it.", "",
-              "## Best water layout for each crop", "",
-              "Each crop grown alone, never moved (the worst case for disease).", "",
-              "| Crop | Climate | Ideal moisture | Best layout | vs vanilla | Rain only |",
-              "| --- | --- | --- | --- | --- | --- |"]
+              "## Which field for each crop", "",
+              "Each crop grown alone, never moved (the worst case for disease), harvest vs vanilla.", "",
+              "| Crop | Climate | Ideal moisture | " + " | ".join(LAYOUTS[k]["name"] for k in TIERS) + " | Rain only |",
+              "| --- | --- | --- |" + " --- |" * len(TIERS) + " --- |"]
     for crop, clim in CROPS.items():
-        lay, b = best_for(table[crop])
+        bf = best_field(table[crop])
         band = band_of(crop)
-        lines.append(f"| {crop.capitalize()} | {CLIMATES[clim]['name']} | {band[0] * 100:.0f}-{band[1] * 100:.0f}% | {LAYOUTS[lay]['name']} "
-                     f"| **{x(vs(crop, lay))}** | {x(vs(crop, 'rain'))} |")
+        cells = [(f"**{x(vs(crop, k))}**" if k == bf else x(vs(crop, k))) for k in TIERS]
+        lines.append(f"| {crop.capitalize()} | {CLIMATES[clim]['name']} | {band[0] * 100:.0f}-{band[1] * 100:.0f}% | " + " | ".join(cells)
+                     + f" | {x(vs(crop, 'rain'))} |")
     lines += ["", "## Every layout", "",
               "Harvest vs vanilla, each crop grown alone. **Bold** is the best for that crop.", "",
               "| Crop | " + " | ".join(LAYOUTS[k]["name"] for k in order) + " |",
@@ -859,43 +958,46 @@ def write_markdown(table, mixed):
 def findings(table, mixed):
     """Plain-language conclusions, worked out from the numbers rather than written in advance."""
     out = []
-    wins = {}
-    for crop, row in table.items():
-        wins.setdefault(best_for(row)[0], []).append(crop)
-    for lay, crops in sorted(wins.items(), key=lambda kv: -len(kv[1])):
-        out.append(f"- **{LAYOUTS[lay]['name']}** is best for {', '.join(c.capitalize() for c in crops)}.")
     top = overall_best(table)
     avg = lambda k: sum(table[c][k]["yield_pct"] for c in table) / len(table)
-    out.append(f"- **{LAYOUTS[top]['name']}** is the best all-rounder. Four wells, vanilla's favourite, does worse "
-               "with this mod's water: a single block of water only wets the blocks right beside it.")
+    pct = lambda c, k: table[c][k]["yield_pct"]
+    even = max(TIERS, key=avg)
+    out.append(f"- **{LAYOUTS[even]['name']}** is the best all-rounder of the three even fields.")
+    drier = sorted(((pct(c, "drained") - pct(c, "moist"), c) for c in table), reverse=True)
+    mo, dr = field_moisture("moist"), field_moisture("drained")
+    big = [f"{c.capitalize()} (+{d:.0f})" for d, c in drier if d >= 3]
+    wetter = [f"{c.capitalize()} (+{-d:.0f}, band from {band_of(c)[0] * 100:.0f}%)" for d, c in sorted(drier) if d <= -3]
+    same = [c.capitalize() for d, c in drier if -3 < d < 3]
+    if wetter:
+        out.append(f"- A moist field ({mo[0]}-{mo[1]}%) beats a drained one for " + ", ".join(wetter) +
+                   f": shallow roots need the soil kept moist, and at {dr[0]}-{dr[1]}% they go short of water between showers.")
+    if big:
+        out.append(f"- A drained field ({dr[0]}-{dr[1]}%) beats a moist one for " + ", ".join(big) +
+                   ": deep roots cope with the drier soil, and their root and stem diseases (white mold, Phytophthora) do better in wet ground.")
+    if same:
+        out.append("- " + ", ".join(same) + " do about as well either way. Grow them on whichever field the rest of the rotation needs.")
+    wl = field_moisture("wells")
+    drier_wins = [c.capitalize() for c in table if pct(c, "wells") > pct(c, "drained") + 2]
+    out.append(f"- Four wells, vanilla's favourite, leaves the field uneven ({wl[0]}-{wl[1]}%): lone blocks of water add up, "
+               "but the corners stay drier than the middle."
+               + (" It edges ahead for " + ", ".join(drier_wins) + "." if drier_wins else ""))
     lvl, sun = avg("lvlin"), avg("sunin")
     if sun > lvl:
         out.append("- The same two channels do better with the water a block below the soil than level with it, "
                    "where the beds beside them sit in waterlogged ground.")
-    gaps = sorted(((row[top]["yield_pct"] - row["rain"]["yield_pct"], c) for c, row in table.items()), reverse=True)
+    gaps = sorted(((row[even]["yield_pct"] - row["rain"]["yield_pct"], c) for c, row in table.items()
+                   if row[best_field(row)]["yield_pct"] / VANILLA[c]["yield_pct"] >= 0.6), reverse=True)
     out.append(f"- Irrigation pays most for {gaps[0][1].capitalize()} and least for {gaps[-1][1].capitalize()}, "
                "whose climate brings enough rain.")
-    sync = sorted(((row[best_for(row)[0]]["together"] - row[best_for(row)[0]]["each"], c) for c, row in table.items()), reverse=True)
+    sync = sorted(((row[best_field(row)]["together"] - row[best_field(row)]["each"], c) for c, row in table.items()), reverse=True)
     helped = [f"{c.capitalize()} (+{d:.0f})" for d, c in sync if d >= 3]
     if helped:
         out.append("- Harvesting and replanting the whole field at once beats block-by-block for " + ", ".join(helped) +
                    ": it breaks the green bridge, so leaf diseases have to start again from scratch each crop.")
-    light = [c for c, row in table.items() if best_for(row)[0] in ("wells", "rain")]
-    if light:
-        parts = []
-        for c in light:
-            row = table[c]
-            ranked = sorted(row.items(), key=lambda kv: -kv[1]["yield_pct"])
-            nxt = next(kv for kv in ranked if kv[0] not in ("wells", "rain"))
-            parts.append(f"{c.capitalize()} ({LAYOUTS[nxt[0]]['name'].lower()} within {ranked[0][1]['yield_pct'] - nxt[1]['yield_pct']:.0f})")
-        out.append("- Where four wells still comes top, it's because it barely waters anything (13-30% moisture): it's the "
-                   "lightest watering tested. " + ", ".join(parts) + " do best with the least water: either their worst diseases thrive in wet soil, "
-                   "or their climate's rain is already enough. The best real layout is close behind.")
-    wet = [(row["lvlin"]["yield_pct"] - row["sunin"]["yield_pct"], c) for c, row in table.items()]
-    wet = [w for w in wet if w[0] > 1]
-    if wet:
-        out.append("- Level (wetter) channels beat sunken ones only for " +
-                   ", ".join(f"{c.capitalize()} (+{d:.0f})" for d, c in sorted(wet, reverse=True)) + ".")
+    poor = [c.capitalize() for c in table if table[c][best_field(table[c])]["yield_pct"] / VANILLA[c]["yield_pct"] < 0.6]
+    if poor:
+        out.append("- " + ", ".join(poor) + " stay well below vanilla on every field: their losses come from diseases "
+                   "that don't depend on water (see the deaths table). Rotation is the cure, not irrigation.")
     return out
 
 
@@ -915,20 +1017,21 @@ def draw(table, mixed):
     d = ImageDraw.Draw(img)
     PAPER, MUTED, ACCENT = (240, 232, 212), (196, 180, 140), (214, 150, 60)
     vs = lambda c, k: table[c][k]["yield_pct"] / VANILLA[c]["yield_pct"]
-    rot = [m["rotated"] / m["vanilla"] for m in mixed.values()]
+    rot = [r["rotated"] / r["vanilla"] for _, r in best_rotations(mixed)]
     d.text((40, 26), "Farm well, harvest more than vanilla", fill=PAPER, font=font(34, True))
     d.text((40, 70), f"Right water + rotation: {min(rot):.2f}x to {max(rot):.2f}x vanilla. One crop, rain only: "
            f"{sum(vs(c, 'rain') for c in CROPS) / len(CROPS):.2f}x. Four seasons, disease counted.", fill=MUTED, font=font(18))
 
     DRY, WET = np.array((186, 156, 108)), np.array((70, 48, 30))
-    LEVEL, SUNK = (70, 125, 200), (40, 75, 130)
+    LEVEL, SUNK, DEEP = (70, 125, 200), (40, 75, 130), (25, 45, 85)
+    wcol = lambda dy: LEVEL if dy >= 0 else (SUNK if dy == -1 else DEEP)
 
     def shade(f):
         t = min(1.0, max(0.0, f / 0.95))
         return tuple(int(v) for v in DRY + (WET - DRY) * t)
 
-    top = overall_best(table)
-    show = [top] + [k for k in ("wells", "lvlin", "rain") if k != top][:3]
+    top = max(TIERS, key=lambda k: sum(table[c][k]["yield_pct"] for c in table))   # highlight the best even field
+    show = ["drained", "moist", "lvlsides", "wells"]
     x0, y0, cs = 40, 120, 11
 
     def grid_at(x, y, k):
@@ -939,7 +1042,7 @@ def draw(table, mixed):
             for c in range(lo, hi):
                 px, py = x + (c - lo) * cs, y + (r - lo) * cs
                 if (r, c) in water:
-                    col = LEVEL if water[(r, c)] >= 0 else SUNK
+                    col = wcol(water[(r, c)])
                 elif 0 <= r < N and 0 <= c < N:
                     col = shade(fl[r, c])
                 else:
@@ -951,11 +1054,12 @@ def draw(table, mixed):
         title = LAYOUTS[k]["name"]
         d.text((x, y0), title, fill=ACCENT if k == top else PAPER, font=font(15, True))
         grid_at(x, y0 + 32, k)
-        wins = sum(1 for c in table if best_for(table[c])[0] == k)
+        wins = sum(1 for c in table if best_field(table[c]) == k)
+        fm = field_moisture(k)
         avg = sum(table[c][k]["yield_pct"] for c in table) / len(table)
         avg_vs = sum(vs(c, k) for c in table) / len(table)
         d.text((x, y0 + 32 + 14 * cs + 12), f"one crop: {avg_vs:.2f}x vanilla", fill=MUTED, font=font(15))
-        sub_txt = "best all-rounder" if k == top else (f"best for {wins} crop{'s' if wins != 1 else ''}" if wins else "")
+        sub_txt = f"{fm[0]}-{fm[1]}% moist" + (f", best for {wins}" if wins else "")
         d.text((x, y0 + 32 + 14 * cs + 30), sub_txt, fill=ACCENT if k == top else MUTED, font=font(15))
 
     # Four-quadrant rotation
@@ -965,40 +1069,40 @@ def draw(table, mixed):
     for j, shift in enumerate((0, 1)):
         g = quadrant_grid(list("ABCD"), shift)
         gx, gy = qx + j * 130, y0 + 32 + 2 * cs
-        wmap = {(r, c): dy for r, c, dy in LAYOUTS[top]["water"]}
+        wmap = {(r, c): dy for r, c, dy in LAYOUTS["drained"]["water"]}
         for r in range(-1, N + 1):
             for c in range(N):
                 if (r, c) in wmap:
-                    col = LEVEL if wmap[(r, c)] >= 0 else SUNK
+                    col = wcol(wmap[(r, c)])
                 elif 0 <= r < N:
                     col = qcol[g[r, c]]
                 else:
                     continue
                 d.rectangle([gx + c * cs, gy + r * cs, gx + c * cs + cs - 1, gy + r * cs + cs - 1], fill=col)
         d.text((gx, gy + (N + 1) * cs + 4), f"season {j + 1}", fill=MUTED, font=font(14))
-    m = mixed.get("temperate")
+    m = mixed.get("temperate", {}).get("best", {}).get("drained")
     if m:
         d.text((qx, y0 + 32 + 14 * cs + 12), f"temperate: {m['rotated'] / m['vanilla']:.2f}x vanilla", fill=ACCENT, font=font(15))
         d.text((qx, y0 + 32 + 14 * cs + 30), f"never moved: {m['unrotated'] / m['vanilla']:.2f}x", fill=MUTED, font=font(15))
 
     # legend
     ly = 370
-    for j, (label, col) in enumerate([("water, level", LEVEL), ("water, 1 below", SUNK), ("90% moist", shade(0.9)),
-                                      ("60%", shade(0.6)), ("30%", shade(0.3)), ("rain only", shade(0))]):
+    for j, (label, col) in enumerate([("water, level", LEVEL), ("1 below", SUNK), ("2 below", DEEP), ("90% moist", shade(0.9)),
+                                      ("75%", shade(0.75)), ("50%", shade(0.5)), ("rain only", shade(0))]):
         d.rectangle([40 + j * 170, ly, 58 + j * 170, ly + 18], fill=col)
         d.text((66 + j * 170, ly), label, fill=MUTED, font=font(16))
 
     # best-layout table
     ty = 410
-    d.text((40, ty), f"Best layout per crop, grown alone for {SEASONS} seasons (harvest vs vanilla)", fill=PAPER, font=font(20, True))
+    d.text((40, ty), f"Best even field per crop, grown alone for {SEASONS} seasons (harvest vs vanilla)", fill=PAPER, font=font(20, True))
     items = list(CROPS.items())
     half = (len(items) + 1) // 2
     for i, (crop, clim) in enumerate(items):
         col_x = 40 + (i // half) * 620
         row_y = ty + 36 + (i % half) * 34
-        lay, b = best_for(table[crop])
+        lay = best_field(table[crop])
         d.text((col_x, row_y), crop.capitalize(), fill=PAPER, font=font(17, True))
-        d.text((col_x + 130, row_y), LAYOUTS[lay]["name"] + (" (light watering)" if lay == "wells" else ""), fill=ACCENT, font=font(16))
+        d.text((col_x + 130, row_y), LAYOUTS[lay]["name"], fill=ACCENT, font=font(16))
         d.text((col_x + 390, row_y), f"{vs(crop, lay):.2f}x  (rain only {vs(crop, 'rain'):.2f}x)", fill=MUTED, font=font(16))
     os.makedirs(os.path.join(ROOT, "docs", "moddb"), exist_ok=True)
     img.save(os.path.join(ROOT, "docs", "moddb", "irrigation-1280.png"))

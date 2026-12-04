@@ -36,7 +36,7 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | No harvest bonuses (disease only takes away) | `Growing.IdealMoistureBonus`, `Growing.RotationBonus` and `Growing.AfterLegumeBonus` to `0` |
 | Vanilla growth speed (wetter is always faster) | `Growing.IdealMoistureGrowth` to `false` |
 | Vanilla water (any water block wets a 7x7 square on its level) | `Irrigation.RealisticWater` to `false` |
-| Water that reaches further | `Irrigation.Reach` to `1.2` |
+| Water that reaches less far (narrower even fields, the 0.2.0 feel) | `Irrigation.Reach` to `0.85`, `Irrigation.Strength` to `3` and `Irrigation.MaxDistance` to `4` |
 | Less visual noise | `Visuals.ParticleAmount` to `0.5`, or `Visuals.Particles` to `false` |
 
 ---
@@ -116,19 +116,19 @@ Rules for rare seed strains found on wild crops. The strain types themselves are
 
 How water in the ground keeps farmland moist. Replaces vanilla's rule, where any still water block on the same level wets everything within 3 blocks (diagonals included) the same, whatever its size or height.
 
-Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`), using real distance. The total turns into moisture as `1 - e^(-total)`, capped by how high the water sits. So water adds up: a long channel waters a strip, a single block only its neighbours. With the defaults, a long channel with its water a block below the soil gives 74% beside it, 51% two blocks away and 24% three away; a single block level with the soil gives 57% beside it and 23% two away.
+Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`), using real distance. The total turns into moisture as `1 - e^(-total)`, capped by how high the water sits. So water adds up: a long channel waters a wide strip, a single block only a little. Soil water moves sideways over metres, so with the defaults a field between two long channels 10 blocks apart sits at one even moisture, set by how deep the water is: about 90% with the water level with the soil (a paddy), 64-66% a block below (a moist field, near field capacity) and 44-46% two below (a drained field, topped up by rain). One channel on its own gives 65% beside it, 60% four blocks away and 45% eight away. A single block level with the soil gives 27% beside it. See [IRRIGATION.md](IRRIGATION.md) for which field suits which crops.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `RealisticWater` | true | Use this water model. false = vanilla. |
-| `Strength` | 3.0 | How much each water block adds. |
-| `Reach` | 0.85 | How quickly a water block's effect fades, in blocks. Higher reaches further. |
-| `MaxDistance` | 4 | Furthest a water block can wet farmland, in blocks. |
+| `Strength` | 0.4 | How much each water block adds. |
+| `Reach` | 5 | How quickly a water block's effect fades, in blocks. Higher reaches further. |
+| `MaxDistance` | 8 | Furthest a water block can wet farmland, in blocks. |
 | `MaxRaised` | 1.0 | Highest moisture from water above the farmland (a raised pond or canal). |
 | `MaxLevel` | 0.95 | Highest moisture from water level with the farmland: the water table is in the root zone, so it can waterlog. |
-| `MaxSunken` | 0.8 | Highest moisture from water one block below: moist but drained. |
-| `MaxDeep` | 0.45 | Highest moisture from water two blocks below: capillary rise only. |
-| `RecheckHours` | 1 | In-game hours between rescans of the water around a farmland block. |
+| `MaxSunken` | 0.68 | Highest moisture from water one block below: moist but drained. |
+| `MaxDeep` | 0.47 | Highest moisture from water two blocks below: capillary rise only. |
+| `RecheckHours` | 1 | In-game hours between rescans of the water around a farmland block. Raise it if big farms cause lag: each rescan reads every block within `MaxDistance`. |
 
 Only fresh water counts. Frozen water doesn't. Salt water still harms crops as in vanilla.
 
@@ -234,7 +234,7 @@ One entry per strain type: resistant, hardy, bountiful, heirloom.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `LogCropAssignments` | true | Write which crops landed in which family to the server log at startup. |
-| `ConfigVersion` | 3 | Used by the mod to update older files. Don't change it. |
+| `ConfigVersion` | 4 | Used by the mod to update older files. Don't change it. |
 
 ---
 

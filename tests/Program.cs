@@ -339,7 +339,7 @@ static class Program
             Check(DiseaseEngine.WeatherFactor(blight, wetSoilDryAir) == 0 && DiseaseEngine.WeatherFactor(blight, drySoilWetAir) == 1,
                 "watering doesn't bring late blight; rainy weather does");
             Check(DiseaseEngine.WeatherFactor(P("phytophthora"), new DiseaseEngine.Conditions { Temp = 25, Soil = 0.75f, Air = 0f }) == 1,
-                "Phytophthora is fully active beside water (75%) in hot weather");
+                "Phytophthora is fully active in soil at 75% (a wet spell on a moist field) in hot weather");
             Check(Math.Abs(DiseaseEngine.AirDampness(0.5f, 0f) - 0.5f) < 1e-5 && DiseaseEngine.AirDampness(0.2f, 0f) < 0.4f && DiseaseEngine.AirDampness(0.2f, 0.4f) >= 0.9f,
                 "air dampness: region sets the base, recent rain raises it");
 
@@ -379,8 +379,17 @@ static class Program
             // Config from 0.1.x
             var old = "{ \"ConfigVersion\": 2, \"Strains\": { \"LoseAtSeverity\": 0.5, \"PatchSize\": 12 }, \"Pathogens\": { \"clubroot\": { \"Ph\": { \"SuppressAbove\": 7.2, \"InfectionMul\": 0.2, \"FastDecayAbove\": 7.0, \"DecayMul\": 2.0 } }, \"whiterot\": { \"Ph\": { \"FastDecayAbove\": 7.0, \"DecayMul\": 2.0 } } } }";
             var mig = ConfigLoader.Parse(old);
-            Check(mig.ConfigVersion == 3 && mig.Strains.PatchSize == 12 && (float)mig.Pathogens["clubroot"]["Ph"]["DecayMul"] == 1f
+            Check(mig.ConfigVersion == new BlightConfig().ConfigVersion && mig.Strains.PatchSize == 12 && (float)mig.Pathogens["clubroot"]["Ph"]["DecayMul"] == 1f
                   && (float)mig.Pathogens["whiterot"]["Ph"]["DecayMul"] == 2f, "0.1 config: clubroot's old lime decay reset, player's own tuning elsewhere kept");
+
+            // Config from 0.2.0: old water defaults move to the new ones, a player's own tuning stays
+            var w020 = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Irrigation\": { \"Strength\": 3.0, \"Reach\": 0.85, \"MaxDistance\": 4, \"MaxSunken\": 0.8, \"MaxDeep\": 0.45 } }");
+            var wOwn = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Irrigation\": { \"Strength\": 3.0, \"Reach\": 1.2, \"MaxDistance\": 4, \"MaxSunken\": 0.7, \"MaxDeep\": 0.45 } }");
+            var wDef = new IrrigationSettings();
+            Check(w020.Irrigation.Reach == wDef.Reach && w020.Irrigation.Strength == wDef.Strength && w020.Irrigation.MaxDistance == wDef.MaxDistance
+                  && w020.Irrigation.MaxSunken == wDef.MaxSunken && w020.Irrigation.MaxDeep == wDef.MaxDeep
+                  && wOwn.Irrigation.Reach == 1.2f && wOwn.Irrigation.Strength == 3f && wOwn.Irrigation.MaxSunken == 0.7f && wOwn.Irrigation.MaxDeep == wDef.MaxDeep,
+                "0.2.0 config: old water defaults move to the new even-field ones, a player's own water tuning is kept");
 
             // Discovery storage
             var set = BlightBlossom.Discovery.DiscoveryServer.Parse("clubroot, takeall,,lateblight");
@@ -392,16 +401,23 @@ static class Program
             var w = new IrrigationSettings();
             float F(IEnumerable<(int, int, int)> water) => BlightBlossom.Irrigation.WaterModel.Floor(water, w);
             IEnumerable<(int, int, int)> Channel(int dist, int dy) => Enumerable.Range(-20, 41).Select(z => (-dist, dy, z));
-            float s1 = F(Channel(1, -1)), s2 = F(Channel(2, -1)), s3 = F(Channel(3, -1));
-            Check(Math.Abs(s1 - 0.75f) < 0.03f && Math.Abs(s2 - 0.5f) < 0.03f && Math.Abs(s3 - 0.25f) < 0.03f,
-                $"a long sunken channel gives about 75/50/25% at 1/2/3 blocks ({s1:0.00}/{s2:0.00}/{s3:0.00})");
+            // A field 10 wide between two long channels: even across, and the depth sets how wet.
+            float[] Bed(int dy) => Enumerable.Range(1, 10).Select(x => F(Channel(x, dy).Concat(Channel(x - 11, dy)))).ToArray();
+            float[] lvl = Bed(0), sun = Bed(-1), deep = Bed(-2);
+            Check(sun.Min() > 0.62f && sun.Max() < 0.68f && sun.Max() - sun.Min() < 0.04f,
+                $"a field between sunken channels 10 apart is evenly moist, about 65% ({sun.Min():0.00}-{sun.Max():0.00})");
+            Check(deep.Min() > 0.42f && deep.Max() < 0.48f && deep.Max() - deep.Min() < 0.03f,
+                $"channels two blocks down give an even, drained field, about 45% ({deep.Min():0.00}-{deep.Max():0.00})");
+            Check(lvl.Min() > 0.85f && lvl.Max() <= 0.95f, $"level channels keep the whole field saturated: a paddy ({lvl.Min():0.00}-{lvl.Max():0.00})");
+            float s1 = F(Channel(1, -1)), s4 = F(Channel(4, -1)), s8 = F(Channel(8, -1));
+            Check(s1 > 0.6f && s4 > 0.55f && s8 > 0.38f && s8 < s4 && s4 < s1, $"one sunken channel fades slowly ({s1:0.00}/{s4:0.00}/{s8:0.00} at 1/4/8 blocks)");
             Check(F(Channel(1, 0)) > 0.8f && F(Channel(1, 0)) <= 0.95f, "a level channel saturates the row beside it (the water table is in the root zone)");
-            Check(F(new[] { (1, 0, 0) }) < 0.6f && F(new[] { (1, 0, 1) }) < F(new[] { (1, 0, 0) }) && F(new[] { (2, 0, 0) }) < 0.3f,
-                "a single water block only wets its neighbours, diagonals less");
-            var underField = Enumerable.Range(-4, 9).SelectMany(x => Enumerable.Range(-4, 9).Select(z => (x, -1, z))).ToList();
+            Check(F(new[] { (1, 0, 0) }) < 0.35f && F(new[] { (1, 0, 1) }) < F(new[] { (1, 0, 0) }) && F(new[] { (2, 0, 0) }) < F(new[] { (1, 0, 0) }),
+                "a single water block only wets a little, less further away");
+            var underField = Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(-8, 17).Select(z => (x, -1, z))).ToList();
             var deepField = underField.Select(t => (t.Item1, -2, t.Item3)).ToList();
-            Check(F(underField) <= 0.8f && F(deepField) <= 0.45f, "a water table 1 or 2 blocks down caps moisture at 80% / 45%, however much water");
-            Check(F(new (int, int, int)[0]) == 0 && F(new[] { (5, 0, 0) }) == 0, "no water, or water too far: nothing");
+            Check(F(underField) <= 0.68f && F(deepField) <= 0.47f, "a water table 1 or 2 blocks down caps moisture at 68% / 47%, however much water");
+            Check(F(new (int, int, int)[0]) == 0 && F(new[] { (9, 0, 0) }) == 0, "no water, or water too far: nothing");
             Check(Math.Abs(BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(0.75f) - 1f) < 1e-5
                   && BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(1f) == 0, "floor converts to vanilla's 1 - distance/4");
         }

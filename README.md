@@ -16,9 +16,9 @@ Each disease is based on a real plant pathogen. It attacks one plant family (or 
 - **Safe to add to an existing world**: soil starts clean and diseases build up gradually. Because farms built for vanilla water behave differently straight away, every player gets a one-time chat warning explaining what changed and how to fix their channels.
 - **First sightings**: the first time you see each disease, a chat message names it and links to its handbook page.
 - **Crushed lime**: right-click farmland with vanilla crushed lime to raise its pH and fight clubroot.
-- **Farm well, harvest more**: each crop has an ideal soil moisture and grows at full speed inside it, slower when too dry or waterlogged. Keeping it there earns up to +25% produce, and rotating families up to +30% more (most after legumes). Simulated over four seasons, a well-watered, rotated field yields 1.25-1.5x an unmodded one; a neglected monoculture about half.
-- **Realistic irrigation**: water adds up and fades with real distance, so a channel waters a strip while a lone block only wets its neighbours, and the water's height is the water table: level water waterlogs the beds beside it, water a block down keeps them moist but drained. Switch back to vanilla with `Irrigation.RealisticWater`.
-- **Irrigation layouts**: a simulation of the game's moisture rules and this mod's diseases finds the best water layout for a 10x10 field of each crop, plus a four-quadrant rotation field. See [docs/IRRIGATION.md](docs/IRRIGATION.md).
+- **Farm well, harvest more**: each crop has an ideal soil moisture and grows at full speed inside it, slower when too dry or waterlogged. Keeping it there earns up to +25% produce, and rotating families up to +30% more (most after legumes). Simulated over four seasons, a well-watered, rotated field yields 1.15-1.7x an unmodded one; a neglected monoculture about half.
+- **Realistic irrigation**: water adds up and seeps sideways for metres, so two channels water the whole field between them evenly, and the water's height is the water table: level water makes a waterlogged paddy (about 90%), water a block down a moist field (about 65%), two blocks down a drained field (about 45%). Switch back to vanilla with `Irrigation.RealisticWater`.
+- **Irrigation layouts**: a simulation of the game's moisture rules and this mod's diseases finds the best field for each crop, and four-crop rotations for each field and climate. See [docs/IRRIGATION.md](docs/IRRIGATION.md).
 - **Works with modded crops**: crops are matched to a family by name, so corn, potatoes, tomatoes, beans, etc. from other mods are picked up automatically.
 - **Handbook**: a *Crop Diseases* category with a start-here guide, how disease spreads, wet soil and waterlogging, irrigation layouts, a rotation chart, the crop families, seed strains and a page per disease, also published as the [wiki](https://github.com/RobSolo7/vs-blight-blossom/wiki).
 - **Fully configurable**: every rule, disease and strain can be tuned. See [docs/CONFIG.md](docs/CONFIG.md).
@@ -42,7 +42,7 @@ Download the zip from the [Vintage Story mod database](https://mods.vintagestory
 
 ## Known issues
 
-- Existing farms watered by **level channels** will waterlog the rows beside them, and **single water blocks** only wet their neighbours. This is intended (see *Realistic irrigation*); dig channels a block deeper, or turn it off with `Irrigation.RealisticWater`.
+- Existing farms watered by **level channels** will waterlog the rows beside them, and **single water blocks** only wet a little. This is intended (see *Realistic irrigation*); dig channels one or two blocks deeper, or turn it off with `Irrigation.RealisticWater`.
 - Diseases are rolled when a crop grows a stage, so a field you've just planted won't show anything for a while. Use `/blight chance` to see the odds for a crop.
 
 ## Reporting bugs
