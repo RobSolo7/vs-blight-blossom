@@ -433,6 +433,7 @@ def main():
             band_lines.append(f"{pat.capitalize()}: {round(lo * 100)}-{round(hi * 100)}%" + (" (grown flooded)" if hi >= 0.95 else ""))
     rot = round(grow["RotationBonus"] * 100)
     leg = round((grow["RotationBonus"] + grow["AfterLegumeBonus"]) * 100)
+    legume_n = (families.get("legumes", {}).get("nutrientReturn") or {}).get("N", 0) * grow.get("NutrientReturnMultiplier", 1)
     add_page(7, "growingwell", "Growing well",
         "Disease takes from your harvest; good farming gives back more than it takes. A field that's watered right and rotated "
         "out-yields an unmodded one.\n\n"
@@ -446,6 +447,18 @@ def main():
         f"• <strong>Rotated:</strong> +{rot}% for a crop that follows a different family on that farmland, +{leg}% if it follows legumes (beans, peas, peanuts), "
         "which leave the soil richer. Grow the same family again and the bonus halves each time.\n"
         "Bonuses add to produce only, never seeds, and the info panel shows what a crop has earned so far.\n\n"
+        "<strong>Soil nutrients</strong>\n"
+        "Each crop draws on one of the soil's three nutrients, and grows slower as it runs low (that part is vanilla). "
+        "<strong>Nitrogen</strong>: spelt, rye, cabbage, turnip, sunflower, amaranth, pineapple. "
+        "<strong>Phosphorus</strong>: onion, parsnip, peanut, pumpkin. "
+        "<strong>Potassium</strong>: carrot, flax, soybean, rice, cassava. "
+        "A nutrient recovers by itself, but three times slower while a crop is using it, so take turns: "
+        "follow a nitrogen crop with a phosphorus or potassium one.\n"
+        f"• <strong>Legumes feed the soil:</strong> a ripe soybean, peanut or licorice (or beans and peas from other mods) leaves {legume_n:g} nitrogen when harvested, "
+        "seeping in over about a month, as their root nodules fix it from the air. That's about half of what a grain uses: "
+        "a legume before a hungry grain is the oldest fertiliser there is.\n"
+        f"• Without fertiliser, a rotation that keeps drawing on one nutrient slows within a few harvests. {page_link('irrigation', 'Irrigation layouts')} "
+        "lists rotations that hold up.\n\n"
         "<strong>Why it works</strong>\n"
         "Real crops yield most when the soil holds water without drowning the roots, and a crop after a different family "
         "yields more than the same crop again: fewer of its pests and diseases are waiting in the soil, and legumes leave nitrogen behind. "
@@ -478,6 +491,16 @@ def main():
                 + ", ".join(f"{c.capitalize()} ({r['crop'][c]['yield_pct']:.0f}%)" for c in r['best_for'])
                 for r in rows)
             for clim, rows in irr.get("cover", {}).items())
+        nut = irr.get("nutrients", {})
+        cover_u_lines = "\n".join(
+            f"<strong>{clim}</strong>\n" + "\n".join(
+                f"• {' → '.join(x.capitalize() for x in r['crops'])} ({r['layout'].lower()}): best for "
+                + ", ".join(f"{c.capitalize()} ({r['crop'][c]['yield_pct']:.0f}%)" for c in r['best_for'])
+                for r in rows)
+            for clim, rows in irr.get("cover_unfert", {}).items())
+        nut_line = ("Nitrogen: " + ", ".join(c.capitalize() for c, n in nut.items() if n == "N")
+                    + ". Phosphorus: " + ", ".join(c.capitalize() for c, n in nut.items() if n == "P" and c != "bellpepper")
+                    + ". Potassium: " + ", ".join(c.capitalize() for c, n in nut.items() if n == "K" and c != "bellpepper") + ".") if nut else ""
         mixed_lines = "\n".join(
             f"<strong>{clim}</strong>\n" + "\n".join(
                 f"• {m['layout']}: {' → '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
@@ -499,6 +522,10 @@ def main():
                "Whatever you want to grow, here is the rotation where it does best in each climate. The percentage is what "
                "that crop gives per planting, against a full, healthy harvest. Some crops just don't suit some climates: "
                "rye and turnip die in the heat, rice and peanut in the cold.\n" + cover_lines + "\n\n" if cover_lines else "")
+            + ("<strong>Without fertiliser</strong>\n"
+               "The numbers above assume you keep the soil fed. On medium soil that is never fertilised, crops slow as the nutrient they use "
+               f"runs low, so take turns between nutrients and put a legume (which leaves {irr.get('legume_n', 0):g} nitrogen) before a hungry grain. "
+               + nut_line + " The rotation where each crop does best without fertiliser:\n" + cover_u_lines + "\n\n" if cover_u_lines else "")
             + f"<strong>Which field for each crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
             "<strong>Things the numbers show</strong>\n"
             f"• Growing one crop in one place loses to vanilla: diseases build up. With rain only it averages {top['rain_vs']:.2f}x.\n"

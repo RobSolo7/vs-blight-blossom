@@ -290,6 +290,13 @@ namespace BlightBlossom.Data
 
         /// <summary>A further bonus when that previous crop was a legume (beans, peas, peanuts and their kin leave the soil richer).</summary>
         public float AfterLegumeBonus = 0.1f;
+
+        /// <summary>
+        /// Multiplies the nutrients a ripe harvest leaves in the soil (families.json nutrientReturn:
+        /// legumes return nitrogen, as their root nodules fix it from the air). Released slowly,
+        /// like fertiliser. 0 = off (vanilla: legumes add nothing).
+        /// </summary>
+        public float NutrientReturnMultiplier = 1f;
     }
 
     public class VisualSettings

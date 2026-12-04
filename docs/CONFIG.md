@@ -34,6 +34,7 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | Waterlogging only from standing water, not long rain | `Disease.WaterloggedAfterDays` to `6` |
 | No waterlogging at all | `Disease.WaterloggedAbove` to `1.1` |
 | No harvest bonuses (disease only takes away) | `Growing.IdealMoistureBonus`, `Growing.RotationBonus` and `Growing.AfterLegumeBonus` to `0` |
+| Legumes don't fertilise the soil (vanilla) | `Growing.NutrientReturnMultiplier` to `0` |
 | Vanilla growth speed (wetter is always faster) | `Growing.IdealMoistureGrowth` to `false` |
 | Vanilla water (any water block wets a 7x7 square on its level) | `Irrigation.RealisticWater` to `false` |
 | Water that reaches less far (narrower even fields, the 0.2.0 feel) | `Irrigation.Reach` to `0.85`, `Irrigation.Strength` to `3` and `Irrigation.MaxDistance` to `4` |
@@ -147,6 +148,7 @@ Each crop has an ideal moisture band, set per family (and for a few crops, such 
 | `IdealMoistureBonus` | 0.25 | Extra produce for a plant that spent every growth stage in its band. Half the time, half the bonus. |
 | `RotationBonus` | 0.2 | Extra produce for a crop that follows a different family on that farmland. Halves each time the same family is grown again. |
 | `AfterLegumeBonus` | 0.1 | Further bonus when the previous family was legumes. |
+| `NutrientReturnMultiplier` | 1 | Multiplies the nutrients a ripe harvest leaves in the soil: `nutrientReturn` per family in `families.json`. Legumes (soybean, peanut, licorice, modded beans and peas) leave 15 nitrogen, as their root nodules fix it from the air. It goes into the soil's slow-release pool like fertiliser and seeps in over about a month. 0 = off (vanilla legumes add nothing). |
 
 Bonuses add to produce, never seeds, and stack with strain yield. The info panel shows a crop's band, whether it's in it, and the bonus earned so far.
 

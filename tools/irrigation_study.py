@@ -108,6 +108,110 @@ DELAY_GROWTH_BELOW = 10     # assets/survival/config/farming.json: growth slows 
 LOSS_PER_DEGREE = 0.1       # ...by this much per degree
 
 
+# Vanilla farmland nutrients (assets/survival/blocktypes/plant/crop/*.json, cropProps): the one nutrient a
+# crop draws on, how much it uses over its life (vanilla's 0-100 farmland scale), its growth stages and
+# months. Bell pepper's crop file isn't in 1.22.7's assets, so it is assumed (potassium, like a
+# mid-size fruiting crop).
+CROP_NPK = {
+    "spelt": ("N", 35, 9, 1.78), "rye": ("N", 35, 9, 1.78), "rice": ("K", 45, 10, 2.0),
+    "cabbage": ("N", 36.67, 12, 1.375), "turnip": ("N", 24, 5, 0.8), "carrot": ("K", 34.3, 7, 1.03),
+    "parsnip": ("P", 17.5, 8, 1.75), "onion": ("P", 30, 7, 1.54), "soybean": ("K", 32, 11, 1.14),
+    "peanut": ("P", 40, 9, 2.2), "pumpkin": ("P", 30, 8, 1.7), "bellpepper": ("K", 30, 9, 1.7),
+    "sunflower": ("N", 36, 12, 1.7), "flax": ("K", 44.4, 9, 1.78), "amaranth": ("N", 13.33, 9, 1.78),
+    "cassava": ("K", 22.2, 9, 4.4), "pineapple": ("N", 14, 16, 5.6),
+}
+NPK = "NPK"
+SOIL_START = 50.0           # medium soil, never fertilised (vanilla's "medium" fertility tier)
+NUTRIENT_STEP_HOURS = 3.5   # vanilla updates farmland every 3-4 game hours...
+NUTRIENT_RECOVERY = 0.25    # ...and each nutrient recovers this much (a third for the crop's own)
+SLOW_RELEASE_STEP = 0.25    # fertiliser and legume nitrogen seep in this fast
+WINTER_DROP = 20            # the study's winter is assumed this much colder than its growing season
+
+
+def nutrient_factor(level):
+    """Vanilla BESoilNutrition.GetGrowthRate: growth speed from the crop's nutrient (0-100)."""
+    return 1.1 if level > 75 else 1.0 if level > 50 else 0.9 if level > 35 else 0.6 if level > 20 else 0.3 if level > 5 else 0.1
+
+
+def legume_return():
+    """Nitrogen a ripe legume leaves (families.json nutrientReturn x Growing.NutrientReturnMultiplier)."""
+    fam = next((f for f in FAMILIES["families"] if f["code"] == "legumes"), {})
+    return (fam.get("nutrientReturn") or {}).get("N", 0) * GROW.get("NutrientReturnMultiplier", 1)
+
+
+def nutrient_budget(cycle, climate, seed, legume_n, seasons=SEASONS):
+    """
+    One block's N, P and K through a crop sequence, by vanilla's rules, from medium soil with no
+    fertiliser: each growth stage uses the crop's nutrient and takes longer the lower it is; every
+    3.5 hours each nutrient recovers 0.25 (a third for the crop's own) up to the soil's natural level,
+    skipped as often as vanilla's cold pause says; a ripe legume leaves legume_n nitrogen, seeping in
+    like fertiliser. The winter is WINTER_DROP degrees colder. Every block starts on a different crop
+    of the cycle, so each start is run. Returns each crop's time-weighted growth speed, and the lowest
+    level each nutrient reached in the last season.
+    """
+    rng = random.Random(seed)
+    days = seasons * SEASON_DAYS + (seasons - 1) * WINTER_DAYS
+    _, temps = weather(climate, days, rng)
+    th = hourly_temps(temps)
+    winter = np.zeros(days * 24, dtype=bool)
+    for k in range(seasons - 1):
+        start = (k * (SEASON_DAYS + WINTER_DAYS) + SEASON_DAYS) * 24
+        winter[start:start + WINTER_DAYS * 24] = True
+    th = np.where(winter, th - WINTER_DROP, th)
+    last_season = (seasons - 1) * (SEASON_DAYS + WINTER_DAYS) * 24
+    prng = random.Random(seed * 7919 + 1)
+    wsum, wn = {}, {}
+    low = [SOIL_START] * 3
+    for off in range(len(cycle)):
+        npk, pool = [SOIL_START] * 3, [0.0, 0.0, 0.0]
+        idx, crop, stage, stage_left = off, cycle[off], 0, None
+        t, was_winter = 0.0, False
+        while t < days * 24:
+            hi = int(t)
+            if winter[hi]:
+                was_winter = True
+                crop = None
+            elif crop is None or was_winter:
+                if was_winter:   # spring: whatever was in the ground was lost; the next crop goes in
+                    idx = (idx + 1) % len(cycle)
+                    was_winter = False
+                crop, stage, stage_left = cycle[idx], 0, None
+            if crop is not None:
+                nut, cons, stages, months = CROP_NPK[crop]
+                ni = NPK.index(nut)
+                f = nutrient_factor(npk[ni])
+                if stage_left is None:
+                    stage_left = 1.0
+                stage_left -= NUTRIENT_STEP_HOURS * f / (months * DAYS_PER_MONTH * 24 / max(1, stages - 1))
+                wsum[crop] = wsum.get(crop, 0) + f * NUTRIENT_STEP_HOURS
+                wn[crop] = wn.get(crop, 0) + NUTRIENT_STEP_HOURS
+                if stage_left <= 0:
+                    npk[ni] = max(0.0, npk[ni] - cons / max(1, stages - 1))
+                    stage += 1
+                    stage_left = None
+                    if stage >= stages - 1:   # ripe: harvested at once, the next crop goes in
+                        if legume_n > 0 and family_of(crop) == "legumes":
+                            pool[0] = min(150.0, pool[0] + legume_n)
+                        idx = (idx + 1) % len(cycle)
+                        crop, stage = cycle[idx], 0
+            # fertility recovery (skipped when vanilla's cold pause rolls)
+            if prng.random() <= float(temp_growth(th[hi])):
+                own = NPK.index(CROP_NPK[crop][0]) if crop is not None else -1
+                for i in range(3):
+                    regain = NUTRIENT_RECOVERY / (3 if i == own else 1)
+                    npk[i] += max(0.0, regain + min(0.0, SOIL_START - npk[i] - regain))
+                    rel = min(SLOW_RELEASE_STEP, pool[i])
+                    if rel > 0:
+                        pool[i] -= rel
+                        npk[i] = min(100.0, npk[i] + rel)
+                    elif npk[i] > SOIL_START:
+                        npk[i] = max(SOIL_START, npk[i] - 0.05)
+            if t >= last_season:
+                low = [min(low[i], npk[i]) for i in range(3)]
+            t += NUTRIENT_STEP_HOURS
+    return {c: wsum[c] / wn[c] for c in wsum}, dict(zip(NPK, (round(x) for x in low)))
+
+
 def hourly_temps(temps):
     """Daily mean temperatures to hourly ones: warmest mid-afternoon, coolest before dawn."""
     h = np.arange(len(temps) * 24)
@@ -355,7 +459,8 @@ def pressure(src, code):
     return out
 
 
-def simulate(layout, crop_grid, climate, seed, together=False, second_season=None, vanilla=False, seasons=2, grids=None, cycle=None):
+def simulate(layout, crop_grid, climate, seed, together=False, second_season=None, vanilla=False, seasons=2, grids=None, cycle=None,
+             nutrient_speed=None):
     """
     crop_grid: N x N array of crop names (None for water). Returns per-block harvest units,
     the sum of (1 - loss) over every harvest, plus disease stats.
@@ -400,7 +505,8 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
                 if not growing[h]:
                     prog = 0.0
                     continue
-                prog += (growth_speed(m[h]) if band is None else growth_factor(m[h], band, logged[h])) * cold_growth[h] / STAGE_HOURS
+                prog += ((growth_speed(m[h]) if band is None else growth_factor(m[h], band, logged[h])) * cold_growth[h]
+                         * (nutrient_speed or {}).get(crop, 1.0) / STAGE_HOURS)
                 if prog >= 1:
                     prog -= 1
                     events.append(h)
@@ -752,6 +858,15 @@ def write_summary(table, mixed):
                                      rotated_vs=round(r["rotated"] / r["vanilla"], 2), unrotated_vs=round(r["unrotated"] / r["vanilla"], 2),
                                      layout=LAYOUTS[lay]["name"])
                for clim, m in mixed.items() for lay, r in m["best"].items()},
+        nutrients={c: CROP_NPK[c][0] for c in CROPS},
+        legume_n=legume_return(),
+        cover_unfert={CLIMATES[clim]["name"]: [dict(crops=r["crops"], note=r["note"], layout=LAYOUTS[r["layout"]]["name"],
+                                                    harvest_pct=r["unfert"]["rotated"], rotated_vs=round(r["unfert"]["rotated"] / r["unfert"]["vanilla"], 2),
+                                                    low=r["unfert"].get("low", {}),
+                                                    best_for=[c for c in CROPS if m["cover_u"].get(c) == i],
+                                                    crop={c: dict(r["unfert"]["crop"][c], speed=r["unfert"]["speed"].get(c, 1)) for c in CROPS if m["cover_u"].get(c) == i})
+                                               for i, r in enumerate(m["trials"]) if i in m["cover_u"].values()]
+                      for clim, m in mixed.items()},
         cover={CLIMATES[clim]["name"]: [dict(crops=r["crops"], note=r["note"], layout=LAYOUTS[r["layout"]]["name"],
                                              harvest_pct=r["rotated"], rotated_vs=round(r["rotated"] / r["vanilla"], 2),
                                              unrotated_vs=round(r["unrotated"] / r["vanilla"], 2),
@@ -827,6 +942,11 @@ COVER = [
     (["spelt", "sunflower", "amaranth", "peanut"], "grain, sunflower, amaranth, legume"),
     (["rice", "sunflower", "cassava", "pineapple"], "rice, sunflower, cassava, pineapple"),
     (["cassava", "peanut", "amaranth", "pineapple"], "cassava, legume, amaranth, pineapple"),
+    # Balanced for nutrients without fertiliser: no nutrient twice in a row (N, P, N, K).
+    (["spelt", "peanut", "rye", "flax"], "grain, legume, grain, flax: N, P, N, K"),
+    (["spelt", "onion", "amaranth", "cassava"], "grain, onion, amaranth, cassava: N, P, N, K"),
+    (["sunflower", "cassava", "peanut", "amaranth"], "sunflower, cassava, legume, amaranth: N, K, P, N"),
+    (["rye", "parsnip", "spelt", "soybean"], "grain, roots, grain, legume: N, P, N, K"),
 ]
 for _clim, _trials in TRIALS.items():
     _have = {(t["layout"], tuple(t["crops"])) for t in _trials}
@@ -871,16 +991,41 @@ def quadrant_ascii(layout):
     return out
 
 
+SCENARIOS = ("fert", "unfert")   # fertilised (nutrients never limit) / medium soil, never fertilised
+
+
+@lru_cache(maxsize=None)
+def _budget(cycle, climate, seed, legume_n):
+    return nutrient_budget(list(cycle), climate, seed, legume_n)
+
+
+def nutrient_speeds(crops, climate, seed, rotated, legume_n):
+    """Each crop's growth speed from nutrients, without fertiliser: the whole cycle if the field is
+    rotated, each crop on its own (a quarter that never changes) if it isn't. Plus the lowest levels."""
+    crops = tuple(crops)
+    if rotated and len(set(crops)) > 1:
+        return _budget(crops, climate, seed, legume_n)
+    speeds, low = {}, {"N": 100, "P": 100, "K": 100}
+    for c in sorted(set(crops)):
+        sp, lw = _budget((c,), climate, seed, legume_n)
+        speeds.update(sp)
+        low = {k: min(low[k], lw[k]) for k in low}
+    return speeds, low
+
+
 def _mixed_job(args):
-    climate, crops, layout, seed, tog, mode = args
+    climate, crops, layout, seed, tog, mode, scen = args
     vanilla = mode == "vanilla"
     fl = floors(layout, vanilla)
     farm = ~np.isnan(fl)
     g = np.where(farm, quadrant_grid(crops, 0), None).astype(object)
+    # Vanilla rotates the same crops too: without fertiliser, rotating nutrients is vanilla's own advice.
+    rotated = mode in ("rotated", "vanilla") and len(set(crops)) > 1
+    speeds, low = (None, None) if scen == "fert" else nutrient_speeds(crops, climate, seed, rotated, 0 if vanilla else legume_return())
     r = simulate(layout, g.copy(), climate, seed, tog, vanilla=vanilla, grids=[g] * SEASONS,
-                 cycle=list(crops) if mode == "rotated" and len(set(crops)) > 1 else None)
+                 cycle=list(crops) if rotated else None, nutrient_speed=speeds)
     return (climate, tuple(crops), layout, mode, float(np.nansum(r["harvest"])), r["deaths"], r["temp_deaths"],
-            r["crop_ended"], r["crop_units"], r["crop_temp_dead"])
+            r["crop_ended"], r["crop_units"], r["crop_temp_dead"], scen, speeds, low)
 
 
 def per_crop(rs, crop):
@@ -910,9 +1055,11 @@ def run_mixed(seeds):
     jobs, van_keys = [], set()
     for clim, trials in TRIALS.items():
         for t in trials:
-            jobs += [(clim, t["crops"], t["layout"], s, tog, mode) for s in seeds for tog in (False, True) for mode in ("rotated", "unrotated")]
+            jobs += [(clim, t["crops"], t["layout"], s, tog, mode, sc) for s in seeds for tog in (False, True)
+                     for mode in ("rotated", "unrotated") for sc in SCENARIOS]
             van_keys.add((clim, tuple(t["crops"])))
-    jobs += [(clim, list(crops), lay, s, tog, "vanilla") for clim, crops in sorted(van_keys) for lay in VANILLA_LAYOUTS for s in seeds for tog in (False, True)]
+    jobs += [(clim, list(crops), lay, s, tog, "vanilla", sc) for clim, crops in sorted(van_keys) for lay in VANILLA_LAYOUTS
+             for s in seeds for tog in (False, True) for sc in SCENARIOS]
     with Pool() as pool:
         res = pool.map(_mixed_job, jobs, chunksize=4)
     ideal = 100 * ideal_units("temperate", 0, SEASONS)
@@ -922,22 +1069,36 @@ def run_mixed(seeds):
         rows = []
         for t in trials:
             key = tuple(t["crops"])
-            pick = lambda mode, lay: [r for r in res if r[0] == clim and r[1] == key and r[3] == mode and r[2] == lay]
-            pct = lambda rs: round(100 * sum(x[4] for x in rs) / n / ideal, 1)
-            van = max((pick("vanilla", lay) for lay in VANILLA_LAYOUTS), key=lambda rs: sum(x[4] for x in rs))
-            rot = pick("rotated", t["layout"])
-            rows.append(dict(crops=t["crops"], note=t["note"], layout=t["layout"], rotated=pct(rot),
-                             unrotated=pct(pick("unrotated", t["layout"])), vanilla=pct(van), vanilla_layout=van[0][2],
-                             dead_per_season=round(sum(x[5] for x in rot) / n / SEASONS, 1),
-                             temp_deaths_per_season=round(sum(x[6] for x in rot) / n / SEASONS, 1),
-                             crop=crop_stats(rot, van, n)))
+            row = None
+            for sc in SCENARIOS:
+                pick = lambda mode, lay: [r for r in res if r[0] == clim and r[1] == key and r[3] == mode and r[2] == lay and r[10] == sc]
+                pct = lambda rs: round(100 * sum(x[4] for x in rs) / n / ideal, 1)
+                van = max((pick("vanilla", lay) for lay in VANILLA_LAYOUTS), key=lambda rs: sum(x[4] for x in rs))
+                rot = pick("rotated", t["layout"])
+                d = dict(rotated=pct(rot), unrotated=pct(pick("unrotated", t["layout"])), vanilla=pct(van), vanilla_layout=van[0][2],
+                         dead_per_season=round(sum(x[5] for x in rot) / n / SEASONS, 1),
+                         temp_deaths_per_season=round(sum(x[6] for x in rot) / n / SEASONS, 1),
+                         crop=crop_stats(rot, van, n))
+                if sc == "fert":
+                    row = dict(crops=t["crops"], note=t["note"], layout=t["layout"], **d)
+                else:
+                    # how far each nutrient fell (worst block, last season) and each crop's speed, averaged over runs
+                    lows = [x[12] for x in rot if x[12]]
+                    d["low"] = {k: min(l[k] for l in lows) for k in NPK} if lows else {}
+                    sp = [x[11] for x in rot if x[11]]
+                    d["speed"] = {c: round(sum(s_[c] for s_ in sp) / len(sp), 2) for c in sp[0]} if sp else {}
+                    row["unfert"] = d
+            rows.append(row)
         rows.sort(key=lambda r: (TIERS.index(r["layout"]), -r["rotated"] / r["vanilla"]))
         best = {lay: max((r for r in rows if r["layout"] == lay), key=lambda r: r["rotated"] / r["vanilla"])
                 for lay in TIERS if any(r["layout"] == lay for r in rows)}
         # For every crop, the rotation where that crop itself yields most in this climate.
         cover = {crop: rows.index(max((r for r in rows if crop in r["crops"]), key=lambda r: r["crop"][crop]["yield_pct"]))
                  for crop in CROPS if any(crop in r["crops"] for r in rows)}
-        out[clim] = dict(climate=clim, trials=rows, best=best, cover=cover)
+        # The same without fertiliser: nutrients decide too.
+        cover_u = {crop: rows.index(max((r for r in rows if crop in r["crops"]), key=lambda r: r["unfert"]["crop"][crop]["yield_pct"]))
+                   for crop in CROPS if any(crop in r["crops"] for r in rows)}
+        out[clim] = dict(climate=clim, trials=rows, best=best, cover=cover, cover_u=cover_u)
     return out
 
 
@@ -1012,6 +1173,11 @@ def write_markdown(table, mixed):
         f"({LOSS_PER_DEGREE * 100:.0f}% per degree), and a crop past its own heat or cold limit (in its game file) while growing yields less, "
         f"dying after {CROP_DEATH_HOURS} hours of it. Days swing {DIURNAL:g} degrees either side of the day's average (an assumption). "
         "Crops whose file sets no damage multiplier are assumed to lose half their yield.",
+        "- **Nutrients** follow Vintage Story 1.22 as well: each crop draws on one of nitrogen, phosphorus and potassium, using it "
+        "up as it grows, and grows slower when it runs low (0.9x below 50, 0.6x below 35, 0.3x below 20); each recovers a little every few "
+        "hours, three times slower while a crop is using it, and barely in winter. Rotations are run twice: **fertilised** (nutrients "
+        f"never run short) and **without fertiliser** on medium soil (50), where this mod's legumes leave {legume_return():g} nitrogen when "
+        "harvested and vanilla's don't. Vanilla rotates the same crops in both.",
         "- **Growth**: each crop has an ideal moisture band (`idealMoisture` in `families.json`). Inside it, it grows at full "
         f"speed. Below it, it slows ({GROW['DroughtSlowdown'] * 100:.0f}% per 10 points too dry), and while waterlogged it "
         f"grows at {GROW['WaterloggedGrowth'] * 100:.0f}% speed unless it's rice. Vanilla instead grows everything faster the wetter it is.",
@@ -1076,28 +1242,49 @@ def write_markdown(table, mixed):
     ]
     for clim, m in mixed.items():
         lines += [f"**{CLIMATES[clim]['name']}**", "",
-                  "| Crop | Field | Rotation | Harvest | vs vanilla | Lost to heat or cold |",
-                  "| --- | --- | --- | --- | --- | --- |"]
+                  "| Crop | Uses | Field | Rotation | Harvest | vs vanilla | Lost to heat or cold |",
+                  "| --- | --- | --- | --- | --- | --- | --- |"]
         for crop in CROPS:
             if crop not in m["cover"]:
                 continue
             t = m["trials"][m["cover"][crop]]
             cs = t["crop"][crop]
             lost = cs["temp_dead"]
-            lines.append(f"| {crop.capitalize()} | {LAYOUTS[t['layout']]['name']} | {' > '.join(c.capitalize() for c in t['crops'])} "
+            lines.append(f"| {crop.capitalize()} | {CROP_NPK[crop][0]} | {LAYOUTS[t['layout']]['name']} | {' > '.join(c.capitalize() for c in t['crops'])} "
                          f"| {cs['yield_pct']:.0f}% | {x(cs['vs']) if cs['vs'] else '-'} | {f'{lost:.0f} plants a season' if lost >= 1 else '-'} |")
+        lines.append("")
+    lines += ["### Without fertiliser", "",
+              "The same, on medium soil (50) that is never fertilised: each crop with the rotation where it does best then. "
+              "Rotations that keep drawing on one nutrient run it down and slow; rotations that take turns, with a legume to put "
+              "nitrogen back, hold up. **Lowest** is how far each nutrient fell by the fourth season (50 is where it started; "
+              "below 35 crops grow at 0.6x, below 20 at 0.3x).", ""]
+    for clim, m in mixed.items():
+        lines += [f"**{CLIMATES[clim]['name']}**", "",
+                  "| Crop | Uses | Field | Rotation | Harvest | vs vanilla | Its speed | Lowest N / P / K |",
+                  "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for crop in CROPS:
+            if crop not in m.get("cover_u", {}):
+                continue
+            t = m["trials"][m["cover_u"][crop]]
+            u = t["unfert"]
+            cs = u["crop"][crop]
+            low = u.get("low", {})
+            lines.append(f"| {crop.capitalize()} | {CROP_NPK[crop][0]} | {LAYOUTS[t['layout']]['name']} | {' > '.join(c.capitalize() for c in t['crops'])} "
+                         f"| {cs['yield_pct']:.0f}% | {x(cs['vs']) if cs['vs'] else '-'} | {u['speed'].get(crop, 1):.2f}x "
+                         f"| {low.get('N', '-')} / {low.get('P', '-')} / {low.get('K', '-')} |")
         lines.append("")
     lines += ["### Every rotation tried", "",
               "<details><summary>All rotations, by climate and field (bold: the best on that field)</summary>", "",
-              "| Climate | Field | Rotation | | Rotated | Same crops, never moved |",
-              "| --- | --- | --- | --- | --- | --- |"]
+              "| Climate | Field | Rotation | | Rotated | Same crops, never moved | No fertiliser: rotated | Lowest N / P / K |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for clim, m in mixed.items():
         last = None
         for i, t in enumerate(m["trials"]):
             top_row = m["best"].get(t["layout"]) == t
             lines.append(f"| {CLIMATES[clim]['name'] if i == 0 else ''} | {LAYOUTS[t['layout']]['name'] if t['layout'] != last else ''} "
                          f"| {' > '.join(c.capitalize() for c in t['crops'])} | {t['note']} "
-                         f"| {'**' if top_row else ''}{x(t['rotated'] / t['vanilla'])}{'**' if top_row else ''} | {x(t['unrotated'] / t['vanilla'])} |")
+                         f"| {'**' if top_row else ''}{x(t['rotated'] / t['vanilla'])}{'**' if top_row else ''} | {x(t['unrotated'] / t['vanilla'])} "
+                         f"| {x(t['unfert']['rotated'] / t['unfert']['vanilla'])} | {' / '.join(str(t['unfert'].get('low', {}).get(k, '-')) for k in NPK)} |")
             last = t["layout"]
     lines += ["", "</details>"]
     lines += ["", "Rotating only works if the crops don't share diseases: turnip, soybean and carrot are all white mold "

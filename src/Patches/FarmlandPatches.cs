@@ -61,6 +61,7 @@ namespace BlightBlossom.Patches
             var engine = BlightBlossomModSystem.Engine;
             if (engine != null && __instance.Api?.Side == EnumAppSide.Server)
             {
+                engine.ReturnNutrients(__instance);   // legumes leave nitrogen behind
                 __result = engine.ScaleDrops(__instance, __result);
             }
         }

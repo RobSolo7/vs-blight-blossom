@@ -18,6 +18,13 @@ namespace BlightBlossom.Data
 
         /// <summary>Farmland moisture band (min, max, 0-1) the family grows best in. Null = no preference.</summary>
         public float[] IdealMoisture;
+
+        /// <summary>
+        /// Nutrients (keys "N", "P", "K", on vanilla's 0-100 farmland scale) a ripe crop of this
+        /// family leaves in the soil when harvested, released slowly like fertiliser. Legumes fix
+        /// nitrogen from the air in their root nodules. Null = none.
+        /// </summary>
+        public Dictionary<string, float> NutrientReturn;
     }
 
     public class FamiliesFile

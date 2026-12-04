@@ -46,11 +46,15 @@ namespace BlightBlossom.Disease
 
         public bool HasBand => !float.IsNaN(IdealMin);
 
+        /// <summary>This crop's harvest already left its nutrients in the soil (not saved: a harvest is instant).</summary>
+        public bool NutrientsReturned;
+
         /// <summary>A crop of this kind goes in: record it, and work out its rotation from the soil's history.</summary>
         public void Planted(string cropType, string family, float idealMin, float idealMax)
         {
             CropType = cropType; CropFamily = family;
             IdealMin = idealMin; IdealMax = idealMax;
+            NutrientsReturned = false;
             Stages = 0; IdealStages = 0;
             Rotated = false; AfterLegume = false; Repeats = 0;
             if (family == null || PrevFamily == null) return;
@@ -140,6 +144,7 @@ namespace BlightBlossom.Disease
             IdealMin = float.NaN; IdealMax = float.NaN;
             Stages = 0; IdealStages = 0;
             Rotated = false; AfterLegume = false; Repeats = 0;
+            NutrientsReturned = false;
         }
 
         public void SetSeverity(float s)

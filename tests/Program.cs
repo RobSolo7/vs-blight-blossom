@@ -472,6 +472,25 @@ static class Program
         {
             var g = new GrowingSettings();
             const float wl = 0.8f;
+
+            // Legumes leave nitrogen behind
+            var famFile = JsonConvert.DeserializeObject<FamiliesFile>(File.ReadAllText(Path.Combine(cfgDir, "families.json")));
+            var legumeN = CropRegistry.NutrientArray(famFile.Families.First(f => f.Code == "legumes").NutrientReturn);
+            Check(legumeN != null && legumeN[0] == 15 && legumeN[1] == 0 && legumeN[2] == 0
+                  && famFile.Families.Where(f => f.Code != "legumes").All(f => CropRegistry.NutrientArray(f.NutrientReturn) == null),
+                "legumes return 15 nitrogen on harvest; no other family returns anything");
+            Check(CropRegistry.NutrientArray(new Dictionary<string, float> { { "k", 4 }, { "P", 2 }, { "X", 9 }, { "NP", 5 } }).SequenceEqual(new[] { 0f, 2f, 4f })
+                  && CropRegistry.NutrientArray(new Dictionary<string, float> { { "N", 0 } }) == null && CropRegistry.NutrientArray(null) == null,
+                "nutrientReturn reads N, P and K in any case and ignores anything else");
+            var pool = new[] { 0f, 10f, 145f };
+            DiseaseEngine.AddToPool(pool, new[] { 15f, 0f, 15f }, 1f);
+            var pool2 = new[] { 5f, 0f, 0f };
+            DiseaseEngine.AddToPool(pool2, new[] { 15f, 0f, 0f }, 0.5f);
+            Check(pool.SequenceEqual(new[] { 15f, 10f, 150f }) && pool2[0] == 12.5f, "it goes into the slow-release pool, capped at 150 like fertiliser, scaled by the multiplier");
+            Check(g.NutrientReturnMultiplier == 1f, "nutrient return is on by default");
+            Check(HarmonyLib.AccessTools.Field(typeof(Vintagestory.GameContent.BlockEntitySoilNutrition), "slowReleaseNutrients")?.FieldType == typeof(float[])
+                  && HarmonyLib.AccessTools.Method(typeof(Vintagestory.GameContent.BlockEntityFarmland), "HasRipeCrop") != null,
+                "vanilla's slow-release fertiliser pool and HasRipeCrop are where the mod expects them");
             Check(DiseaseEngine.GrowthFactor(0.6f, 0.5f, 0.8f, false, g, wl) == 1f && DiseaseEngine.GrowthFactor(0.95f, 0.5f, 0.8f, false, g, wl) == 1f,
                 "full speed inside the band, and after rain (not waterlogged)");
             Check(Math.Abs(DiseaseEngine.GrowthFactor(0.3f, 0.5f, 0.8f, false, g, wl) - 0.6f) < 1e-4, "20 points too dry: 40% slower");

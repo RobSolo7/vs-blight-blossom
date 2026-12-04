@@ -482,6 +482,47 @@ namespace BlightBlossom.Disease
             return result.ToArray();
         }
 
+        // ------------------------------------------------------------------ nutrients left by the harvest
+
+        /// <summary>Vanilla's slow-release fertiliser pool (protected), the way compost and other fertilisers feed the soil.</summary>
+        static readonly HarmonyLib.AccessTools.FieldRef<BlockEntitySoilNutrition, float[]> slowRelease = SlowReleaseRef();
+
+        static HarmonyLib.AccessTools.FieldRef<BlockEntitySoilNutrition, float[]> SlowReleaseRef()
+        {
+            try { return HarmonyLib.AccessTools.FieldRefAccess<BlockEntitySoilNutrition, float[]>("slowReleaseNutrients"); }
+            catch { return null; }
+        }
+
+        /// <summary>Most a fertiliser pool can hold, as vanilla caps fertilisers.</summary>
+        public const float SlowReleaseCap = 150f;
+
+        /// <summary>
+        /// A ripe crop is being harvested: its family's nutrientReturn (legumes: nitrogen) goes into
+        /// the soil's slow-release pool, once per crop. Returns true if anything was added.
+        /// </summary>
+        public bool ReturnNutrients(BlockEntityFarmland be)
+        {
+            float mul = Config.Growing.NutrientReturnMultiplier;
+            if (mul <= 0 || slowRelease == null || !be.HasRipeCrop()) return false;
+            var crop = Crops.Get(be.GetCrop());
+            if (crop?.NutrientReturn == null) return false;
+            var st = FieldStore.Get(be);
+            if (st.NutrientsReturned) return false;
+            var pool = slowRelease(be);
+            if (pool == null || pool.Length < 3) return false;
+            AddToPool(pool, crop.NutrientReturn, mul);
+            st.NutrientsReturned = true;
+            be.MarkDirty();
+            return true;
+        }
+
+        /// <summary>Adds nutrients to a slow-release pool, each capped at <see cref="SlowReleaseCap"/>.</summary>
+        public static void AddToPool(float[] pool, float[] npk, float mul)
+        {
+            for (int i = 0; i < 3 && i < npk.Length; i++)
+                if (npk[i] > 0) pool[i] = Math.Min(SlowReleaseCap, Math.Max(pool[i], 0) + npk[i] * mul);
+        }
+
         // ------------------------------------------------------------------ lime
 
         public static bool IsLime(BlightConfig config, ItemStack stack)

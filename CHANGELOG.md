@@ -2,6 +2,10 @@
 
 ## 0.2.2
 
+**Legumes feed the soil**
+- A ripe soybean, peanut or licorice (and modded beans, peas, lentils, clover...) leaves 15 nitrogen in the farmland when harvested, about half of what a grain uses. It goes into vanilla's slow-release fertiliser pool and seeps in over about a month, as root-nodule nitrogen does. The +30% after-legume bonus now has real nitrogen behind it. Set per family (`nutrientReturn` in `families.json`); `Growing.NutrientReturnMultiplier` scales it, 0 turns it off.
+- Irrigation layouts: the study now tracks vanilla's N, P and K too, and every rotation is also run on medium soil that is never fertilised. Rotations that draw on one nutrient run it down and slow; ones that take turns, with a legume, hold up. Four nutrient-balanced rotations were added, and every crop gets a rotation with and without fertiliser.
+
 **White rot you can fight**
 - White rot is rarer and spreads less far: half the background chance, it reaches sick neighbours 1 block away (was 2) at half the strength, and less spills into the next farmland when a plant dies. Real white rot has to be brought in, on sets or soil, and spreads root to root along a row. Config files still on the old white rot values are updated; your own values are kept. Onion in a rotation now beats vanilla in the temperate and cool climates too.
 - Baiting: right-click empty farmland with an onion (or garlic, leek or shallot from other mods) and about 60% of the white rot there dies: its spores wake for a host that isn't there and starve (suicide germination). Only when the soil suits white rot (8-24°C, moist); otherwise nothing is used. New per-disease `Bait` setting.
