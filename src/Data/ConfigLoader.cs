@@ -99,13 +99,25 @@ namespace BlightBlossom.Data
         }
 
         /// <summary>
-        /// 0.2.0/0.2.1 -> 0.2.2: water reaches further, so a field between two channels is watered evenly
+        /// 0.2.0/0.2.1 -> 0.2.2: white rot is rarer and spreads less far (see below), and water reaches further, so a field between two channels is watered evenly
         /// and how deep the water sits sets how wet (about 90% level, 65% one block down, 45% two
         /// down). Only values still on the old defaults are moved; the fade (Strength, Reach,
         /// MaxDistance) moves as one, so a player's own tuning is never mixed with the new shape.
         /// </summary>
         static void MigrateV3(JObject root)
         {
+            // White rot has to arrive and spreads root to root along a row, not across beds: half the
+            // background chance, reach 1 block at half the weight, less spill into the next farmland.
+            if (root["Pathogens"]?["whiterot"] is JObject wr)
+            {
+                if (wr.Value<float?>("BaseChance") == 0.004f) wr["BaseChance"] = 0.002f;
+                if (wr.Value<int?>("NeighbourRadius") == 2 && wr.Value<float?>("NeighbourWeight") == 0.2f)
+                {
+                    wr["NeighbourRadius"] = 1;
+                    wr["NeighbourWeight"] = 0.1f;
+                }
+                if (wr.Value<float?>("SpillToNeighbours") == 0.35f) wr["SpillToNeighbours"] = 0.15f;
+            }
             if (!(root["Irrigation"] is JObject irr)) return;
             if (irr.Value<float?>("Strength") == 3f && irr.Value<float?>("Reach") == 0.85f && irr.Value<int?>("MaxDistance") == 4)
             {

@@ -2,6 +2,11 @@
 
 ## 0.2.2
 
+**White rot you can fight**
+- White rot is rarer and spreads less far: half the background chance, it reaches sick neighbours 1 block away (was 2) at half the strength, and less spills into the next farmland when a plant dies. Real white rot has to be brought in, on sets or soil, and spreads root to root along a row. Config files still on the old white rot values are updated; your own values are kept. Onion in a rotation now beats vanilla in the temperate and cool climates too.
+- Baiting: right-click empty farmland with an onion (or garlic, leek or shallot from other mods) and about 60% of the white rot there dies: its spores wake for a host that isn't there and starve (suicide germination). Only when the soil suits white rot (8-24°C, moist); otherwise nothing is used. New per-disease `Bait` setting.
+- Flooding: empty farmland kept waterlogged drowns white rot (half-life 1 month instead of 60) and Fusarium wilt (2 months instead of 30). The info panel says when it's working. New per-disease `FloodHalfLifeMonths` setting.
+
 **Even fields**
 - Water now seeps sideways for metres, as soil water does, instead of fading within a block or two. Two channels up to 10 blocks apart water the whole field between them to within a few points, so a field can be one crop again instead of a strip of different crops at each distance from the ditch.
 - How deep the water sits sets how wet the whole field is: level with the soil about 90% (a rice paddy), one block below about 65% (a moist field, near field capacity, where real arable drainage keeps it), two blocks below about 45% (a drained field that leans on rain).

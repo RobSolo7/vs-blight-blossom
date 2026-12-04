@@ -8,8 +8,8 @@ How much a 10x10 field gives over 4 growing seasons with this mod, compared with
 
 | How you farm | Harvest vs vanilla |
 | --- | --- |
-| One crop, never moved, rain only | 0.45x on average |
-| One crop, never moved, best water layout | 0.98x on average |
+| One crop, never moved, rain only | 0.46x on average |
+| One crop, never moved, best water layout | 0.99x on average |
 | Four crops rotated at every harvest, on the field that suits them | **1.12x to 1.77x** |
 
 Diseases build up when one crop stays put, so a careless farm loses to vanilla. A farm that keeps each crop in its ideal moisture and rotates families beats vanilla by a clear margin: that's the reward for farming well.
@@ -80,13 +80,13 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 | Crop | Field | Rotation | Harvest | vs vanilla | Lost to heat or cold |
 | --- | --- | --- | --- | --- | --- |
 | Spelt | Moist field | Spelt > Sunflower > Amaranth > Peanut | 125% | 1.49x | - |
-| Rye | Moist field | Spelt > Onion > Rye > Soybean | 95% | 1.49x | 8 plants a season |
+| Rye | Drained field | Spelt > Flax > Rye > Soybean | 95% | 1.49x | 8 plants a season |
 | Rice | Moist field | Rice > Sunflower > Cassava > Pineapple | 71% | 1.23x | 6 plants a season |
 | Cabbage | Drained field | Spelt > Cabbage > Amaranth > Soybean | 89% | 1.08x | - |
 | Turnip | Moist field | Spelt > Turnip > Rye > Amaranth | 56% | 1.13x | 8 plants a season |
-| Carrot | Moist field | Rye > Carrot > Spelt > Onion | 112% | 1.41x | - |
+| Carrot | Moist field | Rye > Carrot > Spelt > Onion | 112% | 1.40x | - |
 | Parsnip | Moist field | Spelt > Parsnip > Rye > Flax | 108% | 1.35x | - |
-| Onion | Drained field | Rye > Carrot > Spelt > Onion | 50% | 0.60x | - |
+| Onion | Moist field | Spelt > Onion > Rye > Soybean | 94% | 1.14x | - |
 | Soybean | Drained field | Spelt > Onion > Rye > Soybean | 119% | 1.42x | - |
 | Peanut | Drained field | Spelt > Turnip > Amaranth > Peanut | 67% | 1.46x | 10 plants a season |
 | Pumpkin | Drained field | Spelt > Pumpkin > Rye > Bellpepper | 104% | 1.25x | - |
@@ -106,9 +106,9 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 | Rice | Moist field | Rice > Sunflower > Cassava > Pineapple | 41% | 1.33x | 32 plants a season |
 | Cabbage | Moist field | Rye > Cabbage > Spelt > Amaranth | 100% | 1.20x | - |
 | Turnip | Moist field | Rye > Turnip > Spelt > Parsnip | 97% | 1.20x | - |
-| Carrot | Moist field | Rye > Carrot > Spelt > Onion | 116% | 1.40x | - |
+| Carrot | Moist field | Rye > Carrot > Spelt > Onion | 116% | 1.39x | - |
 | Parsnip | Moist field | Spelt > Parsnip > Rye > Flax | 112% | 1.34x | - |
-| Onion | Moist field | Rye > Carrot > Spelt > Onion | 52% | 0.65x | - |
+| Onion | Moist field | Rye > Carrot > Spelt > Onion | 100% | 1.23x | - |
 | Soybean | Drained field | Rye > Turnip > Spelt > Soybean | 112% | 1.35x | - |
 | Peanut | Drained field | Spelt > Turnip > Amaranth > Peanut | 20% | 1.47x | 66 plants a season |
 | Pumpkin | Moist field | Spelt > Pumpkin > Rye > Bellpepper | 114% | 1.37x | - |
@@ -130,7 +130,7 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 | Turnip | Moist field | Spelt > Turnip > Amaranth > Peanut | 13% | 1.41x | 93 plants a season |
 | Carrot | Moist field | Rye > Carrot > Spelt > Onion | 87% | 1.51x | 10 plants a season |
 | Parsnip | Moist field | Spelt > Parsnip > Rye > Flax | 86% | 1.49x | 10 plants a season |
-| Onion | Moist field | Rye > Carrot > Spelt > Onion | 95% | 1.13x | - |
+| Onion | Moist field | Rye > Carrot > Spelt > Onion | 115% | 1.38x | - |
 | Soybean | Drained field | Spelt > Cabbage > Rye > Soybean | 118% | 1.42x | - |
 | Peanut | Drained field | Spelt > Sunflower > Amaranth > Peanut | 121% | 1.46x | - |
 | Pumpkin | Drained field | Spelt > Peanut > Pumpkin > Sunflower | 110% | 1.32x | - |
@@ -152,7 +152,7 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 | Turnip | Moist field | Spelt > Turnip > Amaranth > Peanut | 1% | 0.49x | 119 plants a season |
 | Carrot | Moist field | Spelt > Carrot > Amaranth > Onion | 73% | 1.38x | 22 plants a season |
 | Parsnip | Moist field | Spelt > Parsnip > Amaranth > Flax | 73% | 1.37x | 22 plants a season |
-| Onion | Moist field | Spelt > Carrot > Amaranth > Onion | 113% | 1.35x | - |
+| Onion | Moist field | Spelt > Carrot > Amaranth > Onion | 119% | 1.42x | - |
 | Soybean | Drained field | Spelt > Cabbage > Amaranth > Soybean | 117% | 1.39x | - |
 | Peanut | Drained field | Cassava > Peanut > Amaranth > Pineapple | 117% | 1.40x | - |
 | Pumpkin | Drained field | Spelt > Pumpkin > Amaranth > Bellpepper | 36% | 0.42x | - |
@@ -169,23 +169,23 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 
 | Climate | Field | Rotation | | Rotated | Same crops, never moved |
 | --- | --- | --- | --- | --- | --- |
-| Temperate | Moist field | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | **1.49x** | 1.19x |
+| Temperate | Moist field | Spelt > Onion > Rye > Soybean | grain, onion, grain, legume | **1.51x** | 0.80x |
+|  |  | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | 1.49x | 1.19x |
 |  |  | Spelt > Turnip > Rye > Amaranth | grain, roots, grain, amaranth: no legume, nothing that minds wet soil | 1.45x | 1.04x |
 |  |  | Spelt > Turnip > Amaranth > Peanut | grain, roots, amaranth, legume | 1.44x | 0.89x |
 |  |  | Spelt > Turnip > Rye > Soybean | the Norfolk four-course on wetter ground | 1.44x | 0.86x |
 |  |  | Spelt > Flax > Rye > Soybean | grain, flax, grain, legume | 1.44x | 0.80x |
 |  |  | Spelt > Carrot > Rye > Soybean | grain, roots, grain, legume | 1.42x | 0.92x |
+|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.42x | 0.89x |
 |  |  | Spelt > Cabbage > Rye > Soybean | grain, greens, grain, legume | 1.41x | 0.80x |
 |  |  | Rice > Sunflower > Cassava > Pineapple | rice, sunflower, cassava, pineapple | 1.39x | 1.04x |
+|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.39x | 0.84x |
 |  |  | Spelt > Parsnip > Rye > Flax | grain, roots, grain, flax | 1.37x | 0.85x |
-|  |  | Spelt > Onion > Rye > Soybean | grain, onion, grain, legume | 1.34x | 0.74x |
 |  |  | Spelt > Parsnip > Amaranth > Flax | grain, roots, amaranth, flax | 1.34x | 0.85x |
 |  |  | Spelt > Pumpkin > Rye > Bellpepper | grain, pumpkin, grain, pepper | 1.34x | 0.96x |
 |  |  | Spelt > Pumpkin > Amaranth > Bellpepper | grain, pumpkin, amaranth, pepper | 1.33x | 0.96x |
 |  |  | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | 1.27x | 0.85x |
 |  |  | Spelt > Cabbage > Amaranth > Soybean | grain, greens, amaranth, legume | 1.26x | 0.80x |
-|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.26x | 0.81x |
-|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.22x | 0.79x |
 |  | Drained field | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | **1.56x** | 1.07x |
 |  |  | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | 1.55x | 1.29x |
 |  |  | Spelt > Carrot > Rye > Soybean | grain, roots, grain, legume | 1.53x | 1.10x |
@@ -195,32 +195,32 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 |  |  | Spelt > Turnip > Rye > Soybean | grain, roots, grain, legume: the Norfolk four-course | 1.41x | 0.95x |
 |  |  | Spelt > Turnip > Amaranth > Soybean | grain, roots, amaranth, legume | 1.41x | 0.95x |
 |  |  | Spelt > Cabbage > Amaranth > Soybean | grain, greens, amaranth, legume | 1.37x | 0.91x |
+|  |  | Spelt > Onion > Rye > Soybean | grain, onion, grain, legume | 1.37x | 0.86x |
 |  |  | Spelt > Cabbage > Rye > Soybean | grain, greens, grain, legume | 1.37x | 0.91x |
 |  |  | Spelt > Parsnip > Rye > Flax | grain, roots, grain, flax | 1.37x | 0.92x |
 |  |  | Spelt > Pumpkin > Amaranth > Bellpepper | grain, pumpkin, amaranth, pepper | 1.35x | 1.03x |
 |  |  | Spelt > Pumpkin > Rye > Bellpepper | grain, pumpkin, grain, pepper | 1.34x | 1.03x |
+|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.32x | 0.86x |
+|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.32x | 0.88x |
 |  |  | Spelt > Turnip > Soybean > Carrot | three white mold hosts in a row | 1.32x | 0.89x |
-|  |  | Spelt > Onion > Rye > Soybean | grain, onion, grain, legume | 1.23x | 0.81x |
 |  |  | Rice > Sunflower > Cassava > Pineapple | rice, sunflower, cassava, pineapple | 1.19x | 0.93x |
-|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.18x | 0.82x |
-|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.17x | 0.81x |
 |  | Paddy field | Rice > Rice > Rice > Rice | rice every crop, as in real paddies | **1.12x** | 1.12x |
 | Cool and wet | Moist field | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | **1.56x** | 1.28x |
 |  |  | Spelt > Pumpkin > Rye > Bellpepper | grain, pumpkin, grain, pepper | 1.50x | 1.13x |
 |  |  | Spelt > Parsnip > Rye > Flax | grain, roots, grain, flax | 1.49x | 1.03x |
+|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.48x | 0.91x |
 |  |  | Spelt > Pumpkin > Amaranth > Bellpepper | grain, pumpkin, amaranth, pepper | 1.47x | 1.09x |
 |  |  | Rye > Cabbage > Spelt > Amaranth | grain, greens, grain, amaranth: wet-tolerant only | 1.47x | 1.02x |
 |  |  | Spelt > Parsnip > Amaranth > Flax | grain, roots, amaranth, flax | 1.46x | 0.95x |
 |  |  | Rye > Turnip > Spelt > Parsnip | grain, roots, grain, roots | 1.44x | 0.96x |
 |  |  | Spelt > Turnip > Amaranth > Peanut | grain, roots, amaranth, legume | 1.44x | 0.92x |
 |  |  | Rye > Parsnip > Spelt > Cabbage | grain, roots, grain, greens | 1.44x | 0.96x |
+|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.43x | 0.86x |
 |  |  | Rye > Turnip > Spelt > Soybean | grain, roots, grain, legume | 1.39x | 0.89x |
 |  |  | Spelt > Cabbage > Rye > Soybean | grain, greens, grain, legume | 1.38x | 0.92x |
 |  |  | Rice > Sunflower > Cassava > Pineapple | rice, sunflower, cassava, pineapple | 1.36x | 0.99x |
 |  |  | Spelt > Cabbage > Amaranth > Soybean | grain, greens, amaranth, legume | 1.36x | 0.84x |
-|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.32x | 0.87x |
 |  |  | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | 1.29x | 0.88x |
-|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.25x | 0.77x |
 |  | Drained field | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | **1.57x** | 1.30x |
 |  |  | Spelt > Parsnip > Rye > Flax | grain, roots, grain, flax | 1.45x | 1.03x |
 |  |  | Spelt > Parsnip > Amaranth > Flax | grain, roots, amaranth, flax | 1.44x | 0.98x |
@@ -232,17 +232,17 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 |  |  | Rye > Turnip > Spelt > Soybean | grain, roots, grain, legume | 1.36x | 0.91x |
 |  |  | Spelt > Cabbage > Amaranth > Soybean | grain, greens, amaranth, legume | 1.35x | 0.87x |
 |  |  | Rye > Parsnip > Spelt > Cabbage | grain, roots, grain, greens | 1.34x | 0.93x |
+|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.32x | 0.86x |
+|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.32x | 0.80x |
 |  |  | Rice > Sunflower > Cassava > Pineapple | rice, sunflower, cassava, pineapple | 1.29x | 0.98x |
-|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.19x | 0.81x |
-|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.14x | 0.76x |
 |  | Paddy field | Rice > Rice > Rice > Rice | rice every crop, as in real paddies | **1.23x** | 1.23x |
 | Warm and dry | Moist field | Spelt > Turnip > Amaranth > Peanut | grain, roots, amaranth, legume | **1.73x** | 1.11x |
 |  |  | Spelt > Cabbage > Rye > Soybean | grain, greens, grain, legume | 1.60x | 0.87x |
 |  |  | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | 1.57x | 1.25x |
+|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.56x | 1.03x |
+|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.55x | 1.11x |
 |  |  | Spelt > Amaranth > Rye > Sunflower | grain, amaranth, grain, sunflower: no legume | 1.52x | 1.09x |
 |  |  | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | 1.51x | 1.01x |
-|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.47x | 1.04x |
-|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.47x | 0.98x |
 |  |  | Spelt > Cabbage > Amaranth > Soybean | grain, greens, amaranth, legume | 1.47x | 0.97x |
 |  |  | Rice > Sunflower > Cassava > Pineapple | rice, sunflower, cassava, pineapple | 1.46x | 1.14x |
 |  |  | Spelt > Bellpepper > Rye > Peanut | grain, pepper, grain, legume | 1.41x | 0.87x |
@@ -261,18 +261,18 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 |  |  | Spelt > Cabbage > Amaranth > Soybean | grain, greens, amaranth, legume | 1.35x | 0.98x |
 |  |  | Spelt > Cabbage > Rye > Soybean | grain, greens, grain, legume | 1.35x | 0.92x |
 |  |  | Spelt > Parsnip > Rye > Flax | grain, roots, grain, flax | 1.33x | 0.82x |
+|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.31x | 0.96x |
 |  |  | Spelt > Pumpkin > Amaranth > Bellpepper | grain, pumpkin, amaranth, pepper | 1.30x | 1.01x |
+|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.29x | 0.89x |
 |  |  | Spelt > Pumpkin > Rye > Bellpepper | grain, pumpkin, grain, pepper | 1.28x | 0.98x |
-|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.23x | 0.89x |
-|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.22x | 0.84x |
 |  |  | Rice > Sunflower > Cassava > Pineapple | rice, sunflower, cassava, pineapple | 1.10x | 0.90x |
 |  | Paddy field | Rice > Rice > Rice > Rice | rice every crop, as in real paddies | **1.22x** | 1.22x |
 | Hot and humid | Moist field | Spelt > Turnip > Amaranth > Peanut | grain, roots, amaranth, legume | **1.44x** | 1.05x |
+|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.42x | 1.12x |
 |  |  | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | 1.41x | 1.06x |
-|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.40x | 1.05x |
 |  |  | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | 1.40x | 1.01x |
+|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.40x | 1.06x |
 |  |  | Rice > Peanut > Cassava > Pineapple | rice, legume, cassava, pineapple | 1.38x | 1.02x |
-|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.37x | 0.98x |
 |  |  | Spelt > Cabbage > Amaranth > Soybean | grain, greens, amaranth, legume | 1.36x | 0.93x |
 |  |  | Rice > Sunflower > Cassava > Pineapple | rice, sunflower, cassava, pineapple | 1.36x | 1.04x |
 |  |  | Spelt > Cabbage > Rye > Soybean | grain, greens, grain, legume | 1.34x | 0.84x |
@@ -283,9 +283,9 @@ Every crop, in every climate, with the rotation where that crop does best. **Har
 |  | Drained field | Spelt > Turnip > Amaranth > Peanut | grain, roots, amaranth, legume | **1.45x** | 1.08x |
 |  |  | Spelt > Sunflower > Amaranth > Peanut | grain, sunflower, amaranth, legume | 1.43x | 1.05x |
 |  |  | Cassava > Peanut > Amaranth > Pineapple | cassava, legume, amaranth, pineapple | 1.42x | 1.10x |
-|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.39x | 1.05x |
+|  |  | Spelt > Carrot > Amaranth > Onion | grain, roots, amaranth, onion | 1.41x | 1.11x |
+|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.39x | 1.07x |
 |  |  | Spelt > Cabbage > Amaranth > Soybean | grain, greens, amaranth, legume | 1.38x | 0.96x |
-|  |  | Rye > Carrot > Spelt > Onion | grain, roots, grain, onion | 1.36x | 1.01x |
 |  |  | Rice > Sunflower > Cassava > Pineapple | rice, sunflower, cassava, pineapple | 1.36x | 1.06x |
 |  |  | Spelt > Cabbage > Rye > Soybean | grain, greens, grain, legume | 1.34x | 0.84x |
 |  |  | Spelt > Parsnip > Amaranth > Flax | grain, roots, amaranth, flax | 1.29x | 0.88x |
@@ -311,7 +311,7 @@ Each crop grown alone, never moved (the worst case for disease), harvest vs vani
 | Turnip | Cool and wet | 55-80% | **0.62x** | 0.57x | 0.26x | 0.46x |
 | Carrot | Temperate | 50-75% | 0.82x | **1.11x** | 0.33x | 0.47x |
 | Parsnip | Cool and wet | 50-75% | 0.87x | **0.98x** | 0.36x | 0.69x |
-| Onion | Temperate | 55-80% | **0.14x** | 0.14x | 0.10x | 0.13x |
+| Onion | Temperate | 55-80% | **0.40x** | 0.33x | 0.28x | 0.32x |
 | Soybean | Warm and dry | 40-70% | 0.92x | **1.33x** | 0.22x | 0.18x |
 | Peanut | Warm and dry | 35-65% | 0.92x | **1.33x** | 0.22x | 0.19x |
 | Pumpkin | Warm and dry | 50-75% | 0.31x | **1.09x** | 0.04x | 0.13x |
@@ -335,7 +335,7 @@ Harvest vs vanilla, each crop grown alone. **Bold** is the best for that crop.
 | Turnip | 0.46 | 0.53 | 0.23 | 0.52 | 0.57 | 0.48 | 0.53 | 0.48 | 0.25 | **0.62** | 0.26 | 0.62 | 0.57 |
 | Carrot | 0.47 | 0.95 | 0.30 | 0.70 | 0.79 | 0.63 | 0.78 | 0.87 | 0.33 | 0.83 | 0.33 | 0.82 | **1.11** |
 | Parsnip | 0.69 | 0.91 | 0.33 | 0.76 | 0.81 | 0.67 | 0.82 | 0.83 | 0.38 | 0.87 | 0.36 | 0.87 | **0.98** |
-| Onion | 0.13 | 0.14 | 0.12 | 0.14 | **0.18** | 0.14 | 0.15 | 0.12 | 0.11 | 0.15 | 0.10 | 0.14 | 0.14 |
+| Onion | 0.32 | 0.31 | 0.30 | 0.36 | 0.38 | 0.39 | 0.40 | **0.41** | 0.29 | 0.37 | 0.28 | 0.40 | 0.33 |
 | Soybean | 0.18 | 1.22 | 0.22 | 0.77 | 0.85 | 0.70 | 0.84 | 1.06 | 0.25 | 0.91 | 0.22 | 0.92 | **1.33** |
 | Peanut | 0.19 | 1.24 | 0.22 | 0.77 | 0.86 | 0.70 | 0.84 | 1.06 | 0.25 | 0.92 | 0.22 | 0.92 | **1.33** |
 | Pumpkin | 0.13 | 0.94 | 0.04 | 0.23 | 0.52 | 0.21 | 0.23 | 0.89 | 0.03 | 0.25 | 0.04 | 0.31 | **1.09** |
@@ -357,7 +357,7 @@ Plants killed by disease per season (a 10x10 field; replanting each block as it 
 | Turnip | 11 | 32 | 17 | 42 | 50 | 33 | 52 | 26 | 25 | 54 | 23 | 55 | 26 |
 | Carrot | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 | 0 | 0 |
 | Parsnip | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 1 | 1 | 1 | 1 |
-| Onion | 90 | 285 | 107 | 259 | 286 | 222 | 296 | 263 | 148 | 332 | 148 | 336 | 330 |
+| Onion | 36 | 221 | 41 | 195 | 226 | 151 | 223 | 165 | 79 | 269 | 82 | 258 | 257 |
 | Soybean | 0 | 0 | 38 | 0 | 0 | 0 | 0 | 0 | 49 | 0 | 65 | 0 | 0 |
 | Peanut | 0 | 0 | 38 | 0 | 0 | 0 | 0 | 0 | 49 | 0 | 65 | 0 | 0 |
 | Pumpkin | 0 | 2 | 141 | 227 | 127 | 198 | 268 | 1 | 181 | 293 | 179 | 259 | 2 |
@@ -387,9 +387,9 @@ Plants killed by disease per season (a 10x10 field; replanting each block as it 
 ## What it shows
 
 - **Drained field** is the best all-rounder of the three even fields.
-- A moist field (64-66%) beats a drained one for Cabbage (+3, band from 55%), Turnip (+3, band from 55%): shallow roots need the soil kept moist, and at 44-46% they go short of water between showers.
+- A moist field (64-66%) beats a drained one for Onion (+6, band from 55%), Cabbage (+3, band from 55%), Turnip (+3, band from 55%): shallow roots need the soil kept moist, and at 44-46% they go short of water between showers.
 - A drained field (44-46%) beats a moist one for Pumpkin (+60), Sunflower (+38), Bellpepper (+37), Soybean (+32), Peanut (+32), Carrot (+21), Parsnip (+8), Pineapple (+6): deep roots cope with the drier soil, and their root and stem diseases (white mold, Phytophthora) do better in wet ground.
-- Flax, Cassava, Amaranth, Rice, Spelt, Rye, Onion do about as well either way. Grow them on whichever field the rest of the rotation needs.
+- Flax, Cassava, Amaranth, Rice, Spelt, Rye do about as well either way. Grow them on whichever field the rest of the rotation needs.
 - Four wells, vanilla's favourite, leaves the field uneven (36-52%): lone blocks of water add up, but the corners stay drier than the middle.
 - The same two channels do better with the water a block below the soil than level with it, where the beds beside them sit in waterlogged ground.
 - Irrigation pays most for Soybean and least for Rice, whose climate brings enough rain.

@@ -22,6 +22,8 @@ Every disease is defined in `resources/assets/blightblossom/config/pathogens.jso
 | `soilDeposit` | 0.6 | Inoculum added to the soil at 100% severity when the plant dies or is harvested |
 | `spillToNeighbours` | 0.25 | Share of that deposit also added to the 4 adjacent farmland blocks |
 | `waterloggedMul` | 1 | Chance multiplier when the farmland is waterlogged (above 80% for 3 days). Below 1 = flooding helps |
+| `floodHalfLifeMonths` | 0 | Half-life of soil inoculum (months) while the farmland is waterlogged, if shorter than `soilHalfLifeMonths`: flooding a fallow field drowns resting spores. 0 = flooding doesn't help. White rot 1, Fusarium wilt 2 |
+| `bait` | none | `{ "items": [...], "kill": 0.6 }`: right-click **empty** farmland with one of these items and that share of the disease in the soil dies (suicide germination: its spores wake for a host that isn't there), scaled by how well the soil's temperature and moisture suit the disease. White rot: onion, garlic, leek, shallot |
 | `highNitrogenMul` | 1 | Chance multiplier when farmland nitrogen is above 75% |
 | `trigger.tempMin` / `tempMax` | -50 / 60 | Active temperature range (°C), with 5°C soft edges |
 | `trigger.moistureMin` / `moistureMax` | 0 / 1 | Moisture window |

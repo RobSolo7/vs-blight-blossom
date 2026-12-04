@@ -198,6 +198,8 @@ One entry per disease, filled in with the mod's values. The disease codes are li
 | `SpillToNeighbours` | Share of that which also goes into the four neighbouring blocks. |
 | `HostSpecific` | true = sick neighbours only pass it to the same crop (rusts are specialised: wheat rust doesn't infect maize). Soil and background infection are unaffected. |
 | `WaterloggedMul` | Chance multiplier on waterlogged soil. Below 1 means flooding helps (rice blast). |
+| `FloodHalfLifeMonths` | Half-life (months) of this disease in the soil while the farmland is waterlogged, if shorter than `SoilHalfLifeMonths`: flooding a fallow field drowns it. 0 = flooding doesn't help. White rot 1, Fusarium wilt 2. |
+| `Bait` | `Items` (item codes, wildcards allowed) and `Kill` (0-1): right-click empty farmland with one of the items and `Kill` of this disease in the soil dies, less when the soil's temperature or moisture suit it poorly. White rot: onion, garlic, leek, shallot, 0.6. `Kill` 0 turns it off. |
 | `HighNitrogenMul` | Chance multiplier on very rich (high-nitrogen) soil. |
 | `Trigger` | The weather window: `TempMin` and `TempMax` (°C), `MoistureMin` and `MoistureMax` (0–1), `MaxStage` (only the first N growth stages, 0 = all). `MoistureSource` says which moisture: `"soil"` (farmland moisture, for root and stem diseases) or `"air"` (damp weather: the region's yearly rainfall plus rain in the last two days, for leaf diseases; watering doesn't change it). |
 | `Ph` | Lime effects: at or above `SuppressAbove`, the chance is multiplied by `InfectionMul`. At or above `WorsenAbove`, it's multiplied by `WorsenMul` (lime making a disease worse). At or above `FastDecayAbove`, soil disease clears `DecayMul` times faster (no disease uses this by default). 99 = no effect. |

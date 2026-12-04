@@ -281,6 +281,17 @@ static class Program
             Check(entry["Effect"]?.ToString() == "Yield" && entry["Code"] == null && entry["Look"] == null && entry["Trigger"]?["TempMax"] != null && entry["Enabled"] != null,
                 "written entry is complete and readable (effect as a word, no internal fields)");
 
+            // Bait items are an array, so a saved entry replaces them rather than adding to them on every load
+            var cfgB = new BlightConfig();
+            cfgB.Pathogens["whiterot"] = Newtonsoft.Json.Linq.JObject.Parse("{ \"Bait\": { \"Items\": [\"game:vegetable-onion\"], \"Kill\": 0.5 } }");
+            var defsB = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            BlightConfig.MergeEntries(cfgB.Pathogens, defsB, p => p.Code, "Code", "Look", "Color", "Particles");
+            var defsB2 = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            BlightConfig.MergeEntries(cfgB.Pathogens, defsB2, p => p.Code, "Code", "Look", "Color", "Particles");
+            var wrB = defsB2.First(p => p.Code == "whiterot");
+            Check(wrB.Bait.Items.SequenceEqual(new[] { "game:vegetable-onion" }) && wrB.Bait.Kill == 0.5f,
+                "a disease's bait list in the config replaces the default and doesn't grow on reload");
+
             // Per-strain entries
             var sf = JsonConvert.DeserializeObject<StrainsFile>(File.ReadAllText(Path.Combine(cfgDir, "strains.json")));
             var cfg3 = new BlightConfig();
@@ -340,6 +351,22 @@ static class Program
                 "watering doesn't bring late blight; rainy weather does");
             Check(DiseaseEngine.WeatherFactor(P("phytophthora"), new DiseaseEngine.Conditions { Temp = 25, Soil = 0.75f, Air = 0f }) == 1,
                 "Phytophthora is fully active in soil at 75% (a wet spell on a moist field) in hot weather");
+            // White rot counter-measures: flooding drowns it, onions bait it out of empty soil
+            var wrot = P("whiterot"); var fus = P("fusariumwilt"); var club2 = P("clubroot");
+            var dry = new FieldState(); var flooded = new FieldState { Waterlogged = true };
+            double hlDry = DiseaseEngine.SoilHalfLifeDays(wrot, dry, 9, 1), hlFlood = DiseaseEngine.SoilHalfLifeDays(wrot, flooded, 9, 1);
+            Check(Math.Abs(hlDry - 540) < 1e-6 && Math.Abs(hlFlood - 9) < 1e-6 && DiseaseEngine.SoilHalfLifeDays(fus, flooded, 9, 1) == 18
+                  && DiseaseEngine.SoilHalfLifeDays(club2, flooded, 9, 1) == DiseaseEngine.SoilHalfLifeDays(club2, dry, 9, 1),
+                $"flooding drowns white rot (half-life {hlDry / 9:0} months -> {hlFlood / 9:0}) and Fusarium wilt, not clubroot");
+            Check(wrot.Bait.Enabled && wrot.Bait.Items.Any(pat => BlightBlossom.Disease.Wildcard.Match(pat, "game:vegetable-onion"))
+                  && wrot.Bait.Items.Any(pat => BlightBlossom.Disease.Wildcard.Match(pat, "somemod:vegetable-garlic"))
+                  && !wrot.Bait.Items.Any(pat => BlightBlossom.Disease.Wildcard.Match(pat, "game:seeds-onion"))
+                  && defs.Where(p => p.Code != "whiterot").All(p => !p.Bait.Enabled),
+                "onions, garlic (any mod) bait white rot, onion seed doesn't; no other disease has a bait");
+            float good = DiseaseEngine.WeatherFactor(wrot, 16, 0.6f, 0), cold = DiseaseEngine.WeatherFactor(wrot, -5, 0.6f, 0), dryS = DiseaseEngine.WeatherFactor(wrot, 16, 0.1f, 0);
+            Check(DiseaseEngine.BaitKill(wrot, good) == 0.6f && DiseaseEngine.BaitKill(wrot, cold) == 0 && DiseaseEngine.BaitKill(wrot, dryS) == 0,
+                "an onion bait kills 60% of white rot in warm, moist soil, nothing when it's too cold or dry for it to stir");
+
             Check(Math.Abs(DiseaseEngine.AirDampness(0.5f, 0f) - 0.5f) < 1e-5 && DiseaseEngine.AirDampness(0.2f, 0f) < 0.4f && DiseaseEngine.AirDampness(0.2f, 0.4f) >= 0.9f,
                 "air dampness: region sets the base, recent rain raises it");
 
@@ -392,6 +419,17 @@ static class Program
                 "0.2.0 config: old water defaults move to the new even-field ones, a player's own water tuning is kept");
             Check(wDef.RecheckHours == 3f && w020.Irrigation.RecheckHours == 3f && wOwn.Irrigation.RecheckHours == 2f,
                 "0.2.0 config: water rescans move from every hour to every 3 hours, a player's own interval is kept");
+
+            // 0.2.0 white rot (written out in full in the config) moves to the new, gentler spread
+            var wr020 = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Pathogens\": { \"whiterot\": { \"BaseChance\": 0.004, \"NeighbourRadius\": 2, \"NeighbourWeight\": 0.2, \"SpillToNeighbours\": 0.35, \"SoilHalfLifeMonths\": 60 } } }");
+            var wrOwn = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Pathogens\": { \"whiterot\": { \"BaseChance\": 0.01, \"NeighbourRadius\": 3, \"NeighbourWeight\": 0.2, \"SpillToNeighbours\": 0.5 } } }");
+            var wrDefs = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            var wrNew = wrDefs.First(p => p.Code == "whiterot");
+            var e020 = wr020.Pathogens["whiterot"]; var eOwn = wrOwn.Pathogens["whiterot"];
+            Check(wrNew.BaseChance == 0.002f && wrNew.NeighbourRadius == 1 && wrNew.NeighbourWeight == 0.1f && wrNew.SpillToNeighbours == 0.15f
+                  && (float)e020["BaseChance"] == 0.002f && (int)e020["NeighbourRadius"] == 1 && (float)e020["NeighbourWeight"] == 0.1f && (float)e020["SpillToNeighbours"] == 0.15f
+                  && (float)eOwn["BaseChance"] == 0.01f && (int)eOwn["NeighbourRadius"] == 3 && (float)eOwn["SpillToNeighbours"] == 0.5f,
+                "0.2.0 config: white rot moves to the rarer, shorter-reaching defaults; a player's own white rot tuning is kept");
 
             // Discovery storage
             var set = BlightBlossom.Discovery.DiscoveryServer.Parse("clubroot, takeall,,lateblight");

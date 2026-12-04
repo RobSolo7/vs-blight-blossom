@@ -1,5 +1,8 @@
 using System;
+using System.Linq;
 using System.Text;
+using Newtonsoft.Json.Linq;
+using Vintagestory.API.Server;
 using BlightBlossom.Data;
 using Vintagestory.API.Config;
 using BlightBlossom.Client;
@@ -157,7 +160,8 @@ namespace BlightBlossom.Patches
             if (!(__instance is BlockEntityFarmland be)) return true;
             var config = BlightBlossomModSystem.Instance?.Config;
             var slot = byPlayer?.InventoryManager?.ActiveHotbarSlot;
-            if (slot?.Itemstack == null || !DiseaseEngine.IsLime(config, slot.Itemstack)) return true;
+            if (slot?.Itemstack == null) return true;
+            if (!DiseaseEngine.IsLime(config, slot.Itemstack)) return BaitPrefix(be, byPlayer, slot, ref __result);
 
             __result = true;
             if (__instance.Api.Side != EnumAppSide.Server) return false;
@@ -172,6 +176,63 @@ namespace BlightBlossom.Patches
                     slot.MarkDirty();
                 }
                 __instance.Api.World.PlaySoundAt(new AssetLocation("game:sounds/block/sand"), be.Pos, 0, byPlayer);
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Onions (or garlic, leeks, shallots) on empty farmland bait white rot out of the soil. On
+        /// planted farmland, or with an item that baits nothing, vanilla carries on as normal.
+        /// </summary>
+        static bool BaitPrefix(BlockEntityFarmland be, IPlayer byPlayer, ItemSlot slot, ref bool __result)
+        {
+            if (be.GetCrop() != null) return true;
+            var engine = BlightBlossomModSystem.Engine;
+            // The client has no engine in multiplayer: claim the click if the item could bait anything.
+            if (be.Api.Side != EnumAppSide.Server)
+            {
+                var cfg = BlightBlossomModSystem.Instance?.Config;
+                if (!IsBaitItem(cfg, slot.Itemstack)) return true;
+                __result = true;
+                return false;
+            }
+            var baited = engine?.BaitedBy(slot.Itemstack);
+            if (baited == null || baited.Count == 0) return true;
+
+            __result = true;
+            var result = engine.ApplyBait(be, baited);
+            var sp = byPlayer as IServerPlayer;
+            string names = string.Join(", ", baited.Select(p => Lang.Get(p.LangName)));
+            switch (result)
+            {
+                case DiseaseEngine.BaitResult.Used:
+                    if (byPlayer.WorldData.CurrentGameMode != EnumGameMode.Creative)
+                    {
+                        slot.TakeOut(1);
+                        slot.MarkDirty();
+                    }
+                    be.Api.World.PlaySoundAt(new AssetLocation("game:sounds/block/dirt1"), be.Pos, 0, byPlayer);
+                    break;
+                case DiseaseEngine.BaitResult.NothingToBait:
+                    sp?.SendIngameError("blightblossom-bait-none", Lang.Get("blightblossom:bait-none", names));
+                    break;
+                case DiseaseEngine.BaitResult.WrongConditions:
+                    sp?.SendIngameError("blightblossom-bait-conditions", Lang.Get("blightblossom:bait-conditions", names));
+                    break;
+            }
+            return false;
+        }
+
+        /// <summary>Client and server: does this item bait any disease (read from the merged config)?</summary>
+        public static bool IsBaitItem(BlightConfig config, ItemStack stack)
+        {
+            string code = stack?.Collectible?.Code?.ToString();
+            if (config?.Pathogens == null || code == null) return false;
+            foreach (var entry in config.Pathogens.Values)
+            {
+                if (entry?["Enabled"]?.Value<bool>() == false) continue;
+                if (!(entry?["Bait"] is Newtonsoft.Json.Linq.JObject bait) || (bait["Kill"]?.Value<float>() ?? 0) <= 0) continue;
+                if (bait["Items"] is Newtonsoft.Json.Linq.JArray items && items.Values<string>().Any(pat => pat != null && Wildcard.Match(pat, code))) return true;
             }
             return false;
         }

@@ -3,9 +3,9 @@
  "overall": {
   "layout": "Drained field",
   "note": "Channels along two sides, 10 apart, water two blocks below the soil: the whole field on the dry side, topped up by rain.",
-  "vs": 0.96,
-  "wells_vs": 0.9,
-  "rain_vs": 0.45
+  "vs": 0.98,
+  "wells_vs": 0.91,
+  "rain_vs": 0.46
  },
  "fields": {
   "moist": {
@@ -143,10 +143,10 @@
   },
   "onion": {
    "layout": "Moist field",
-   "vs": 0.14,
-   "drained_vs": 0.14,
-   "moist_vs": 0.14,
-   "rain_vs": 0.13,
+   "vs": 0.4,
+   "drained_vs": 0.33,
+   "moist_vs": 0.4,
+   "rain_vs": 0.32,
    "climate": "Temperate",
    "band": [
     55,
@@ -265,15 +265,15 @@
  "mixed": {
   "temperate/moist": {
    "crops": [
-    "cassava",
-    "peanut",
-    "amaranth",
-    "pineapple"
+    "spelt",
+    "onion",
+    "rye",
+    "soybean"
    ],
-   "note": "cassava, legume, amaranth, pineapple",
+   "note": "grain, onion, grain, legume",
    "climate": "Temperate",
-   "rotated_vs": 1.49,
-   "unrotated_vs": 1.19,
+   "rotated_vs": 1.51,
+   "unrotated_vs": 0.8,
    "layout": "Moist field"
   },
   "temperate/drained": {
@@ -425,6 +425,29 @@
    {
     "crops": [
      "spelt",
+     "onion",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, onion, grain, legume",
+    "layout": "Moist field",
+    "harvest_pct": 112.3,
+    "rotated_vs": 1.51,
+    "unrotated_vs": 0.8,
+    "best_for": [
+     "onion"
+    ],
+    "crop": {
+     "onion": {
+      "yield_pct": 94.4,
+      "vs": 1.14,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
      "turnip",
      "rye",
      "amaranth"
@@ -442,6 +465,29 @@
       "yield_pct": 56.4,
       "vs": 1.13,
       "temp_dead": 8.2
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 104.4,
+    "rotated_vs": 1.42,
+    "unrotated_vs": 0.89,
+    "best_for": [
+     "carrot"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 112.0,
+      "vs": 1.4,
+      "temp_dead": 0.0
      }
     }
    },
@@ -500,29 +546,6 @@
    {
     "crops": [
      "spelt",
-     "onion",
-     "rye",
-     "soybean"
-    ],
-    "note": "grain, onion, grain, legume",
-    "layout": "Moist field",
-    "harvest_pct": 99.8,
-    "rotated_vs": 1.34,
-    "unrotated_vs": 0.74,
-    "best_for": [
-     "rye"
-    ],
-    "crop": {
-     "rye": {
-      "yield_pct": 94.6,
-      "vs": 1.49,
-      "temp_dead": 8.2
-     }
-    }
-   },
-   {
-    "crops": [
-     "spelt",
      "sunflower",
      "amaranth",
      "peanut"
@@ -539,29 +562,6 @@
      "spelt": {
       "yield_pct": 125.3,
       "vs": 1.49,
-      "temp_dead": 0.0
-     }
-    }
-   },
-   {
-    "crops": [
-     "rye",
-     "carrot",
-     "spelt",
-     "onion"
-    ],
-    "note": "grain, roots, grain, onion",
-    "layout": "Moist field",
-    "harvest_pct": 92.4,
-    "rotated_vs": 1.26,
-    "unrotated_vs": 0.81,
-    "best_for": [
-     "carrot"
-    ],
-    "crop": {
-     "carrot": {
-      "yield_pct": 112.4,
-      "vs": 1.41,
       "temp_dead": 0.0
      }
     }
@@ -592,6 +592,29 @@
       "yield_pct": 97.6,
       "vs": 1.42,
       "temp_dead": 1.6
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "flax",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, flax, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 113.1,
+    "rotated_vs": 1.52,
+    "unrotated_vs": 0.91,
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 94.6,
+      "vs": 1.49,
+      "temp_dead": 8.2
      }
     }
    },
@@ -667,6 +690,29 @@
    {
     "crops": [
      "spelt",
+     "onion",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, onion, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 101.9,
+    "rotated_vs": 1.37,
+    "unrotated_vs": 0.86,
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 119.2,
+      "vs": 1.42,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
      "pumpkin",
      "rye",
      "bellpepper"
@@ -695,29 +741,6 @@
    },
    {
     "crops": [
-     "spelt",
-     "onion",
-     "rye",
-     "soybean"
-    ],
-    "note": "grain, onion, grain, legume",
-    "layout": "Drained field",
-    "harvest_pct": 91.4,
-    "rotated_vs": 1.23,
-    "unrotated_vs": 0.81,
-    "best_for": [
-     "soybean"
-    ],
-    "crop": {
-     "soybean": {
-      "yield_pct": 119.0,
-      "vs": 1.42,
-      "temp_dead": 0.0
-     }
-    }
-   },
-   {
-    "crops": [
      "rice",
      "sunflower",
      "cassava",
@@ -735,29 +758,6 @@
      "sunflower": {
       "yield_pct": 113.4,
       "vs": 1.35,
-      "temp_dead": 0.0
-     }
-    }
-   },
-   {
-    "crops": [
-     "rye",
-     "carrot",
-     "spelt",
-     "onion"
-    ],
-    "note": "grain, roots, grain, onion",
-    "layout": "Drained field",
-    "harvest_pct": 86.5,
-    "rotated_vs": 1.18,
-    "unrotated_vs": 0.82,
-    "best_for": [
-     "onion"
-    ],
-    "crop": {
-     "onion": {
-      "yield_pct": 49.9,
-      "vs": 0.6,
       "temp_dead": 0.0
      }
     }
@@ -812,6 +812,35 @@
      "parsnip": {
       "yield_pct": 112.1,
       "vs": 1.34,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 112.1,
+    "rotated_vs": 1.48,
+    "unrotated_vs": 0.91,
+    "best_for": [
+     "carrot",
+     "onion"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 116.0,
+      "vs": 1.39,
+      "temp_dead": 0.0
+     },
+     "onion": {
+      "yield_pct": 99.5,
+      "vs": 1.23,
       "temp_dead": 0.0
      }
     }
@@ -928,35 +957,6 @@
       "yield_pct": 41.1,
       "vs": 1.33,
       "temp_dead": 32.0
-     }
-    }
-   },
-   {
-    "crops": [
-     "rye",
-     "carrot",
-     "spelt",
-     "onion"
-    ],
-    "note": "grain, roots, grain, onion",
-    "layout": "Moist field",
-    "harvest_pct": 100.2,
-    "rotated_vs": 1.32,
-    "unrotated_vs": 0.87,
-    "best_for": [
-     "carrot",
-     "onion"
-    ],
-    "crop": {
-     "carrot": {
-      "yield_pct": 116.3,
-      "vs": 1.4,
-      "temp_dead": 0.0
-     },
-     "onion": {
-      "yield_pct": 52.5,
-      "vs": 0.65,
-      "temp_dead": 0.0
      }
     }
    },
@@ -1144,9 +1144,9 @@
     ],
     "note": "grain, roots, grain, onion",
     "layout": "Moist field",
-    "harvest_pct": 80.8,
-    "rotated_vs": 1.47,
-    "unrotated_vs": 0.98,
+    "harvest_pct": 86.1,
+    "rotated_vs": 1.56,
+    "unrotated_vs": 1.03,
     "best_for": [
      "carrot",
      "onion"
@@ -1158,8 +1158,8 @@
       "temp_dead": 10.5
      },
      "onion": {
-      "yield_pct": 94.6,
-      "vs": 1.13,
+      "yield_pct": 115.3,
+      "vs": 1.38,
       "temp_dead": 0.0
      }
     }
@@ -1429,9 +1429,9 @@
     ],
     "note": "grain, roots, amaranth, onion",
     "layout": "Moist field",
-    "harvest_pct": 106.2,
-    "rotated_vs": 1.4,
-    "unrotated_vs": 1.05,
+    "harvest_pct": 107.7,
+    "rotated_vs": 1.42,
+    "unrotated_vs": 1.12,
     "best_for": [
      "carrot",
      "onion"
@@ -1443,9 +1443,32 @@
       "temp_dead": 21.9
      },
      "onion": {
-      "yield_pct": 113.1,
-      "vs": 1.35,
+      "yield_pct": 119.0,
+      "vs": 1.42,
       "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 77.6,
+    "rotated_vs": 1.4,
+    "unrotated_vs": 1.06,
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 0.6,
+      "vs": 0.33,
+      "temp_dead": 118.8
      }
     }
    },
@@ -1469,29 +1492,6 @@
       "yield_pct": 123.0,
       "vs": 1.46,
       "temp_dead": 0.0
-     }
-    }
-   },
-   {
-    "crops": [
-     "rye",
-     "carrot",
-     "spelt",
-     "onion"
-    ],
-    "note": "grain, roots, grain, onion",
-    "layout": "Moist field",
-    "harvest_pct": 76.1,
-    "rotated_vs": 1.37,
-    "unrotated_vs": 0.98,
-    "best_for": [
-     "rye"
-    ],
-    "crop": {
-     "rye": {
-      "yield_pct": 0.6,
-      "vs": 0.33,
-      "temp_dead": 118.8
      }
     }
    },

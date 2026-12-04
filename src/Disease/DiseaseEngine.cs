@@ -39,10 +39,15 @@ namespace BlightBlossom.Disease
 
         // ------------------------------------------------------------------ soil
 
-        /// <summary>Applies soil inoculum decay and pH drift for the time passed since the last update.</summary>
-        public void UpdateSoil(FieldState st)
+        /// <summary>
+        /// Applies soil inoculum decay and pH drift for the time passed since the last update, up to
+        /// <paramref name="atHours"/> (default now; earlier during catch-up). Waterlogged soil decays
+        /// flood-sensitive diseases at their flood half-life (the state it's in now covers the whole
+        /// period, so callers bring the soil up to date before the waterlogging changes).
+        /// </summary>
+        public void UpdateSoil(FieldState st, double? atHours = null)
         {
-            double now = NowHours;
+            double now = atHours ?? NowHours;
             if (float.IsNaN(st.Ph)) st.Ph = Config.Lime.DefaultSoilPh;
             if (st.LastSoilUpdateHours < 0) { st.LastSoilUpdateHours = now; return; }
 
@@ -56,8 +61,7 @@ namespace BlightBlossom.Disease
             foreach (var code in st.Inoculum.Keys.ToList())
             {
                 if (!Pathogens.TryGetValue(code, out var p)) { st.Inoculum.Remove(code); continue; }
-                double halfLife = Math.Max(0.1, p.SoilHalfLifeMonths * Api.World.Calendar.DaysPerMonth * Config.Soil.PersistenceMultiplier);
-                if (st.Ph >= p.Ph.FastDecayAbove) halfLife /= Math.Max(1, p.Ph.DecayMul);
+                double halfLife = SoilHalfLifeDays(p, st, Api.World.Calendar.DaysPerMonth, Config.Soil.PersistenceMultiplier);
                 float v = (float)(st.Inoculum[code] * Math.Pow(0.5, days / halfLife));
                 if (v < Config.Soil.ClearBelow) st.Inoculum.Remove(code); else st.Inoculum[code] = v;
             }
@@ -69,6 +73,22 @@ namespace BlightBlossom.Disease
                 st.Ph = (float)Math.Max(Config.Lime.DefaultSoilPh, st.Ph - years * Config.Lime.PhDriftPerYear);
             }
         }
+
+        /// <summary>
+        /// Half-life in days of a disease in this soil: its usual one, shortened by lime if it dislikes
+        /// lime, and by flooding (waterlogged) if flooding drowns it.
+        /// </summary>
+        public static double SoilHalfLifeDays(PathogenDef p, FieldState st, double daysPerMonth, float persistence)
+        {
+            double halfLife = Math.Max(0.1, p.SoilHalfLifeMonths * daysPerMonth * persistence);
+            if (!float.IsNaN(st.Ph) && st.Ph >= p.Ph.FastDecayAbove) halfLife /= Math.Max(1, p.Ph.DecayMul);
+            if (st.Waterlogged && p.FloodHalfLifeMonths > 0)
+                halfLife = Math.Min(halfLife, Math.Max(0.1, p.FloodHalfLifeMonths * daysPerMonth * persistence));
+            return halfLife;
+        }
+
+        /// <summary>Does flooding this soil drown any disease in it?</summary>
+        public bool FloodClears(FieldState st) => st.Inoculum.Keys.Any(c => Pathogens.TryGetValue(c, out var p) && p.FloodHalfLifeMonths > 0);
 
         // ------------------------------------------------------------------ waterlogging
 
@@ -97,6 +117,9 @@ namespace BlightBlossom.Disease
             if (wet) st = FieldStore.Get(be);
             else if (!FieldStore.TryGet(be, out st) || (!st.Saturated && !st.Waterlogged)) return;
 
+            // Flooding drowns some soil diseases: count the time so far at the old rate before the
+            // waterlogging can change.
+            if (FloodClears(st)) UpdateSoil(st, totalDays * Api.World.Calendar.HoursPerDay);
             if (st.UpdateWetness(wet, totalDays, d.WaterloggedAfterDays)) be.MarkDirty();
         }
 
@@ -479,6 +502,49 @@ namespace BlightBlossom.Disease
             return true;
         }
 
+        // ------------------------------------------------------------------ bait (suicide germination)
+
+        /// <summary>The diseases this item baits, or none.</summary>
+        public List<PathogenDef> BaitedBy(ItemStack stack)
+        {
+            string code = stack?.Collectible?.Code?.ToString();
+            if (code == null) return new List<PathogenDef>();
+            return Pathogens.Values.Where(p => p.Bait.Enabled && p.Bait.Items.Any(pat => Wildcard.Match(pat, code))).ToList();
+        }
+
+        public enum BaitResult { Used, CropGrowing, NothingToBait, WrongConditions }
+
+        /// <summary>
+        /// Baits the soil of empty farmland: each disease this item baits loses Kill x (how well the
+        /// soil's temperature and moisture suit it) of its inoculum. Nothing happens, and nothing
+        /// should be used up, unless the result is Used.
+        /// </summary>
+        public BaitResult ApplyBait(BlockEntityFarmland be, List<PathogenDef> baited)
+        {
+            if (be.GetCrop() != null) return BaitResult.CropGrowing;
+            var st = FieldStore.Get(be);
+            UpdateSoil(st);
+            var present = baited.Where(p => st.GetInoculum(p.Code) > 0).ToList();
+            if (present.Count == 0) return BaitResult.NothingToBait;
+
+            var cond = ConditionsAt(be, NowHours, 0);
+            bool any = false;
+            foreach (var p in present)
+            {
+                float kill = BaitKill(p, WeatherFactor(p, cond, Config.Disease.TemperatureFadeDegrees));
+                if (kill <= 0) continue;
+                float left = st.GetInoculum(p.Code) * (1 - kill);
+                if (left < Config.Soil.ClearBelow) st.Inoculum.Remove(p.Code); else st.Inoculum[p.Code] = left;
+                any = true;
+            }
+            if (!any) return BaitResult.WrongConditions;
+            be.MarkDirty(true);
+            return BaitResult.Used;
+        }
+
+        /// <summary>Share of the disease one bait kills, given how well conditions suit it (0..1).</summary>
+        public static float BaitKill(PathogenDef p, float weather) => GameMath.Clamp(p.Bait.Kill * weather, 0, 1);
+
         // ------------------------------------------------------------------ info text
 
         public static string SeverityWord(float s) => SeverityBands.Word(s);
@@ -557,7 +623,15 @@ namespace BlightBlossom.Disease
 
             // Water
             if (st != null && st.Waterlogged)
+            {
                 dsc.AppendLine("<font color=\"#5b9bd5\">" + Lang.Get("blightblossom:info-waterlogged") + "</font>");
+                // Flooding drowns some soil diseases (read from the merged config: the client has no engine).
+                var drowning = st.Inoculum.Where(kv => kv.Value >= soilShowAbove && config.Pathogens != null
+                        && config.Pathogens.TryGetValue(kv.Key, out var e) && (e?["FloodHalfLifeMonths"]?.ToObject<float>() ?? 0) > 0)
+                    .Select(kv => Lang.Get("blightblossom:pathogen-" + kv.Key)).ToList();
+                if (drowning.Count > 0)
+                    dsc.AppendLine("<font color=\"#8fbf6a\">" + Lang.Get("blightblossom:info-flood-clearing", string.Join(", ", drowning)) + "</font>");
+            }
             else if (st != null && st.Saturated)
                 dsc.AppendLine("<font color=\"#8fb8de\">" + Lang.Get("blightblossom:info-saturated") + "</font>");
 
