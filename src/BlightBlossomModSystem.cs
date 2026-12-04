@@ -417,7 +417,8 @@ namespace BlightBlossom
                   .Append("%, ").Append(st.IdealStages).Append('/').Append(st.Stages).Append(" stages in it");
             if (st.Rotated) sb.Append(" | Rotated after ").Append(st.AfterLegume ? "legumes" : st.PrevFamily).Append(", repeats ").Append(st.Repeats);
             sb.Append(" | Soil history ").Append(st.PrevFamily ?? "none").Append(" x").Append(st.FamilyRun);
-            sb.Append(" | Harvest bonus +").Append((DiseaseEngine.HarvestBonus(st, Config.Growing) * 100).ToString("0")).Append('%');
+            sb.Append(" | Harvest ").Append((DiseaseEngine.HarvestBonus(st, Config.Growing) * 100).ToString("+0;-0;0")).Append("% (order ").Append((st.Order * 100).ToString("+0;-0;0"))
+              .Append(", fatigue x").Append(st.Fatigue).Append(", climate ").Append(st.ClimateStages > 0 ? (st.ClimateSum / st.ClimateStages).ToString("0.00") : "-").Append(')');
             sb.Append(" | pH ").Append(st.Ph.ToString("0.00"));
             var cond = Engine.ConditionsAt(be, be.Api.World.Calendar.TotalHours, 0);
             sb.Append(" | ").Append(cond.Temp.ToString("0")).Append("°C, air dampness ").Append((cond.Air * 100).ToString("0")).Append('%');

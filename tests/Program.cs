@@ -281,6 +281,17 @@ static class Program
             Check(entry["Effect"]?.ToString() == "Yield" && entry["Code"] == null && entry["Look"] == null && entry["Trigger"]?["TempMax"] != null && entry["Enabled"] != null,
                 "written entry is complete and readable (effect as a word, no internal fields)");
 
+            // Bait items are an array, so a saved entry replaces them rather than adding to them on every load
+            var cfgB = new BlightConfig();
+            cfgB.Pathogens["whiterot"] = Newtonsoft.Json.Linq.JObject.Parse("{ \"Bait\": { \"Items\": [\"game:vegetable-onion\"], \"Kill\": 0.5 } }");
+            var defsB = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            BlightConfig.MergeEntries(cfgB.Pathogens, defsB, p => p.Code, "Code", "Look", "Color", "Particles");
+            var defsB2 = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            BlightConfig.MergeEntries(cfgB.Pathogens, defsB2, p => p.Code, "Code", "Look", "Color", "Particles");
+            var wrB = defsB2.First(p => p.Code == "whiterot");
+            Check(wrB.Bait.Items.SequenceEqual(new[] { "game:vegetable-onion" }) && wrB.Bait.Kill == 0.5f,
+                "a disease's bait list in the config replaces the default and doesn't grow on reload");
+
             // Per-strain entries
             var sf = JsonConvert.DeserializeObject<StrainsFile>(File.ReadAllText(Path.Combine(cfgDir, "strains.json")));
             var cfg3 = new BlightConfig();
@@ -339,7 +350,23 @@ static class Program
             Check(DiseaseEngine.WeatherFactor(blight, wetSoilDryAir) == 0 && DiseaseEngine.WeatherFactor(blight, drySoilWetAir) == 1,
                 "watering doesn't bring late blight; rainy weather does");
             Check(DiseaseEngine.WeatherFactor(P("phytophthora"), new DiseaseEngine.Conditions { Temp = 25, Soil = 0.75f, Air = 0f }) == 1,
-                "Phytophthora is fully active beside water (75%) in hot weather");
+                "Phytophthora is fully active in soil at 75% (a wet spell on a moist field) in hot weather");
+            // White rot counter-measures: flooding drowns it, onions bait it out of empty soil
+            var wrot = P("whiterot"); var fus = P("fusariumwilt"); var club2 = P("clubroot");
+            var dry = new FieldState(); var flooded = new FieldState { Waterlogged = true };
+            double hlDry = DiseaseEngine.SoilHalfLifeDays(wrot, dry, 9, 1), hlFlood = DiseaseEngine.SoilHalfLifeDays(wrot, flooded, 9, 1);
+            Check(Math.Abs(hlDry - 540) < 1e-6 && Math.Abs(hlFlood - 9) < 1e-6 && DiseaseEngine.SoilHalfLifeDays(fus, flooded, 9, 1) == 18
+                  && DiseaseEngine.SoilHalfLifeDays(club2, flooded, 9, 1) == DiseaseEngine.SoilHalfLifeDays(club2, dry, 9, 1),
+                $"flooding drowns white rot (half-life {hlDry / 9:0} months -> {hlFlood / 9:0}) and Fusarium wilt, not clubroot");
+            Check(wrot.Bait.Enabled && wrot.Bait.Items.Any(pat => BlightBlossom.Disease.Wildcard.Match(pat, "game:vegetable-onion"))
+                  && wrot.Bait.Items.Any(pat => BlightBlossom.Disease.Wildcard.Match(pat, "somemod:vegetable-garlic"))
+                  && !wrot.Bait.Items.Any(pat => BlightBlossom.Disease.Wildcard.Match(pat, "game:seeds-onion"))
+                  && defs.Where(p => p.Code != "whiterot").All(p => !p.Bait.Enabled),
+                "onions, garlic (any mod) bait white rot, onion seed doesn't; no other disease has a bait");
+            float good = DiseaseEngine.WeatherFactor(wrot, 16, 0.6f, 0), cold = DiseaseEngine.WeatherFactor(wrot, -5, 0.6f, 0), dryS = DiseaseEngine.WeatherFactor(wrot, 16, 0.1f, 0);
+            Check(DiseaseEngine.BaitKill(wrot, good) == 0.6f && DiseaseEngine.BaitKill(wrot, cold) == 0 && DiseaseEngine.BaitKill(wrot, dryS) == 0,
+                "an onion bait kills 60% of white rot in warm, moist soil, nothing when it's too cold or dry for it to stir");
+
             Check(Math.Abs(DiseaseEngine.AirDampness(0.5f, 0f) - 0.5f) < 1e-5 && DiseaseEngine.AirDampness(0.2f, 0f) < 0.4f && DiseaseEngine.AirDampness(0.2f, 0.4f) >= 0.9f,
                 "air dampness: region sets the base, recent rain raises it");
 
@@ -379,8 +406,35 @@ static class Program
             // Config from 0.1.x
             var old = "{ \"ConfigVersion\": 2, \"Strains\": { \"LoseAtSeverity\": 0.5, \"PatchSize\": 12 }, \"Pathogens\": { \"clubroot\": { \"Ph\": { \"SuppressAbove\": 7.2, \"InfectionMul\": 0.2, \"FastDecayAbove\": 7.0, \"DecayMul\": 2.0 } }, \"whiterot\": { \"Ph\": { \"FastDecayAbove\": 7.0, \"DecayMul\": 2.0 } } } }";
             var mig = ConfigLoader.Parse(old);
-            Check(mig.ConfigVersion == 3 && mig.Strains.PatchSize == 12 && (float)mig.Pathogens["clubroot"]["Ph"]["DecayMul"] == 1f
+            Check(mig.ConfigVersion == new BlightConfig().ConfigVersion && mig.Strains.PatchSize == 12 && (float)mig.Pathogens["clubroot"]["Ph"]["DecayMul"] == 1f
                   && (float)mig.Pathogens["whiterot"]["Ph"]["DecayMul"] == 2f, "0.1 config: clubroot's old lime decay reset, player's own tuning elsewhere kept");
+
+            // Config from 0.2.0: old water defaults move to the new ones, a player's own tuning stays
+            var w020 = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Irrigation\": { \"Strength\": 3.0, \"Reach\": 0.85, \"MaxDistance\": 4, \"MaxSunken\": 0.8, \"MaxDeep\": 0.45, \"RecheckHours\": 1.0 } }");
+            var wOwn = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Irrigation\": { \"Strength\": 3.0, \"Reach\": 1.2, \"MaxDistance\": 4, \"MaxSunken\": 0.7, \"MaxDeep\": 0.45, \"RecheckHours\": 2.0 } }");
+            var wDef = new IrrigationSettings();
+            Check(w020.Irrigation.Reach == wDef.Reach && w020.Irrigation.Strength == wDef.Strength && w020.Irrigation.MaxDistance == wDef.MaxDistance
+                  && w020.Irrigation.MaxSunken == wDef.MaxSunken && w020.Irrigation.MaxDeep == wDef.MaxDeep
+                  && wOwn.Irrigation.Reach == 1.2f && wOwn.Irrigation.Strength == 3f && wOwn.Irrigation.MaxSunken == 0.7f && wOwn.Irrigation.MaxDeep == wDef.MaxDeep,
+                "0.2.0 config: old water defaults move to the new even-field ones, a player's own water tuning is kept");
+            Check(wDef.RecheckHours == 3f && w020.Irrigation.RecheckHours == 3f && wOwn.Irrigation.RecheckHours == 2f,
+                "0.2.0 config: water rescans move from every hour to every 3 hours, a player's own interval is kept");
+
+            // 0.2.0 white rot (written out in full in the config) moves to the new, gentler spread
+            var wr020 = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Pathogens\": { \"whiterot\": { \"BaseChance\": 0.004, \"NeighbourRadius\": 2, \"NeighbourWeight\": 0.2, \"SpillToNeighbours\": 0.35, \"SoilHalfLifeMonths\": 60 } } }");
+            var wrOwn = ConfigLoader.Parse("{ \"ConfigVersion\": 3, \"Pathogens\": { \"whiterot\": { \"BaseChance\": 0.01, \"NeighbourRadius\": 3, \"NeighbourWeight\": 0.2, \"SpillToNeighbours\": 0.5 } } }");
+            var wrDefs = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            var wrNew = wrDefs.First(p => p.Code == "whiterot");
+            var e020 = wr020.Pathogens["whiterot"]; var eOwn = wrOwn.Pathogens["whiterot"];
+            Check(wrNew.BaseChance == 0.002f && wrNew.NeighbourRadius == 1 && wrNew.NeighbourWeight == 0.1f && wrNew.SpillToNeighbours == 0.15f
+                  && (float)e020["BaseChance"] == 0.002f && (int)e020["NeighbourRadius"] == 1 && (float)e020["NeighbourWeight"] == 0.1f && (float)e020["SpillToNeighbours"] == 0.15f
+                  && (float)eOwn["BaseChance"] == 0.01f && (int)eOwn["NeighbourRadius"] == 3 && (float)eOwn["SpillToNeighbours"] == 0.5f,
+                "0.2.0 config: white rot moves to the rarer, shorter-reaching defaults; a player's own white rot tuning is kept");
+            var g022 = ConfigLoader.Parse("{ \"ConfigVersion\": 4, \"Growing\": { \"IdealMoistureBonus\": 0.25, \"RotationBonus\": 0.2, \"AfterLegumeBonus\": 0.1 } }").Growing;
+            var gOwn = ConfigLoader.Parse("{ \"ConfigVersion\": 4, \"Growing\": { \"IdealMoistureBonus\": 0.3, \"RotationBonus\": 0.25, \"AfterLegumeBonus\": 0.05 } }").Growing;
+            Check(g022.IdealMoistureBonus == 0 && g022.RotationBonus == 0.1f && g022.AfterLegumeBonus == 0
+                  && gOwn.IdealMoistureBonus == 0.3f && gOwn.RotationBonus == 0.25f && gOwn.AfterLegumeBonus == 0.05f,
+                "0.2.2 config: the rebalance moves bonuses still on the old defaults; a player's own are kept");
 
             // Discovery storage
             var set = BlightBlossom.Discovery.DiscoveryServer.Parse("clubroot, takeall,,lateblight");
@@ -392,24 +446,56 @@ static class Program
             var w = new IrrigationSettings();
             float F(IEnumerable<(int, int, int)> water) => BlightBlossom.Irrigation.WaterModel.Floor(water, w);
             IEnumerable<(int, int, int)> Channel(int dist, int dy) => Enumerable.Range(-20, 41).Select(z => (-dist, dy, z));
-            float s1 = F(Channel(1, -1)), s2 = F(Channel(2, -1)), s3 = F(Channel(3, -1));
-            Check(Math.Abs(s1 - 0.75f) < 0.03f && Math.Abs(s2 - 0.5f) < 0.03f && Math.Abs(s3 - 0.25f) < 0.03f,
-                $"a long sunken channel gives about 75/50/25% at 1/2/3 blocks ({s1:0.00}/{s2:0.00}/{s3:0.00})");
+            // A field 10 wide between two long channels: even across, and the depth sets how wet.
+            float[] Bed(int dy) => Enumerable.Range(1, 10).Select(x => F(Channel(x, dy).Concat(Channel(x - 11, dy)))).ToArray();
+            float[] lvl = Bed(0), sun = Bed(-1), deep = Bed(-2);
+            Check(sun.Min() > 0.62f && sun.Max() < 0.68f && sun.Max() - sun.Min() < 0.04f,
+                $"a field between sunken channels 10 apart is evenly moist, about 65% ({sun.Min():0.00}-{sun.Max():0.00})");
+            Check(deep.Min() > 0.42f && deep.Max() < 0.48f && deep.Max() - deep.Min() < 0.03f,
+                $"channels two blocks down give an even, drained field, about 45% ({deep.Min():0.00}-{deep.Max():0.00})");
+            Check(lvl.Min() > 0.85f && lvl.Max() <= 0.95f, $"level channels keep the whole field saturated: a paddy ({lvl.Min():0.00}-{lvl.Max():0.00})");
+            float s1 = F(Channel(1, -1)), s4 = F(Channel(4, -1)), s8 = F(Channel(8, -1));
+            Check(s1 > 0.6f && s4 > 0.55f && s8 > 0.38f && s8 < s4 && s4 < s1, $"one sunken channel fades slowly ({s1:0.00}/{s4:0.00}/{s8:0.00} at 1/4/8 blocks)");
             Check(F(Channel(1, 0)) > 0.8f && F(Channel(1, 0)) <= 0.95f, "a level channel saturates the row beside it (the water table is in the root zone)");
-            Check(F(new[] { (1, 0, 0) }) < 0.6f && F(new[] { (1, 0, 1) }) < F(new[] { (1, 0, 0) }) && F(new[] { (2, 0, 0) }) < 0.3f,
-                "a single water block only wets its neighbours, diagonals less");
-            var underField = Enumerable.Range(-4, 9).SelectMany(x => Enumerable.Range(-4, 9).Select(z => (x, -1, z))).ToList();
+            Check(F(new[] { (1, 0, 0) }) < 0.35f && F(new[] { (1, 0, 1) }) < F(new[] { (1, 0, 0) }) && F(new[] { (2, 0, 0) }) < F(new[] { (1, 0, 0) }),
+                "a single water block only wets a little, less further away");
+            var underField = Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(-8, 17).Select(z => (x, -1, z))).ToList();
             var deepField = underField.Select(t => (t.Item1, -2, t.Item3)).ToList();
-            Check(F(underField) <= 0.8f && F(deepField) <= 0.45f, "a water table 1 or 2 blocks down caps moisture at 80% / 45%, however much water");
-            Check(F(new (int, int, int)[0]) == 0 && F(new[] { (5, 0, 0) }) == 0, "no water, or water too far: nothing");
+            Check(F(underField) <= 0.68f && F(deepField) <= 0.47f, "a water table 1 or 2 blocks down caps moisture at 68% / 47%, however much water");
+            Check(F(new (int, int, int)[0]) == 0 && F(new[] { (9, 0, 0) }) == 0, "no water, or water too far: nothing");
             Check(Math.Abs(BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(0.75f) - 1f) < 1e-5
                   && BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(1f) == 0, "floor converts to vanilla's 1 - distance/4");
+            double Due(double roll) => BlightBlossom.Irrigation.WaterModel.NextDue(100, w, roll) - 100;
+            var rng = new Random(7);
+            var gaps = Enumerable.Range(0, 2000).Select(_ => Due(rng.NextDouble())).ToList();
+            Check(Due(0) == 1.5 && Due(1) == 4.5 && gaps.Min() >= 1.5 && gaps.Max() <= 4.5 && Math.Abs(gaps.Average() - 3) < 0.1
+                  && gaps.Select(g => Math.Round(g, 1)).Distinct().Count() > 20,
+                $"water rescans come every 3 in-game hours on average, each block 1.5-4.5 h apart so a farm's blocks don't rescan together (mean {gaps.Average():0.00} h)");
         }
 
         Console.WriteLine("9. Growing well");
         {
             var g = new GrowingSettings();
             const float wl = 0.8f;
+
+            // Legumes leave nitrogen behind
+            var famFile = JsonConvert.DeserializeObject<FamiliesFile>(File.ReadAllText(Path.Combine(cfgDir, "families.json")));
+            var legumeN = CropRegistry.NutrientArray(famFile.Families.First(f => f.Code == "legumes").NutrientReturn);
+            Check(legumeN != null && legumeN[0] == 15 && legumeN[1] == 0 && legumeN[2] == 0
+                  && famFile.Families.Where(f => f.Code != "legumes").All(f => CropRegistry.NutrientArray(f.NutrientReturn) == null),
+                "legumes return 15 nitrogen on harvest; no other family returns anything");
+            Check(CropRegistry.NutrientArray(new Dictionary<string, float> { { "k", 4 }, { "P", 2 }, { "X", 9 }, { "NP", 5 } }).SequenceEqual(new[] { 0f, 2f, 4f })
+                  && CropRegistry.NutrientArray(new Dictionary<string, float> { { "N", 0 } }) == null && CropRegistry.NutrientArray(null) == null,
+                "nutrientReturn reads N, P and K in any case and ignores anything else");
+            var pool = new[] { 0f, 10f, 145f };
+            DiseaseEngine.AddToPool(pool, new[] { 15f, 0f, 15f }, 1f);
+            var pool2 = new[] { 5f, 0f, 0f };
+            DiseaseEngine.AddToPool(pool2, new[] { 15f, 0f, 0f }, 0.5f);
+            Check(pool.SequenceEqual(new[] { 15f, 10f, 150f }) && pool2[0] == 12.5f, "it goes into the slow-release pool, capped at 150 like fertiliser, scaled by the multiplier");
+            Check(g.NutrientReturnMultiplier == 1f, "nutrient return is on by default");
+            Check(HarmonyLib.AccessTools.Field(typeof(Vintagestory.GameContent.BlockEntitySoilNutrition), "slowReleaseNutrients")?.FieldType == typeof(float[])
+                  && HarmonyLib.AccessTools.Method(typeof(Vintagestory.GameContent.BlockEntityFarmland), "HasRipeCrop") != null,
+                "vanilla's slow-release fertiliser pool and HasRipeCrop are where the mod expects them");
             Check(DiseaseEngine.GrowthFactor(0.6f, 0.5f, 0.8f, false, g, wl) == 1f && DiseaseEngine.GrowthFactor(0.95f, 0.5f, 0.8f, false, g, wl) == 1f,
                 "full speed inside the band, and after rain (not waterlogged)");
             Check(Math.Abs(DiseaseEngine.GrowthFactor(0.3f, 0.5f, 0.8f, false, g, wl) - 0.6f) < 1e-4, "20 points too dry: 40% slower");
@@ -435,20 +521,55 @@ static class Program
             Check(Math.Abs(DiseaseEngine.HarvestBonus(f, g) - (g.IdealMoistureBonus + g.RotationBonus)) < 1e-5, "full moisture bonus plus rotation bonus");
             f.RecordCropHistory(); f.ClearCrop();
             f.Planted("turnip", "brassicas", 0.5f, 0.8f);
-            Check(f.Rotated && f.Repeats == 1 && Math.Abs(DiseaseEngine.HarvestBonus(f, g) - g.RotationBonus / 2) < 1e-5, "turnip again: the rotation bonus halves");
+            Check(f.Rotated && f.Repeats == 1 && f.Fatigue == 1 && Math.Abs(DiseaseEngine.HarvestBonus(f, g) - (g.RotationBonus / 2 - g.FatigueStep)) < 1e-5,
+                "turnip again: the rotation bonus halves and the soil tires");
             f.RecordCropHistory(); f.ClearCrop();
             f.Planted("soybean", "legumes", 0.4f, 0.7f); f.RecordCropHistory(); f.ClearCrop();
             f.Planted("spelt", "grasses", 0.4f, 0.75f);
             Check(f.Rotated && f.AfterLegume && Math.Abs(DiseaseEngine.HarvestBonus(f, g) - g.RotationBonus - g.AfterLegumeBonus) < 1e-5, "spelt after soybean: rotation and legume bonus");
             f.Stages = 4; f.IdealStages = 2;
+            Check(Math.Abs(DiseaseEngine.HarvestBonus(f, g) - (g.RotationBonus + g.AfterLegumeBonus - g.OutOfBandYieldLoss / 2)) < 1e-5,
+                "half the stages out of the moisture band: half the out-of-band loss");
+            f.ClimateSum = 3f; f.ClimateStages = 4;
             var ft = new TreeAttribute(); f.ToTree(ft);
             var f2 = new FieldState(); f2.FromTree(TreeAttribute.CreateFromBytes(ft.ToBytes()));
+            Check(f2.ClimateStages == 4 && Math.Abs(f2.ClimateSum - 3f) < 1e-5, "climate record survives save/load");
             Check(f2.CropType == "spelt" && f2.IdealStages == 2 && f2.Stages == 4 && f2.AfterLegume && f2.PrevFamily == "legumes" && Math.Abs(f2.IdealMax - 0.75f) < 1e-5,
                 "growing record and crop history survive save/load and sync to clients");
             f.ClearCrop();
             Check(f.PrevFamily == "legumes" && !f.HasBand && f.CropType == null, "clearing the plant keeps the soil's history");
 
+            // Soil fatigue: the same family again and again tires the soil, up to FatigueMax; another family resets it.
+            var tired = new FieldState();
+            for (int i = 0; i < 7; i++) { tired.Planted("onion", "alliums", 0.55f, 0.8f); tired.Stages = 6; tired.IdealStages = 6; if (i < 6) { tired.RecordCropHistory(); tired.ClearCrop(); } }
+            Check(tired.Fatigue == 6 && Math.Abs(DiseaseEngine.FatigueLoss(tired, g) - g.FatigueMax) < 1e-5 && DiseaseEngine.HarvestBonus(tired, g) <= -g.FatigueMax + 1e-5f,
+                "seventh onion in a row: soil fatigue at its cap");
+            tired.RecordCropHistory(); tired.ClearCrop();
+            tired.Planted("spelt", "grasses", 0.4f, 0.75f, 0.1f);
+            Check(tired.Fatigue == 0 && Math.Abs(tired.Order - 0.1f) < 1e-6, "a different family resets fatigue and takes its crop order effect");
+            var once = new FieldState(); once.Planted("spelt", "grasses", 0.4f, 0.75f, 0.15f);
+            Check(once.Order == 0, "no crop order effect on new farmland");
+
+            // Region: a stage inside the ideal temperature counts 1, ClimateFade outside 0, twice that -1.
+            Check(CropRegistry.ClimateScore(15, 12, 22, 4) == 1 && Math.Abs(CropRegistry.ClimateScore(26, 12, 22, 4)) < 1e-6
+                  && CropRegistry.ClimateScore(4, 12, 22, 4) == -1 && CropRegistry.ClimateScore(-20, 12, 22, 4) == -1, "climate score");
+            var warm = new FieldState { ClimateSum = 6, ClimateStages = 6 }; var cold = new FieldState { ClimateSum = -6, ClimateStages = 6 };
+            Check(Math.Abs(DiseaseEngine.ClimateEffect(warm, g) - g.ClimateBonus) < 1e-6 && Math.Abs(DiseaseEngine.ClimateEffect(cold, g) + g.ClimatePenalty) < 1e-6,
+                "the right region pays ClimateBonus, the wrong one costs ClimatePenalty");
+
+            // The cap: everything together never passes MaxHarvestBonus.
+            var best = new FieldState(); best.Planted("soybean", "legumes", 0.4f, 0.7f); best.RecordCropHistory(); best.ClearCrop();
+            best.Planted("spelt", "grasses", 0.4f, 0.75f, 0.5f); best.Stages = 6; best.IdealStages = 6; best.ClimateSum = 6; best.ClimateStages = 6;
+            Check(Math.Abs(DiseaseEngine.HarvestBonus(best, g) - g.MaxHarvestBonus) < 1e-6, "bonuses stack only up to MaxHarvestBonus");
+            Check(g.IdealMoistureBonus == 0 && g.OutOfBandYieldLoss > 0 && g.AfterLegumeBonus == 0, "being in the moisture band is the norm, not a bonus");
+
             var fams = JsonConvert.DeserializeObject<FamiliesFile>(File.ReadAllText(Path.Combine(cfgDir, "families.json")));
+            var codes = new HashSet<string>(fams.Families.Select(x => x.Code));
+            Check(fams.Families.All(x => x.IdealTemp?.Length == 2 && x.IdealTemp[0] < x.IdealTemp[1] && x.After != null && x.After.Keys.All(codes.Contains) && !x.After.ContainsKey(x.Code))
+                  && fams.IdealTemp.Values.All(b => b.Length == 2 && b[0] < b[1]),
+                "every family has an ideal temperature and a crop order naming only real families");
+            Check(fams.Families.First(x => x.Code == "grasses").After["legumes"] > 0 && fams.Families.First(x => x.Code == "legumes").After["alliums"] < 0,
+                "a legume is a good crop before a grain; onions are a poor one before beans");
             Check(fams.Families.All(x => x.IdealMoisture?.Length == 2 && x.IdealMoisture[0] < x.IdealMoisture[1]) && fams.IdealMoisture["rice"][1] >= 0.95f,
                 "every family has an ideal moisture band; rice's reaches saturation");
         }

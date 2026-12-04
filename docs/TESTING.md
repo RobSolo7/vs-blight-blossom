@@ -37,19 +37,20 @@ Create a **new** world (creative, flat, default climate) in the test game.
 
 ## 2. Water model
 
-Build these on flat ground, each at least 6 blocks from the others. Till farmland, leave it **unplanted**, and wait about an in-game hour (the mod rescans water hourly). Read the floor from `/blight info` ("ground water keeps it at N%"), and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
+Build these on flat ground, each at least 10 blocks from the others (water now reaches 8 blocks). Till farmland, leave it **unplanted**, and wait about 5 in-game hours (each block rescans its water every 1.5-4.5 hours), or quit and reload the world to rescan straight away. Read the floor from `/blight info` ("ground water keeps it at N%"), and keep them **roofed** (any solid block 2 above) so rain doesn't interfere.
 
 New farmland starting at or near 100% is vanilla, not a bug: on its first update it takes in the last 4 days of rain if it's open to the sky. That wetness dries off by about 25% a day down to the floor. Build the roof **before** tilling or placing the farmland to avoid it, or skip 4 days with `/time` and the info panel's moisture settles on the floor.
 
 | # | Build | Expect (moisture floor) |
 | --- | --- | --- |
-| 2.1 | A straight water channel 9 long, **level** with the farmland, farmland rows beside it | Row beside it ~88%, next ~60%, next ~29% |
-| 2.2 | The same, but water **one block lower** than the farmland (dig 2 deep, water in the bottom block only) | ~74% / ~51% / ~24% |
-| 2.3 | Water **two blocks lower** | ~42% / ~29% / ~14% |
-| 2.4 | A **single** water block level with the farmland | ~57% beside it, ~40% diagonal, ~23% two away |
+| 2.1 | A straight water channel 9 long, **level** with the farmland, farmland rows beside it | Row beside it ~85%, next ~81%, next ~77%, fading slowly to ~47% eight rows out |
+| 2.2 | The same, but water **one block lower** than the farmland (dig 2 deep, water in the bottom block only) | ~61% / ~58% / ~55% |
+| 2.3 | Water **two blocks lower** | ~42% / ~40% / ~38% |
+| 2.4 | A **single** water block level with the farmland | ~27% beside it, ~25% diagonal, ~22% two away |
 | 2.5 | Freeze test: in winter (or a cold biome) the channel freezes | Frozen water stops counting; moisture falls toward rain-only |
 | 2.6 | Set `Irrigation.RealisticWater` false, restart | Vanilla: 75% / 50% / 25% from any same-level water, diagonals the same |
 | 2.7 | Load a chunk edge next to water (farmland on a chunk border) | No errors; moisture correct once both chunks are loaded |
+| 2.8 | Even fields: a 10x10 patch of farmland between two straight channels 11 apart (10 rows between them), each running 8 blocks past both ends. Build it three times: water level, one block lower, two blocks lower | Every block within a few points: level ~89-92%, one lower ~64-66%, two lower ~44-46% |
 
 ## 3. Waterlogging and growth speed
 
@@ -90,18 +91,19 @@ Use the sunken-channel plot (2.2). Plant cabbage, spelt, pumpkin, cassava and on
 | 5.4 | Save, quit, reload | Still no repeat message |
 | 5.5 | `/blight discoveries` | Messages come back the next time each disease is seen |
 
-## 6. Growing well: harvest bonuses
+## 6. Growing well: what changes the harvest
 
 Survival mode for drop counts. Sunken channel plot.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| 6.1 | Plant spelt on fresh farmland, grow to ripe in its band | Info: "Grown in ideal moisture 100% of the time. Harvest bonus so far: +25%"; no rotation line |
-| 6.2 | Harvest; compare grain with a vanilla-identical bed (all mod bonuses 0 in config) | About 25% more grain; **seeds not changed** |
-| 6.3 | Replant turnip on that block | Info: "Rotated: follows Grasses"; bonus +45% once grown in band |
-| 6.4 | Harvest, replant turnip again | "Rotation bonus fading: crop 2 of this family in a row" |
-| 6.5 | Soybean, harvest, then spelt | "Rotated: follows Legumes, which enriched the soil" (+30% + moisture) |
-| 6.6 | `/blight info` | Band, stages in band, soil history and harvest bonus match the info panel |
+| 6.1 | Plant spelt on fresh farmland in a temperate spot (12-22°C), grow to ripe in its band | Info: "Grown in ideal moisture 100% of the time. Harvest so far: +15%", "The climate here suits it (+15%)"; no rotation line |
+| 6.2 | Harvest; compare grain with a vanilla-identical bed (`MaxHarvestBonus` and `MaxHarvestLoss` 0) | About 15% more grain; **seeds not changed** |
+| 6.3 | Replant turnip on that block | Info: "Rotated: follows Grasses"; +10% rotation; climate line by the season's temperature (turnip likes 8-18°C) |
+| 6.4 | Harvest, replant turnip again | "Rotation bonus fading: crop 2 of this family in a row" and "Tired soil: crop 2 of this family in a row here (-5%)" |
+| 6.5 | Soybean, harvest, then spelt | "Rotated: follows Legumes" and "Good follow-up to Legumes (+15%)" |
+| 6.6 | `/blight info` | Band, stages in band, soil history, harvest %, order, fatigue and climate match the info panel |
+| 6.6b | Soybean straight after onion | "Poor follow-up to Alliums (-10%)" |
 | 6.7 | Bonuses with a strain: Bountiful seed in band | Strain yield and bonus stack |
 
 ## 7. Seed strains
