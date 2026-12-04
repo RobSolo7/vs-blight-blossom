@@ -2,8 +2,19 @@
 
 ## 0.2.2
 
+**Rebalance: farm well or fall behind**
+The harvest bonuses were too generous: a well-watered field of one crop, never moved, beat vanilla for about half the crops. Now:
+- Being in the crop's ideal moisture is the norm, not a bonus (`IdealMoistureBonus` 0.25 -> 0). A crop that spends its season outside its band loses up to 20% (`OutOfBandYieldLoss`).
+- Soil fatigue: each earlier crop of the same family in a row on that farmland costs 5% of the harvest, up to 30% (`FatigueStep`, `FatigueMax`). Pests and root diseases build up under one family. A crop of another family clears it.
+- A real crop order (`after` per family in `families.json`, scaled by `OrderMultiplier`): a legume before a grain, brassica, squash, pepper or cassava +15%; a grain before roots, onions, flax or sunflower +10%; sunflower after legumes (they share white mould) or beans after onions -10%. The flat rotation bonus halves to +10% (`RotationBonus`) and the after-legume bonus moves into the order (`AfterLegumeBonus` 0.1 -> 0).
+- Region: each family has an ideal air temperature (`idealTemp` in `families.json`: cool-season brassicas, rye and peas about 8-20°C; beans, squash and pepper 20-30°C; cassava, pineapple and rice 22-33°C). A crop grown in it yields up to 15% more; one grown far outside it up to 25% less (`ClimateBonus`, `ClimatePenalty`, `ClimateFade`). Vanilla only has heat and cold damage at the extremes.
+- All of it together adds at most 50% (`MaxHarvestBonus`) and takes at most 60% (`MaxHarvestLoss`).
+- The info panel shows each part as the crop grows: climate, a good or poor follow-up, tired soil.
+- Config files still on the old bonus defaults are moved to the new ones; your own values are kept.
+- The irrigation study now runs 8 seasons (two full four-course rotations), since fatigue and soil disease take years to show.
+
 **Legumes feed the soil**
-- A ripe soybean, peanut or licorice (and modded beans, peas, lentils, clover...) leaves 15 nitrogen in the farmland when harvested, about half of what a grain uses. It goes into vanilla's slow-release fertiliser pool and seeps in over about a month, as root-nodule nitrogen does. The +30% after-legume bonus now has real nitrogen behind it. Set per family (`nutrientReturn` in `families.json`); `Growing.NutrientReturnMultiplier` scales it, 0 turns it off.
+- A ripe soybean, peanut or licorice (and modded beans, peas, lentils, clover...) leaves 15 nitrogen in the farmland when harvested, about half of what a grain uses. It goes into vanilla's slow-release fertiliser pool and seeps in over about a month, as root-nodule nitrogen does. Together with the crop order bonus for following a legume, that makes a legume the best crop before a hungry one. Set per family (`nutrientReturn` in `families.json`); `Growing.NutrientReturnMultiplier` scales it, 0 turns it off.
 - Irrigation layouts: the study now tracks vanilla's N, P and K too, and every rotation is also run on medium soil that is never fertilised. Rotations that draw on one nutrient run it down and slow; ones that take turns, with a legume, hold up. Four nutrient-balanced rotations were added, and every crop gets a rotation with and without fertiliser.
 
 **White rot you can fight**

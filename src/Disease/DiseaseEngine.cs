@@ -152,7 +152,7 @@ namespace BlightBlossom.Disease
             bool dirty = false;
 
             // Growing record: count the stages spent in the crop's ideal moisture band.
-            if (st.CropType == null) { st.Planted(crop.TypeName, crop.Family, crop.IdealMin, crop.IdealMax); } // planted before 0.2
+            if (st.CropType == null) { st.Planted(crop.TypeName, crop.Family, crop.IdealMin, crop.IdealMax, Crops.OrderEffect(st.PrevFamily, crop.Family)); } // planted before 0.2
             if (st.HasBand)
             {
                 st.Stages++;
@@ -168,6 +168,14 @@ namespace BlightBlossom.Disease
 
             // The weather at the time of this stage: during catch-up that's in the past.
             var cond = ConditionsAt(be, totalHours, newStage);
+
+            // Region: how well this stage's air temperature suits the crop.
+            if (crop.HasTemp)
+            {
+                st.ClimateSum += CropRegistry.ClimateScore(cond.Temp, crop.TempMin, crop.TempMax, Config.Growing.ClimateFade);
+                st.ClimateStages++;
+                dirty = true;
+            }
 
             if (st.PlantInfected && Pathogens.TryGetValue(st.PlantPathogen, out var current))
             {
@@ -248,14 +256,36 @@ namespace BlightBlossom.Disease
             return GameMath.Clamp(f, Math.Max(0.01f, g.MinGrowth), 1f);
         }
 
-        /// <summary>Extra produce (0.3 = +30%) earned by how this plant was grown: moisture and rotation.</summary>
+        /// <summary>
+        /// Produce gained or lost (0.3 = +30%, -0.2 = -20%) by how this plant was grown: moisture,
+        /// rotation and crop order, soil fatigue and region. Capped by MaxHarvestBonus / MaxHarvestLoss.
+        /// </summary>
         public static float HarvestBonus(FieldState st, GrowingSettings g)
         {
             if (g == null) return 0;
             float b = 0;
-            if (st.Stages > 0) b += g.IdealMoistureBonus * st.IdealStages / (float)st.Stages;
+            if (st.Stages > 0)
+            {
+                float ideal = st.IdealStages / (float)st.Stages;
+                b += g.IdealMoistureBonus * ideal - g.OutOfBandYieldLoss * (1 - ideal);
+            }
             if (st.Rotated) b += (g.RotationBonus + (st.AfterLegume ? g.AfterLegumeBonus : 0)) * (float)Math.Pow(0.5, Math.Max(0, st.Repeats));
-            return Math.Max(0, b);
+            b += st.Order * g.OrderMultiplier;
+            b -= FatigueLoss(st, g);
+            b += ClimateEffect(st, g);
+            return GameMath.Clamp(b, -Math.Max(0, g.MaxHarvestLoss), Math.Max(0, g.MaxHarvestBonus));
+        }
+
+        /// <summary>Produce lost to soil fatigue: earlier crops of the same family in a row here.</summary>
+        public static float FatigueLoss(FieldState st, GrowingSettings g)
+            => Math.Min(Math.Max(0, g.FatigueMax), Math.Max(0, g.FatigueStep) * st.Fatigue);
+
+        /// <summary>Produce gained (in its ideal temperature) or lost (far outside it) to the region's climate so far.</summary>
+        public static float ClimateEffect(FieldState st, GrowingSettings g)
+        {
+            if (st.ClimateStages <= 0) return 0;
+            float c = st.ClimateSum / st.ClimateStages;
+            return c >= 0 ? g.ClimateBonus * c : g.ClimatePenalty * c;
         }
 
         /// <summary>What a pathogen sees at one growth stage.</summary>
@@ -614,17 +644,30 @@ namespace BlightBlossom.Disease
                     Lang.Get("blightblossom:info-band", (st.IdealMin * 100).ToString("0"), (st.IdealMax * 100).ToString("0"), state)));
                 var g = config.Growing;
                 float bonus = HarvestBonus(st, g);
-                if (st.Stages > 0 || bonus > 0)
+                if (st.Stages > 0 || Math.Abs(bonus) > 0.005f)
                 {
                     string ideal = st.Stages > 0 ? (100f * st.IdealStages / st.Stages).ToString("0") : "-";
-                    dsc.AppendLine(Lang.Get("blightblossom:info-growing", ideal, (bonus * 100).ToString("0")));
+                    dsc.AppendLine(Lang.Get("blightblossom:info-growing", ideal, (bonus * 100).ToString("+0;-0;0")));
                 }
+                if (st.ClimateStages > 0)
+                {
+                    float c = st.ClimateSum / st.ClimateStages;
+                    string key = c >= 0.5f ? "blightblossom:info-climate-good" : c >= 0 ? "blightblossom:info-climate-ok" : "blightblossom:info-climate-poor";
+                    dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>", c >= 0.5f ? "#8fbf6a" : c >= 0 ? "#e8c547" : "#e8873a",
+                        Lang.Get(key, (ClimateEffect(st, g) * 100).ToString("+0;-0;0"))));
+                }
+                if (st.Order > 0.005f)
+                    dsc.AppendLine("<font color=\"#8fbf6a\">" + Lang.Get("blightblossom:info-order-good", Lang.Get("blightblossom:family-" + st.PrevFamily), (st.Order * g.OrderMultiplier * 100).ToString("0")) + "</font>");
+                else if (st.Order < -0.005f)
+                    dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-order-poor", Lang.Get("blightblossom:family-" + st.PrevFamily), (-st.Order * g.OrderMultiplier * 100).ToString("0")) + "</font>");
+                if (st.Fatigue > 0 && FatigueLoss(st, g) > 0)
+                    dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-fatigue", st.Fatigue + 1, (FatigueLoss(st, g) * 100).ToString("0")) + "</font>");
                 if (st.Rotated && st.Repeats > 0)
                     dsc.AppendLine("<font color=\"#e8c547\">" + Lang.Get("blightblossom:info-rotated-fading", st.Repeats + 1) + "</font>");
                 else if (st.Rotated)
                     dsc.AppendLine("<font color=\"#8fbf6a\">" + Lang.Get(st.AfterLegume ? "blightblossom:info-rotated-legume" : "blightblossom:info-rotated",
                         Lang.Get("blightblossom:family-" + st.PrevFamily)) + "</font>");
-                else if (st.PrevFamily != null && st.PrevFamily == st.CropFamily)
+                else if (st.PrevFamily != null && st.PrevFamily == st.CropFamily && st.Fatigue == 0)
                     dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-not-rotated") + "</font>");
             }
 

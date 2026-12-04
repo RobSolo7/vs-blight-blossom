@@ -4,62 +4,86 @@
   "families": [
     {
       "code": "grasses",
+      "idealTemp": [12, 22],
+      "after": { "legumes": 0.15, "brassicas": 0.1, "flax": 0.05 },
       "idealMoisture": [0.4, 0.75],
       "patterns": [ "spelt", "rye", "rice", "wildrice", "wheat", "emmer", "einkorn", "durum", "kamut", "triticale", "barley", "oat", "oats", "millet", "sorghum", "teff", "corn", "maize", "sugarcane", "bamboo-crop" ]
     },
     {
       "code": "brassicas",
+      "idealTemp": [8, 18],
+      "after": { "legumes": 0.15, "grasses": 0.05 },
       "idealMoisture": [0.55, 0.8],
       "patterns": [ "cabbage", "turnip", "kale", "broccoli", "cauliflower", "brussels*", "kohlrabi", "radish*", "rutabaga", "swede", "mustard*", "rapeseed", "canola", "bokchoy", "pakchoi", "*choy*", "collard*", "horseradish", "arugula", "rocket", "cress", "watercress", "wasabi" ]
     },
     {
       "code": "umbellifers",
+      "idealTemp": [10, 20],
+      "after": { "grasses": 0.1, "alliums": 0.05, "legumes": -0.05 },
       "idealMoisture": [0.5, 0.75],
       "patterns": [ "carrot*", "parsnip", "fennel", "celery", "celeriac", "dill", "coriander", "cilantro", "parsley", "cumin", "caraway", "anise", "lovage", "chervil" ]
     },
     {
       "code": "alliums",
+      "idealTemp": [13, 23],
+      "after": { "grasses": 0.1, "brassicas": 0.05 },
       "idealMoisture": [0.55, 0.8],
       "patterns": [ "onion*", "garlic*", "leek*", "shallot*", "chive*", "scallion*", "ramp", "ramps" ]
     },
     {
       "code": "legumes",
+      "idealTemp": [20, 30],
+      "after": { "grasses": 0.1, "alliums": -0.1, "asters": -0.1 },
       "nutrientReturn": { "N": 15 },
       "idealMoisture": [0.4, 0.7],
       "patterns": [ "soybean", "peanut", "licorice", "liquorice", "bean", "beans", "*bean", "*beans", "pea", "peas", "chickpea", "cowpea", "pigeonpea", "lentil*", "alfalfa", "lucerne", "clover", "lupin*", "vetch", "fava", "broadbean" ]
     },
     {
       "code": "cucurbits",
+      "idealTemp": [20, 30],
+      "after": { "legumes": 0.15, "grasses": 0.05 },
       "idealMoisture": [0.5, 0.75],
       "patterns": [ "pumpkin", "squash*", "*squash", "zucchini", "courgette", "cucumber*", "melon*", "*melon", "gourd*", "*gourd", "marrow", "luffa", "loofah" ]
     },
     {
       "code": "nightshades",
+      "idealTemp": [20, 30],
+      "after": { "legumes": 0.15, "grasses": 0.05, "cucurbits": 0.05 },
       "idealMoisture": [0.55, 0.8],
       "patterns": [ "potato*", "tomato*", "tomatillo", "bellpepper", "pepper*", "*pepper", "chili*", "chilli*", "capsicum", "eggplant", "aubergine", "tobacco" ]
     },
     {
       "code": "asters",
+      "idealTemp": [18, 28],
+      "after": { "grasses": 0.1, "legumes": -0.1, "brassicas": -0.05 },
       "idealMoisture": [0.35, 0.7],
       "patterns": [ "sunflower", "lettuce", "artichoke", "endive", "chicory", "radicchio", "safflower" ]
     },
     {
       "code": "flax",
+      "idealTemp": [12, 22],
+      "after": { "grasses": 0.1, "legumes": -0.05 },
       "idealMoisture": [0.4, 0.7],
       "patterns": [ "flax", "linseed" ]
     },
     {
       "code": "amaranths",
+      "idealTemp": [20, 32],
+      "after": { "legumes": 0.1, "grasses": 0.05 },
       "idealMoisture": [0.3, 0.65],
       "patterns": [ "amaranth", "beet*", "*beet", "beetroot", "chard", "spinach", "quinoa" ]
     },
     {
       "code": "spurges",
+      "idealTemp": [23, 33],
+      "after": { "legumes": 0.15, "grasses": 0.05 },
       "idealMoisture": [0.3, 0.65],
       "patterns": [ "cassava", "manioc", "yuca" ]
     },
     {
       "code": "bromeliads",
+      "idealTemp": [23, 33],
+      "after": { "legumes": 0.1, "spurges": 0.05 },
       "idealMoisture": [0.25, 0.6],
       "patterns": [ "pineapple" ]
     }
@@ -68,6 +92,10 @@
   "_nutrientReturnComment": "nutrientReturn: nutrients (N, P, K on vanilla's 0-100 farmland scale) a ripe crop of the family leaves in the soil when harvested, released slowly like fertiliser. Legumes fix nitrogen from the air in their root nodules and leave some for the next crop: about 15, nearly half of what spelt or rye uses. Scaled by Growing.NutrientReturnMultiplier.",
   "_idealMoistureComment": "idealMoisture: the farmland moisture (0-1) a crop grows best in: full speed inside the band, slower when drier (drought stress) or wetter (roots short of air). Based on how much each crop tolerates the soil drying (FAO-56 depletion fractions: shallow-rooted vegetables such as onion, cabbage, pepper and lettuce stress first, so their band starts higher; deep-rooted grains and legumes cope with drier ground) and waterlogging. Crop patterns below override the family. Rice is grown flooded.",
   "idealMoisture": { "rice": [0.7, 1.0], "wildrice": [0.7, 1.0], "peanut": [0.35, 0.65], "rye": [0.35, 0.7], "millet": [0.3, 0.65], "sorghum": [0.3, 0.65], "beet*": [0.45, 0.75], "*beet": [0.45, 0.75], "spinach": [0.45, 0.75], "chard": [0.45, 0.75], "lettuce": [0.55, 0.8], "endive": [0.55, 0.8], "chicory": [0.55, 0.8], "radicchio": [0.55, 0.8] },
+
+  "_idealTempComment": "idealTemp: the air temperature (degrees C) a crop yields best in over its growing stages, from the usual optimum ranges for cool-season crops (cabbage, turnip, peas, rye: about 8-20) and warm-season ones (beans, squash, pepper: 20-30; cassava, pineapple, rice: 22-33). A crop grown in its band yields up to Growing.ClimateBonus more; one grown well outside it loses up to Growing.ClimatePenalty. Crop patterns below override the family.",
+  "idealTemp": { "rye": [8, 18], "rice": [22, 32], "wildrice": [20, 30], "corn": [20, 30], "maize": [20, 30], "millet": [22, 32], "sorghum": [22, 32], "teff": [18, 28], "sugarcane": [22, 32], "barley": [10, 20], "oat": [10, 20], "oats": [10, 20], "carrot*": [13, 23], "peanut": [22, 32], "pea": [10, 20], "peas": [10, 20], "chickpea": [15, 25], "lentil*": [12, 22], "fava": [8, 18], "broadbean": [8, 18], "vetch": [8, 18], "clover": [8, 20], "lupin*": [10, 20], "alfalfa": [12, 24], "potato*": [14, 22], "lettuce": [10, 20], "endive": [10, 20], "chicory": [10, 20], "radicchio": [10, 20], "beet*": [10, 22], "*beet": [10, 22], "beetroot": [10, 22], "chard": [10, 22], "spinach": [8, 18], "quinoa": [10, 20] },
+  "_afterComment": "after: the crop order. Previous crop's family -> extra produce for this family's first crop after it (negative = worse), as in traditional rotations: a legume before a hungry crop (grain, brassica, squash, pepper, cassava) leaves it nitrogen; a grain before roots, onions, flax and sunflower leaves a clean, weed-free bed and breaks their diseases; sunflower and legumes share Sclerotinia white mould; onions hold back the next crop of beans. Scaled by Growing.OrderMultiplier.",
 
   "exclude": [ "aloe", "healbulb", "sweetpotato", "peppermint", "coffeebean*", "cocoabean*", "cacao*", "vanillabean*" ]
 }

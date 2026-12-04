@@ -25,6 +25,20 @@ namespace BlightBlossom.Data
         /// nitrogen from the air in their root nodules. Null = none.
         /// </summary>
         public Dictionary<string, float> NutrientReturn;
+
+        /// <summary>
+        /// Air temperature band (min, max, degrees C) the family yields best in over its growing
+        /// stages. Inside it: up to Growing.ClimateBonus more produce; further outside: less, up to
+        /// Growing.ClimatePenalty. Null = no preference.
+        /// </summary>
+        public float[] IdealTemp;
+
+        /// <summary>
+        /// The crop order: family code of the previous crop on the farmland -> extra produce for
+        /// this family's first crop after it (0.15 = +15%, negative = worse). Legumes before a
+        /// hungry grain, a grain before roots, and so on. Scaled by Growing.OrderMultiplier.
+        /// </summary>
+        public Dictionary<string, float> After;
     }
 
     public class FamiliesFile
@@ -33,6 +47,9 @@ namespace BlightBlossom.Data
 
         /// <summary>Crop patterns whose ideal moisture differs from their family's, e.g. rice.</summary>
         public Dictionary<string, float[]> IdealMoisture = new Dictionary<string, float[]>();
+
+        /// <summary>Crop patterns whose ideal temperature differs from their family's, e.g. peas among the legumes.</summary>
+        public Dictionary<string, float[]> IdealTemp = new Dictionary<string, float[]>();
 
         /// <summary>Crop patterns that should never get diseases (e.g. medicinal plants).</summary>
         public string[] Exclude = new string[0];

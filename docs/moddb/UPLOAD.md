@@ -48,7 +48,7 @@ New
 - 13 realistic crop diseases that spread between related crops, stay in the soil and follow the weather
 - Visible symptoms from Light to Dying, spores for leaf diseases, whitefly for cassava mosaic
 - Realistic irrigation: water adds up, fades with distance, and its height is the water table
-- Growing well: ideal moisture per crop, up to +25% produce, plus up to +30% for rotating families
+- Growing well: ideal moisture per crop, a real crop order, tired soil for the same family, and a bonus for growing crops in the climate that suits them
 - Rare wild seed strains: Resistant, Hardy, Bountiful and Heirloom
 - Crop Diseases handbook category, with first-sighting messages that link to it
 - One-time warning for players when the mod is added to an existing world

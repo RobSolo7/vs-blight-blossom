@@ -37,6 +37,7 @@ namespace BlightBlossom.Data
             if (version < 2) MigrateV1(root);
             if (version < 3) MigrateV2(root);
             if (version < 4) MigrateV3(root);
+            if (version < 5) MigrateV4(root);
             var cfg = root.ToObject<BlightConfig>(JsonSerializer.Create(new JsonSerializerSettings
             {
                 ObjectCreationHandling = ObjectCreationHandling.Replace
@@ -129,6 +130,19 @@ namespace BlightBlossom.Data
             if (irr.Value<float?>("MaxDeep") == 0.45f) irr["MaxDeep"] = 0.47f;
             // Each rescan now reads 4x the blocks, so rescan less often (and a water table is slow anyway).
             if (irr.Value<float?>("RecheckHours") == 1f) irr["RecheckHours"] = 3f;
+        }
+
+        /// <summary>
+        /// 0.2.2 rebalance (after the V3 changes): the ideal moisture band is the norm rather than a bonus (being
+        /// out of it costs instead), the break-crop bonus halves, and the legume bonus moves into the
+        /// crop order (families.json). Only values still on the old defaults are moved.
+        /// </summary>
+        static void MigrateV4(JObject root)
+        {
+            if (!(root["Growing"] is JObject g)) return;
+            if (g.Value<float?>("IdealMoistureBonus") == 0.25f) g["IdealMoistureBonus"] = 0f;
+            if (g.Value<float?>("RotationBonus") == 0.2f) g["RotationBonus"] = 0.1f;
+            if (g.Value<float?>("AfterLegumeBonus") == 0.1f) g["AfterLegumeBonus"] = 0f;
         }
 
         public static string Serialize(BlightConfig cfg) => JsonConvert.SerializeObject(cfg, Formatting.Indented);

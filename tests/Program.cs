@@ -430,6 +430,11 @@ static class Program
                   && (float)e020["BaseChance"] == 0.002f && (int)e020["NeighbourRadius"] == 1 && (float)e020["NeighbourWeight"] == 0.1f && (float)e020["SpillToNeighbours"] == 0.15f
                   && (float)eOwn["BaseChance"] == 0.01f && (int)eOwn["NeighbourRadius"] == 3 && (float)eOwn["SpillToNeighbours"] == 0.5f,
                 "0.2.0 config: white rot moves to the rarer, shorter-reaching defaults; a player's own white rot tuning is kept");
+            var g022 = ConfigLoader.Parse("{ \"ConfigVersion\": 4, \"Growing\": { \"IdealMoistureBonus\": 0.25, \"RotationBonus\": 0.2, \"AfterLegumeBonus\": 0.1 } }").Growing;
+            var gOwn = ConfigLoader.Parse("{ \"ConfigVersion\": 4, \"Growing\": { \"IdealMoistureBonus\": 0.3, \"RotationBonus\": 0.25, \"AfterLegumeBonus\": 0.05 } }").Growing;
+            Check(g022.IdealMoistureBonus == 0 && g022.RotationBonus == 0.1f && g022.AfterLegumeBonus == 0
+                  && gOwn.IdealMoistureBonus == 0.3f && gOwn.RotationBonus == 0.25f && gOwn.AfterLegumeBonus == 0.05f,
+                "0.2.2 config: the rebalance moves bonuses still on the old defaults; a player's own are kept");
 
             // Discovery storage
             var set = BlightBlossom.Discovery.DiscoveryServer.Parse("clubroot, takeall,,lateblight");
@@ -516,20 +521,55 @@ static class Program
             Check(Math.Abs(DiseaseEngine.HarvestBonus(f, g) - (g.IdealMoistureBonus + g.RotationBonus)) < 1e-5, "full moisture bonus plus rotation bonus");
             f.RecordCropHistory(); f.ClearCrop();
             f.Planted("turnip", "brassicas", 0.5f, 0.8f);
-            Check(f.Rotated && f.Repeats == 1 && Math.Abs(DiseaseEngine.HarvestBonus(f, g) - g.RotationBonus / 2) < 1e-5, "turnip again: the rotation bonus halves");
+            Check(f.Rotated && f.Repeats == 1 && f.Fatigue == 1 && Math.Abs(DiseaseEngine.HarvestBonus(f, g) - (g.RotationBonus / 2 - g.FatigueStep)) < 1e-5,
+                "turnip again: the rotation bonus halves and the soil tires");
             f.RecordCropHistory(); f.ClearCrop();
             f.Planted("soybean", "legumes", 0.4f, 0.7f); f.RecordCropHistory(); f.ClearCrop();
             f.Planted("spelt", "grasses", 0.4f, 0.75f);
             Check(f.Rotated && f.AfterLegume && Math.Abs(DiseaseEngine.HarvestBonus(f, g) - g.RotationBonus - g.AfterLegumeBonus) < 1e-5, "spelt after soybean: rotation and legume bonus");
             f.Stages = 4; f.IdealStages = 2;
+            Check(Math.Abs(DiseaseEngine.HarvestBonus(f, g) - (g.RotationBonus + g.AfterLegumeBonus - g.OutOfBandYieldLoss / 2)) < 1e-5,
+                "half the stages out of the moisture band: half the out-of-band loss");
+            f.ClimateSum = 3f; f.ClimateStages = 4;
             var ft = new TreeAttribute(); f.ToTree(ft);
             var f2 = new FieldState(); f2.FromTree(TreeAttribute.CreateFromBytes(ft.ToBytes()));
+            Check(f2.ClimateStages == 4 && Math.Abs(f2.ClimateSum - 3f) < 1e-5, "climate record survives save/load");
             Check(f2.CropType == "spelt" && f2.IdealStages == 2 && f2.Stages == 4 && f2.AfterLegume && f2.PrevFamily == "legumes" && Math.Abs(f2.IdealMax - 0.75f) < 1e-5,
                 "growing record and crop history survive save/load and sync to clients");
             f.ClearCrop();
             Check(f.PrevFamily == "legumes" && !f.HasBand && f.CropType == null, "clearing the plant keeps the soil's history");
 
+            // Soil fatigue: the same family again and again tires the soil, up to FatigueMax; another family resets it.
+            var tired = new FieldState();
+            for (int i = 0; i < 7; i++) { tired.Planted("onion", "alliums", 0.55f, 0.8f); tired.Stages = 6; tired.IdealStages = 6; if (i < 6) { tired.RecordCropHistory(); tired.ClearCrop(); } }
+            Check(tired.Fatigue == 6 && Math.Abs(DiseaseEngine.FatigueLoss(tired, g) - g.FatigueMax) < 1e-5 && DiseaseEngine.HarvestBonus(tired, g) <= -g.FatigueMax + 1e-5f,
+                "seventh onion in a row: soil fatigue at its cap");
+            tired.RecordCropHistory(); tired.ClearCrop();
+            tired.Planted("spelt", "grasses", 0.4f, 0.75f, 0.1f);
+            Check(tired.Fatigue == 0 && Math.Abs(tired.Order - 0.1f) < 1e-6, "a different family resets fatigue and takes its crop order effect");
+            var once = new FieldState(); once.Planted("spelt", "grasses", 0.4f, 0.75f, 0.15f);
+            Check(once.Order == 0, "no crop order effect on new farmland");
+
+            // Region: a stage inside the ideal temperature counts 1, ClimateFade outside 0, twice that -1.
+            Check(CropRegistry.ClimateScore(15, 12, 22, 4) == 1 && Math.Abs(CropRegistry.ClimateScore(26, 12, 22, 4)) < 1e-6
+                  && CropRegistry.ClimateScore(4, 12, 22, 4) == -1 && CropRegistry.ClimateScore(-20, 12, 22, 4) == -1, "climate score");
+            var warm = new FieldState { ClimateSum = 6, ClimateStages = 6 }; var cold = new FieldState { ClimateSum = -6, ClimateStages = 6 };
+            Check(Math.Abs(DiseaseEngine.ClimateEffect(warm, g) - g.ClimateBonus) < 1e-6 && Math.Abs(DiseaseEngine.ClimateEffect(cold, g) + g.ClimatePenalty) < 1e-6,
+                "the right region pays ClimateBonus, the wrong one costs ClimatePenalty");
+
+            // The cap: everything together never passes MaxHarvestBonus.
+            var best = new FieldState(); best.Planted("soybean", "legumes", 0.4f, 0.7f); best.RecordCropHistory(); best.ClearCrop();
+            best.Planted("spelt", "grasses", 0.4f, 0.75f, 0.5f); best.Stages = 6; best.IdealStages = 6; best.ClimateSum = 6; best.ClimateStages = 6;
+            Check(Math.Abs(DiseaseEngine.HarvestBonus(best, g) - g.MaxHarvestBonus) < 1e-6, "bonuses stack only up to MaxHarvestBonus");
+            Check(g.IdealMoistureBonus == 0 && g.OutOfBandYieldLoss > 0 && g.AfterLegumeBonus == 0, "being in the moisture band is the norm, not a bonus");
+
             var fams = JsonConvert.DeserializeObject<FamiliesFile>(File.ReadAllText(Path.Combine(cfgDir, "families.json")));
+            var codes = new HashSet<string>(fams.Families.Select(x => x.Code));
+            Check(fams.Families.All(x => x.IdealTemp?.Length == 2 && x.IdealTemp[0] < x.IdealTemp[1] && x.After != null && x.After.Keys.All(codes.Contains) && !x.After.ContainsKey(x.Code))
+                  && fams.IdealTemp.Values.All(b => b.Length == 2 && b[0] < b[1]),
+                "every family has an ideal temperature and a crop order naming only real families");
+            Check(fams.Families.First(x => x.Code == "grasses").After["legumes"] > 0 && fams.Families.First(x => x.Code == "legumes").After["alliums"] < 0,
+                "a legume is a good crop before a grain; onions are a poor one before beans");
             Check(fams.Families.All(x => x.IdealMoisture?.Length == 2 && x.IdealMoisture[0] < x.IdealMoisture[1]) && fams.IdealMoisture["rice"][1] >= 0.95f,
                 "every family has an ideal moisture band; rice's reaches saturation");
         }

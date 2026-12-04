@@ -33,7 +33,10 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | A modded crop isn't getting diseases | add it under `Crops.ExtraFamilyPatterns` (see [MODDED_CROPS.md](MODDED_CROPS.md)) |
 | Waterlogging only from standing water, not long rain | `Disease.WaterloggedAfterDays` to `6` |
 | No waterlogging at all | `Disease.WaterloggedAbove` to `1.1` |
-| No harvest bonuses (disease only takes away) | `Growing.IdealMoistureBonus`, `Growing.RotationBonus` and `Growing.AfterLegumeBonus` to `0` |
+| No harvest bonuses (disease only takes away) | `Growing.MaxHarvestBonus` to `0` |
+| No soil fatigue (the same crop forever costs nothing but disease) | `Growing.FatigueStep` to `0` |
+| Region doesn't matter beyond vanilla's heat and cold | `Growing.ClimateBonus` and `Growing.ClimatePenalty` to `0` |
+| Any order of crops is as good as another | `Growing.OrderMultiplier` to `0` |
 | Legumes don't fertilise the soil (vanilla) | `Growing.NutrientReturnMultiplier` to `0` |
 | Vanilla growth speed (wetter is always faster) | `Growing.IdealMoistureGrowth` to `false` |
 | Vanilla water (any water block wets a 7x7 square on its level) | `Irrigation.RealisticWater` to `false` |
@@ -145,9 +148,18 @@ Each crop has an ideal moisture band, set per family (and for a few crops, such 
 | `DroughtSlowdown` | 0.2 | Growth lost per 10 points of moisture below the band (0.2 = 20% slower). |
 | `WaterloggedGrowth` | 0.5 | Growth speed while waterlogged, for crops whose band stops short of saturation (everything but rice). Brief soaking after rain does no harm. |
 | `MinGrowth` | 0.25 | Slowest a crop grows from too much or too little water. Below 10% moisture vanilla still stops growth. |
-| `IdealMoistureBonus` | 0.25 | Extra produce for a plant that spent every growth stage in its band. Half the time, half the bonus. |
-| `RotationBonus` | 0.2 | Extra produce for a crop that follows a different family on that farmland. Halves each time the same family is grown again. |
-| `AfterLegumeBonus` | 0.1 | Further bonus when the previous family was legumes. |
+| `IdealMoistureBonus` | 0 | Extra produce for a plant that spent every growth stage in its band. 0: being in the band is the norm. |
+| `OutOfBandYieldLoss` | 0.2 | Produce lost by a plant that spent every growth stage outside its band. Half the time, half the loss. |
+| `RotationBonus` | 0.1 | Extra produce for a crop that follows a different family on that farmland. Halves each time the same family is grown again. |
+| `AfterLegumeBonus` | 0 | Further bonus when the previous family was legumes. 0: the crop order below covers legumes. |
+| `OrderMultiplier` | 1 | Multiplies the crop order: `after` per family in `families.json`, the extra (or lost) produce for a crop that follows a given family. A legume before a grain, brassica, squash, pepper or cassava is +15%; a grain before roots, onions, flax or sunflower +10%; sunflower after legumes, or beans after onions, -10%. 0 = any order is as good. |
+| `FatigueStep` | 0.1 | Soil fatigue: produce lost per earlier crop of the same family in a row on that farmland (the second -10%, the third -20%...). A crop of another family resets it. |
+| `FatigueMax` | 0.4 | Most soil fatigue can cost. |
+| `ClimateBonus` | 0.1 | Region: extra produce for a crop whose growth stages all fell in its ideal air temperature (`idealTemp` per family, and for some crops, in `families.json`). |
+| `ClimatePenalty` | 0.2 | Produce lost by a crop whose stages all fell far outside its ideal temperature. |
+| `ClimateFade` | 4 | Degrees outside the ideal temperature at which a stage stops counting for the crop; at twice this it counts fully against. |
+| `MaxHarvestBonus` | 0.4 | Most all of the above can add together (0.4 = +40%). |
+| `MaxHarvestLoss` | 0.6 | Most all of the above can take away together (disease losses come on top). |
 | `NutrientReturnMultiplier` | 1 | Multiplies the nutrients a ripe harvest leaves in the soil: `nutrientReturn` per family in `families.json`. Legumes (soybean, peanut, licorice, modded beans and peas) leave 15 nitrogen, as their root nodules fix it from the air. It goes into the soil's slow-release pool like fertiliser and seeps in over about a month. 0 = off (vanilla legumes add nothing). |
 
 Bonuses add to produce, never seeds, and stack with strain yield. The info panel shows a crop's band, whether it's in it, and the bonus earned so far.

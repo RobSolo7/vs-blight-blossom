@@ -432,21 +432,39 @@ def main():
         if not pat.startswith("*") and not pat.endswith("*"):
             band_lines.append(f"{pat.capitalize()}: {round(lo * 100)}-{round(hi * 100)}%" + (" (grown flooded)" if hi >= 0.95 else ""))
     rot = round(grow["RotationBonus"] * 100)
-    leg = round((grow["RotationBonus"] + grow["AfterLegumeBonus"]) * 100)
+    fam_name = lambda c: lang.get("family-" + c, c)
+    order_lines, temp_lines = [], []
+    for code, fam in families.items():
+        after = fam.get("after") or {}
+        good = [f"{fam_name(k)} +{round(v * grow['OrderMultiplier'] * 100)}%" for k, v in sorted(after.items(), key=lambda kv: -kv[1]) if v > 0]
+        bad = [f"{fam_name(k)} {round(v * grow['OrderMultiplier'] * 100)}%" for k, v in sorted(after.items(), key=lambda kv: kv[1]) if v < 0]
+        if good or bad:
+            order_lines.append(f"<strong>{fam_name(code)}</strong> after " + ", ".join(good + bad))
+        if fam.get("idealTemp"):
+            lo, hi = fam["idealTemp"]
+            temp_lines.append(f"<strong>{fam_name(code)}</strong>: {lo:g}-{hi:g}°C")
+    for pat, (lo, hi) in fam_file.get("idealTemp", {}).items():
+        if pat in ("rye", "rice", "corn", "peanut", "pea", "potato*", "lettuce", "spinach"):
+            temp_lines.append(f"{pat.rstrip('*').capitalize()}: {lo:g}-{hi:g}°C")
     legume_n = (families.get("legumes", {}).get("nutrientReturn") or {}).get("N", 0) * grow.get("NutrientReturnMultiplier", 1)
     add_page(7, "growingwell", "Growing well",
-        "Disease takes from your harvest; good farming gives back more than it takes. A field that's watered right and rotated "
-        "out-yields an unmodded one.\n\n"
+        "Disease takes from your harvest; good farming gives back more than it takes. A field watered right, rotated in a good order "
+        "and sown with crops that suit the region out-yields an unmodded one. One crop on the same ground year after year falls well behind.\n\n"
         "<strong>Each crop has an ideal moisture</strong>\n"
         "Look at a crop to see its band and whether it's in it. Inside the band it grows at full speed. "
         f"Too dry and it slows ({round(grow['DroughtSlowdown'] * 100)}% per 10 points short). "
         f"Waterlogged (soaked for days) and it grows at {round(grow['WaterloggedGrowth'] * 100)}% speed, unless it's rice. "
         "A soaking after rain does no harm: drained soil empties in a day or two.\n" + "\n".join(band_lines) + "\n\n"
-        "<strong>Harvest bonuses</strong>\n"
-        f"• <strong>Kept in its band:</strong> up to +{round(grow['IdealMoistureBonus'] * 100)}% produce, for a plant that spent every growth stage in its ideal moisture. Half the time, half the bonus.\n"
-        f"• <strong>Rotated:</strong> +{rot}% for a crop that follows a different family on that farmland, +{leg}% if it follows legumes (beans, peas, peanuts), "
-        "which leave the soil richer. Grow the same family again and the bonus halves each time.\n"
-        "Bonuses add to produce only, never seeds, and the info panel shows what a crop has earned so far.\n\n"
+        "<strong>What changes the harvest</strong>\n"
+        f"• <strong>Moisture:</strong> a crop kept in its band gives a full harvest; one that spent every stage outside it loses {round(grow['OutOfBandYieldLoss'] * 100)}%. Half the time, half the loss.\n"
+        f"• <strong>Rotation:</strong> +{rot}% for a crop that follows a different family on that farmland. Grow the same family again and it halves each time.\n"
+        "• <strong>Crop order:</strong> some families are better (or worse) after others, as in real rotations: a legume leaves nitrogen for a hungry crop, "
+        "a grain leaves a clean bed for roots and onions, and sunflower shares white mould with beans.\n" + "\n".join(order_lines) + "\n"
+        f"• <strong>Tired soil:</strong> each earlier crop of the same family in a row costs {round(grow['FatigueStep'] * 100)}%, up to {round(grow['FatigueMax'] * 100)}%. "
+        "Its pests and root diseases build up and the soil sickens. One crop of another family clears it.\n"
+        f"• <strong>Region:</strong> each family yields best in its own temperature: up to +{round(grow['ClimateBonus'] * 100)}% when every stage grew in it, "
+        f"falling off outside it, and up to -{round(grow['ClimatePenalty'] * 100)}% far outside it (cool crops in the tropics, tropical ones in the north).\n" + "\n".join(temp_lines) + "\n"
+        f"All of it together adds at most +{round(grow['MaxHarvestBonus'] * 100)}%. It changes produce only, never seeds, and the info panel shows each part as the crop grows.\n\n"
         "<strong>Soil nutrients</strong>\n"
         "Each crop draws on one of the soil's three nutrients, and grows slower as it runs low (that part is vanilla). "
         "<strong>Nitrogen</strong>: spelt, rye, cabbage, turnip, sunflower, amaranth, pineapple. "

@@ -78,9 +78,19 @@
     "DroughtSlowdown": 0.2,
     "WaterloggedGrowth": 0.5,
     "MinGrowth": 0.25,
-    "IdealMoistureBonus": 0.25,
-    "RotationBonus": 0.2,
-    "AfterLegumeBonus": 0.1
+    "IdealMoistureBonus": 0,
+    "OutOfBandYieldLoss": 0.2,
+    "RotationBonus": 0.1,
+    "AfterLegumeBonus": 0,
+    "OrderMultiplier": 1,
+    "FatigueStep": 0.05,
+    "FatigueMax": 0.3,
+    "ClimateBonus": 0.15,
+    "ClimatePenalty": 0.25,
+    "ClimateFade": 4,
+    "MaxHarvestBonus": 0.5,
+    "MaxHarvestLoss": 0.6,
+    "NutrientReturnMultiplier": 1
   },
   "Crops": {
     "ExtraFamilyPatterns": {},

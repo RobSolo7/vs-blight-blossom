@@ -91,18 +91,19 @@ Use the sunken-channel plot (2.2). Plant cabbage, spelt, pumpkin, cassava and on
 | 5.4 | Save, quit, reload | Still no repeat message |
 | 5.5 | `/blight discoveries` | Messages come back the next time each disease is seen |
 
-## 6. Growing well: harvest bonuses
+## 6. Growing well: what changes the harvest
 
 Survival mode for drop counts. Sunken channel plot.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| 6.1 | Plant spelt on fresh farmland, grow to ripe in its band | Info: "Grown in ideal moisture 100% of the time. Harvest bonus so far: +25%"; no rotation line |
-| 6.2 | Harvest; compare grain with a vanilla-identical bed (all mod bonuses 0 in config) | About 25% more grain; **seeds not changed** |
-| 6.3 | Replant turnip on that block | Info: "Rotated: follows Grasses"; bonus +45% once grown in band |
-| 6.4 | Harvest, replant turnip again | "Rotation bonus fading: crop 2 of this family in a row" |
-| 6.5 | Soybean, harvest, then spelt | "Rotated: follows Legumes, which enriched the soil" (+30% + moisture) |
-| 6.6 | `/blight info` | Band, stages in band, soil history and harvest bonus match the info panel |
+| 6.1 | Plant spelt on fresh farmland in a temperate spot (12-22°C), grow to ripe in its band | Info: "Grown in ideal moisture 100% of the time. Harvest so far: +15%", "The climate here suits it (+15%)"; no rotation line |
+| 6.2 | Harvest; compare grain with a vanilla-identical bed (`MaxHarvestBonus` and `MaxHarvestLoss` 0) | About 15% more grain; **seeds not changed** |
+| 6.3 | Replant turnip on that block | Info: "Rotated: follows Grasses"; +10% rotation; climate line by the season's temperature (turnip likes 8-18°C) |
+| 6.4 | Harvest, replant turnip again | "Rotation bonus fading: crop 2 of this family in a row" and "Tired soil: crop 2 of this family in a row here (-5%)" |
+| 6.5 | Soybean, harvest, then spelt | "Rotated: follows Legumes" and "Good follow-up to Legumes (+15%)" |
+| 6.6 | `/blight info` | Band, stages in band, soil history, harvest %, order, fatigue and climate match the info panel |
+| 6.6b | Soybean straight after onion | "Poor follow-up to Alliums (-10%)" |
 | 6.7 | Bonuses with a strain: Bountiful seed in band | Strain yield and bonus stack |
 
 ## 7. Seed strains

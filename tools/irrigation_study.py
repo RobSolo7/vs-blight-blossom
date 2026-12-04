@@ -38,7 +38,7 @@ DAYS_PER_MONTH = 9          # Vintage Story default
 SEASON_DAYS = 63            # 7 months of growing weather
 WINTER_DAYS = 45            # soil keeps decaying, nothing grows
 STAGES = 8
-SEASONS = 4                 # a full four-course rotation
+SEASONS = 8                 # two full four-course rotations (soil fatigue and disease take years to show)
 VANILLA = {}                # per crop: best vanilla layout and its yield (filled by main)
 STAGE_HOURS = 1.3 * DAYS_PER_MONTH * 24 / (STAGES - 1)   # a typical 1.3-month crop
 
@@ -313,6 +313,34 @@ def band_of(crop):
     return None
 
 
+def temp_band_of(crop):
+    """Ideal air temperature (families.json idealTemp): crop patterns first, then the family."""
+    for pat, b in FAMILIES.get("idealTemp", {}).items():
+        if wild(pat, crop):
+            return tuple(b)
+    fam = family_of(crop)
+    for f in FAMILIES["families"]:
+        if f["code"] == fam and f.get("idealTemp"):
+            return tuple(f["idealTemp"])
+    return None
+
+
+def order_effect(prev_fam, fam):
+    """families.json "after": extra produce for a crop of fam right after one of prev_fam (CropRegistry.OrderEffect)."""
+    if prev_fam is None or fam is None or prev_fam == fam:
+        return 0.0
+    for f in FAMILIES["families"]:
+        if f["code"] == fam:
+            return float((f.get("after") or {}).get(prev_fam, 0))
+    return 0.0
+
+
+def climate_score(t, band):
+    """CropRegistry.ClimateScore: 1 inside the band, 0 at ClimateFade degrees outside, -1 at twice that."""
+    dist = np.where(t < band[0], band[0] - t, np.where(t > band[1], t - band[1], 0))
+    return np.maximum(-1, 1 - dist / max(0.1, GROW["ClimateFade"]))
+
+
 WATERLOGGED_ABOVE = 0.8   # DiseaseSettings.WaterloggedAbove
 
 
@@ -532,6 +560,9 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
     prev_fam = np.full((N, N), None, dtype=object)
     rotated = np.zeros((N, N), dtype=bool); after_legume = np.zeros((N, N), dtype=bool)
     repeats = np.zeros((N, N))   # harvests of this family in a row since the break
+    run = np.zeros((N, N))       # earlier crops of this family in a row (soil fatigue, FieldState.Fatigue)
+    order = np.zeros((N, N))     # crop order effect of following the previous family (FieldState.Order)
+    clim_sum = np.zeros((N, N))  # climate score summed over this plant's stages (FieldState.ClimateSum)
     # Vanilla crop temperature damage: hours of exposure (net of recovery), and whether it happened.
     exposure = {crop: (temp_h < (lim[0] if lim[0] is not None else -999)) | (temp_h > (lim[1] if lim[1] is not None else 999))
                 for crop, lim in CROP_TEMP.items()}
@@ -555,11 +586,29 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
     fams = fam_grid(crop_grid)
 
     def bonus(mask):
+        """DiseaseEngine.HarvestBonus: moisture, rotation and crop order, soil fatigue, region; capped."""
         if vanilla:
             return np.zeros((N, N))
-        b = GROW["IdealMoistureBonus"] * np.where(stage_cnt > 0, ideal_cnt / np.maximum(1, stage_cnt), 0)
+        ideal = np.where(stage_cnt > 0, ideal_cnt / np.maximum(1, stage_cnt), 1)
+        b = GROW["IdealMoistureBonus"] * ideal - GROW["OutOfBandYieldLoss"] * (1 - ideal)
         b = b + (GROW["RotationBonus"] * rotated + GROW["AfterLegumeBonus"] * after_legume) * 0.5 ** repeats
+        b = b + order * GROW["OrderMultiplier"]
+        b = b - np.minimum(GROW["FatigueMax"], GROW["FatigueStep"] * run)
+        c = np.where(stage_cnt > 0, clim_sum / np.maximum(1, stage_cnt), 0)
+        b = b + np.where(c >= 0, GROW["ClimateBonus"] * c, GROW["ClimatePenalty"] * c)
+        b = np.clip(b, -GROW["MaxHarvestLoss"], GROW["MaxHarvestBonus"])
         return np.where(mask, b, 0)
+
+    def history(mask, old, new):
+        """These blocks' plants are gone and new ones go in: soil fatigue and crop order (FieldState)."""
+        same = mask & (old == new) & (old != None)
+        run[same] += 1
+        diff = mask & ~same
+        run[diff] = 0
+        order[mask] = 0
+        for r, c in zip(*np.nonzero(diff)):
+            order[r, c] = order_effect(old[r, c], new[r, c])
+        clim_sum[mask] = 0
 
     def replanted(mask):
         """The crop on these blocks is gone. Same crop again: the break-crop effect fades. Cycle: next crop."""
@@ -567,12 +616,14 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
         ideal_cnt[mask] = 0; stage_cnt[mask] = 0
         if not cycle:
             repeats[mask] += 1
+            history(mask, fams, fams)
             return
         old = fams.copy()
         for r, c in zip(*np.nonzero(mask)):
             crop_grid[r, c] = cycle[(cycle.index(crop_grid[r, c]) + 1) % len(cycle)]
         fams = fam_grid(crop_grid); sus_grid = sus_for(crop_grid); crops = sorted({x for x in crop_grid.flatten() if x})
         prev_fam[mask] = old[mask]
+        history(mask, old, fams)
         same = mask & (old == fams)
         repeats[same] += 1
         changed = mask & ~same
@@ -631,6 +682,7 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
             rotated[changed] = (prev_fam != None)[changed]
             after_legume[changed] = (prev_fam == "legumes")[changed]
             repeats[changed] = 0
+            history(farm, prev_fam, fams)
             ideal_cnt[:] = 0; stage_cnt[:] = 0
             dmg[:] = 0; stunted[:] = False; since[:] = season_starts[season_idx - 1]
         decay(h)
@@ -673,6 +725,9 @@ def simulate(layout, crop_grid, climate, seed, together=False, second_season=Non
         stage_cnt[alive] += 1
         if in_band(m[h], band, logged[h]):
             ideal_cnt[alive] += 1
+        tband = temp_band_of(crop_here)
+        if tband is not None:
+            clim_sum[alive] += float(climate_score(temp_h[h], tband))
         temp = temps[h // 24]
         new_stage = stage + 1
         # Disease worsens on infected blocks.
@@ -1158,8 +1213,9 @@ def write_markdown(table, mixed):
         f"| One crop, never moved, best water layout | {x(sum(best_mono) / len(best_mono))} on average |",
         f"| Four crops rotated at every harvest, on the field that suits them | **{x(min(rot))} to {x(max(rot))}** |",
         "",
-        "Diseases build up when one crop stays put, so a careless farm loses to vanilla. A farm that keeps each crop "
-        "in its ideal moisture and rotates families beats vanilla by a clear margin: that's the reward for farming well.",
+        "One crop on the same ground loses to vanilla, however well it's watered: its diseases build up and the soil tires. "
+        "Rotating beats vanilla a little; rotating in a good order (a legume before a hungry crop, a grain before roots) "
+        "with crops that suit the region beats it clearly. That's the reward for farming well.",
         "",
         "## How the model works",
         "",
@@ -1181,9 +1237,12 @@ def write_markdown(table, mixed):
         "- **Growth**: each crop has an ideal moisture band (`idealMoisture` in `families.json`). Inside it, it grows at full "
         f"speed. Below it, it slows ({GROW['DroughtSlowdown'] * 100:.0f}% per 10 points too dry), and while waterlogged it "
         f"grows at {GROW['WaterloggedGrowth'] * 100:.0f}% speed unless it's rice. Vanilla instead grows everything faster the wetter it is.",
-        f"- **Rewards**: a plant that spent its growing stages in its band gives up to +{GROW['IdealMoistureBonus'] * 100:.0f}% produce. "
-        f"A crop after a different family gets +{GROW['RotationBonus'] * 100:.0f}% (+{(GROW['RotationBonus'] + GROW['AfterLegumeBonus']) * 100:.0f}% after legumes), "
-        "halving for each repeat of the same family on that block.",
+        f"- **Harvest**: a plant that spent every stage outside its moisture band loses {GROW['OutOfBandYieldLoss'] * 100:.0f}% (in it is the norm). "
+        f"A crop after a different family gets +{GROW['RotationBonus'] * 100:.0f}%, halving for each repeat, plus the crop order "
+        "(`after` in `families.json`: +15% for a legume before a grain, brassica, squash, pepper or cassava, -10% for sunflower after legumes...). "
+        f"Each earlier crop of the same family in a row costs {GROW['FatigueStep'] * 100:.0f}% (tired soil), up to {GROW['FatigueMax'] * 100:.0f}%. "
+        f"A crop grown in its ideal temperature (`idealTemp`) gets up to +{GROW['ClimateBonus'] * 100:.0f}%, and up to -{GROW['ClimatePenalty'] * 100:.0f}% far outside it. "
+        f"All together at most +{GROW['MaxHarvestBonus'] * 100:.0f}%.",
         "- **Disease** uses this mod's rules and default numbers.",
         "- **Two ways of farming** are averaged: harvesting and replanting each block as soon as it's ripe, and doing "
         "the whole field at once. When blocks ripen at different times, sick plants are always standing somewhere to "
@@ -1256,7 +1315,7 @@ def write_markdown(table, mixed):
     lines += ["### Without fertiliser", "",
               "The same, on medium soil (50) that is never fertilised: each crop with the rotation where it does best then. "
               "Rotations that keep drawing on one nutrient run it down and slow; rotations that take turns, with a legume to put "
-              "nitrogen back, hold up. **Lowest** is how far each nutrient fell by the fourth season (50 is where it started; "
+              "nitrogen back, hold up. **Lowest** is how far each nutrient fell by the last season (50 is where it started; "
               "below 35 crops grow at 0.6x, below 20 at 0.3x).", ""]
     for clim, m in mixed.items():
         lines += [f"**{CLIMATES[clim]['name']}**", "",
@@ -1404,10 +1463,11 @@ def draw_vs_vanilla(table, mixed):
     NAME = {"bellpepper": "Pepper"}
     PAPER, MUTED, ACCENT, GREY, GRID = (240, 232, 212), (196, 180, 140), (214, 150, 60), (112, 100, 78), (70, 62, 48)
     beat = sum(r["rotated"] > 1 for r in rows)
-    d.text((48, 30), "Farm well, beat vanilla with every crop", fill=PAPER, font=font(42, True))
+    d.text((48, 30), "Farm well, beat vanilla with every crop" if beat == len(rows) else "Farm well, beat vanilla; farm badly, fall behind",
+           fill=PAPER, font=font(42, True))
     d.text((48, 88), f"Each crop in its own climate, rotated on the field that suits it: {beat} of {len(rows)} beat vanilla, "
            f"{min(r['rotated'] for r in rows):.2f}x to {max(r['rotated'] for r in rows):.2f}x. "
-           f"Four seasons, disease, heat and cold counted.", fill=MUTED, font=font(22))
+           f"{SEASONS} seasons, disease, heat and cold counted.", fill=MUTED, font=font(22))
 
     x0, x1, y0, y1 = 100, W - 110, 175, H - 150
     vmax = 1.6
@@ -1451,7 +1511,7 @@ def draw(table, mixed):
     rot = [r["rotated"] / r["vanilla"] for _, r in best_rotations(mixed)]
     d.text((40, 26), "Farm well, harvest more than vanilla", fill=PAPER, font=font(34, True))
     d.text((40, 70), f"Right water + rotation: {min(rot):.2f}x to {max(rot):.2f}x vanilla. One crop, rain only: "
-           f"{sum(vs(c, 'rain') for c in CROPS) / len(CROPS):.2f}x. Four seasons, disease counted.", fill=MUTED, font=font(18))
+           f"{sum(vs(c, 'rain') for c in CROPS) / len(CROPS):.2f}x. {SEASONS} seasons, disease counted.", fill=MUTED, font=font(18))
 
     DRY, WET = np.array((186, 156, 108)), np.array((70, 48, 30))
     LEVEL, SUNK, DEEP = (70, 125, 200), (40, 75, 130), (25, 45, 85)
