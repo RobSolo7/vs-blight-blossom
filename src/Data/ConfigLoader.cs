@@ -135,14 +135,31 @@ namespace BlightBlossom.Data
         /// <summary>
         /// 0.2.2 rebalance (after the V3 changes): the ideal moisture band is the norm rather than a bonus (being
         /// out of it costs instead), the break-crop bonus halves, and the legume bonus moves into the
-        /// crop order (families.json). Only values still on the old defaults are moved.
+        /// crop order (families.json). The three long-lived soil diseases that kept cabbage, turnip,
+        /// onion and flax below vanilla even when rotated (clubroot, white rot, Fusarium wilt) fade
+        /// in about a year and leave less in the soil. Only values still on the old defaults are moved.
         /// </summary>
         static void MigrateV4(JObject root)
         {
-            if (!(root["Growing"] is JObject g)) return;
-            if (g.Value<float?>("IdealMoistureBonus") == 0.25f) g["IdealMoistureBonus"] = 0f;
-            if (g.Value<float?>("RotationBonus") == 0.2f) g["RotationBonus"] = 0.1f;
-            if (g.Value<float?>("AfterLegumeBonus") == 0.1f) g["AfterLegumeBonus"] = 0f;
+            if (root["Growing"] is JObject g)
+            {
+                if (g.Value<float?>("IdealMoistureBonus") == 0.25f) g["IdealMoistureBonus"] = 0f;
+                if (g.Value<float?>("RotationBonus") == 0.2f) g["RotationBonus"] = 0.1f;
+                if (g.Value<float?>("AfterLegumeBonus") == 0.1f) g["AfterLegumeBonus"] = 0f;
+            }
+            if (!(root["Pathogens"] is JObject ps)) return;
+            void Move(string code, string key, float from, float to)
+            {
+                if (ps[code] is JObject p && p.Value<float?>(key) == from) p[key] = to;
+            }
+            Move("clubroot", "BaseChance", 0.006f, 0.004f);
+            Move("clubroot", "SoilHalfLifeMonths", 18f, 12f);
+            Move("clubroot", "SoilDeposit", 0.6f, 0.3f);
+            Move("whiterot", "SoilHalfLifeMonths", 60f, 12f);
+            Move("whiterot", "SoilDeposit", 0.8f, 0.4f);
+            Move("fusariumwilt", "BaseChance", 0.006f, 0.004f);
+            Move("fusariumwilt", "SoilHalfLifeMonths", 30f, 12f);
+            Move("fusariumwilt", "SoilDeposit", 0.7f, 0.3f);
         }
 
         public static string Serialize(BlightConfig cfg) => JsonConvert.SerializeObject(cfg, Formatting.Indented);

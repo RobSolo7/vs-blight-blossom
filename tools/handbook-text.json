@@ -13,9 +13,9 @@
     "real": "Caused by Plasmodiophora brassicae. Its resting spores can survive in soil for up to 20 years."
   },
   "whiterot": {
-    "summary": "A fluffy white rot of onion roots and bulbs. The most persistent disease in the soil.",
+    "summary": "A fluffy white rot of onion roots and bulbs. Lingers in the soil for years.",
     "symptoms": "Light: older leaves yellow and droop.|Heavy: white fungal growth at the bulb base.|Dying: the plant pulls up easily, roots rotted away.",
-    "fix": "Pull and burn sick onions before they die, and never compost them.|Bait it out: right-click empty farmland with onions (or garlic) while the soil is warm and moist. Each kills about 60% of the white rot there.|Flood it: keep the empty field waterlogged for a month or two and the white rot drowns.|Otherwise keep onions off that soil for many years. It spreads root to root, so leave gaps between onion beds.|Onions grown in hot weather (above 24°C) escape it.",
+    "fix": "Pull and burn sick onions before they die, and never compost them.|Bait it out: right-click empty farmland with onions (or garlic) while the soil is warm and moist. Each kills about 60% of the white rot there.|Flood it: keep the empty field waterlogged for a month or two and the white rot drowns.|Otherwise keep onions off that soil for a few years. It spreads root to root, so leave gaps between onion beds.|Onions grown in hot weather (above 24°C) escape it.",
     "real": "Caused by Sclerotium cepivorum. Its seed-like sclerotia can survive 20 years or more in soil, waking only when onion or garlic roots grow near. It arrives on infected sets and in soil moved on tools; growers bait it out with garlic extract or onion waste (suicide germination), and flooding kills it."
   },
   "fusariumwilt": {

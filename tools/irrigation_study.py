@@ -86,7 +86,7 @@ CROPS = {
     "spelt": "temperate", "rye": "cool", "rice": "tropical",
     "cabbage": "cool", "turnip": "cool", "carrot": "temperate", "parsnip": "cool", "onion": "temperate",
     "soybean": "warm", "peanut": "warm", "pumpkin": "warm", "bellpepper": "warm", "sunflower": "warm",
-    "flax": "temperate", "amaranth": "warm", "cassava": "tropical", "pineapple": "tropical",
+    "flax": "cool", "amaranth": "warm", "cassava": "tropical", "pineapple": "tropical",
 }
 
 # Vanilla crop temperature limits (assets/survival/blocktypes/plant/crop/*.json in 1.22.7, cropProps):

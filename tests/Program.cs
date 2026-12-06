@@ -355,7 +355,7 @@ static class Program
             var wrot = P("whiterot"); var fus = P("fusariumwilt"); var club2 = P("clubroot");
             var dry = new FieldState(); var flooded = new FieldState { Waterlogged = true };
             double hlDry = DiseaseEngine.SoilHalfLifeDays(wrot, dry, 9, 1), hlFlood = DiseaseEngine.SoilHalfLifeDays(wrot, flooded, 9, 1);
-            Check(Math.Abs(hlDry - 540) < 1e-6 && Math.Abs(hlFlood - 9) < 1e-6 && DiseaseEngine.SoilHalfLifeDays(fus, flooded, 9, 1) == 18
+            Check(Math.Abs(hlDry - 108) < 1e-6 && Math.Abs(hlFlood - 9) < 1e-6 && DiseaseEngine.SoilHalfLifeDays(fus, flooded, 9, 1) == 18
                   && DiseaseEngine.SoilHalfLifeDays(club2, flooded, 9, 1) == DiseaseEngine.SoilHalfLifeDays(club2, dry, 9, 1),
                 $"flooding drowns white rot (half-life {hlDry / 9:0} months -> {hlFlood / 9:0}) and Fusarium wilt, not clubroot");
             Check(wrot.Bait.Enabled && wrot.Bait.Items.Any(pat => BlightBlossom.Disease.Wildcard.Match(pat, "game:vegetable-onion"))
@@ -435,6 +435,17 @@ static class Program
             Check(g022.IdealMoistureBonus == 0 && g022.RotationBonus == 0.1f && g022.AfterLegumeBonus == 0
                   && gOwn.IdealMoistureBonus == 0.3f && gOwn.RotationBonus == 0.25f && gOwn.AfterLegumeBonus == 0.05f,
                 "0.2.2 config: the rebalance moves bonuses still on the old defaults; a player's own are kept");
+            var d022 = ConfigLoader.Parse("{ \"ConfigVersion\": 4, \"Pathogens\": { \"clubroot\": { \"BaseChance\": 0.006, \"SoilHalfLifeMonths\": 18, \"SoilDeposit\": 0.6 }, \"whiterot\": { \"SoilHalfLifeMonths\": 60, \"SoilDeposit\": 0.8 }, \"fusariumwilt\": { \"BaseChance\": 0.01, \"SoilHalfLifeMonths\": 30, \"SoilDeposit\": 0.7 } } }").Pathogens;
+            var softDefs = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
+            var club = softDefs.First(p => p.Code == "clubroot"); var rot = softDefs.First(p => p.Code == "whiterot"); var wilt = softDefs.First(p => p.Code == "fusariumwilt");
+            Check(club.SoilHalfLifeMonths == 12 && club.SoilDeposit == 0.3f && club.BaseChance == 0.004f && rot.SoilHalfLifeMonths == 12 && rot.SoilDeposit == 0.4f
+                  && wilt.SoilHalfLifeMonths == 12 && wilt.SoilDeposit == 0.3f && wilt.BaseChance == 0.004f
+                  && rot.FloodHalfLifeMonths < rot.SoilHalfLifeMonths && wilt.FloodHalfLifeMonths < wilt.SoilHalfLifeMonths,
+                "clubroot, white rot and Fusarium wilt fade in about a year; flooding still clears white rot and wilt faster");
+            Check((float)d022["clubroot"]["SoilHalfLifeMonths"] == 12f && (float)d022["clubroot"]["SoilDeposit"] == 0.3f && (float)d022["clubroot"]["BaseChance"] == 0.004f
+                  && (float)d022["whiterot"]["SoilHalfLifeMonths"] == 12f && (float)d022["whiterot"]["SoilDeposit"] == 0.4f
+                  && (float)d022["fusariumwilt"]["SoilHalfLifeMonths"] == 12f && (float)d022["fusariumwilt"]["BaseChance"] == 0.01f,
+                "0.2.2 config: the three soil diseases move to the softer defaults; a player's own value is kept");
 
             // Discovery storage
             var set = BlightBlossom.Discovery.DiscoveryServer.Parse("clubroot, takeall,,lateblight");

@@ -52,9 +52,9 @@ capped at 95%. (The 80%, 75% and 95% limits, and multipliers for soil and neighb
 | Code | Effect | Main hosts | Spread | Soil half-life |
 | --- | --- | --- | --- | --- |
 | takeall | Yield 50% | Grasses (rye, corn low, oats immune) | Neighbour 1, soil; 1.5x on limed soil | 2 months |
-| clubroot | Lethal | Brassicas | Neighbour 1, soil; lime suppresses | 18 months |
-| whiterot | Lethal | Alliums | Neighbour 2, soil | 60 months |
-| fusariumwilt | Lethal | Flax | Neighbour 1, soil | 30 months |
+| clubroot | Lethal | Brassicas | Neighbour 1, soil; lime suppresses | 12 months |
+| whiterot | Lethal | Alliums | Neighbour 1, soil; bait and flooding clear it | 12 months (1 flooded) |
+| fusariumwilt | Lethal | Flax | Neighbour 1, soil; flooding clears it | 12 months (2 flooded) |
 | whitemold | Yield 70% | Asters, legumes, umbellifers, brassicas, nightshades, cucurbits (flax, amaranths low) | Neighbour 2, soil | 12 months |
 | phytophthora | Lethal | Cucurbits, nightshades, legumes | Neighbour 2, soil | 9 months |
 | lateblight | Lethal | Potato, tomato | Air 6, damp weather | none |
