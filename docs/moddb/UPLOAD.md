@@ -15,7 +15,7 @@ The layout follows the most downloaded mods (Carry On, Primitive Survival, Butch
 | URL alias | `blightblossom` (the GitHub issue page links here) |
 | Summary (100 characters at most) | `Realistic crop diseases that spread between related crops, linger in soil and follow the weather.` |
 | Text | Open [`description.html`](description.html) in a browser, Ctrl+A, Ctrl+C, paste into the editor. Its images are the page's own uploaded screenshots on `moddbcdn.vintagestory.at`: Simple VS Manager blocks images from anywhere else (GitHub, Imgur...). A new picture in the description must be uploaded as a screenshot first, then linked from there. It sits in an 800px column (the slideshow's width) so it doesn't stretch across wide screens; if the paste drops that, wrap it in `<div style="max-width: 800px;">` with the editor's Source code button |
-| Screenshots (slideshow order) | [`banner-1280x400.png`](banner-1280x400.png), [`field-rust-1920.jpg`](field-rust-1920.jpg) (annotated in-game shot), [`info-panel-1920.png`](info-panel-1920.png) (annotated info panel), [`looks-1080.png`](looks-1080.png), [`crops-1080.png`](crops-1080.png), [`irrigation-1280.png`](irrigation-1280.png), [`vs-vanilla-1600.png`](vs-vanilla-1600.png) (every crop vs vanilla, farmed well in its own climate), plus [`logo-480.png`](logo-480.png) for the logo |
+| Screenshots (slideshow order) | [`banner-1280x400.png`](banner-1280x400.png), [`field-rust-1920.jpg`](field-rust-1920.jpg) (annotated in-game shot), [`info-panel-1920.png`](info-panel-1920.png) (annotated info panel), [`climates-1600.png`](climates-1600.png) (the best rotation for each climate), [`vs-vanilla-1600.png`](vs-vanilla-1600.png) (every crop vs vanilla, farmed well in its own climate), [`irrigation-1280.png`](irrigation-1280.png), [`looks-1080.png`](looks-1080.png), [`crops-1080.png`](crops-1080.png), plus [`logo-480.png`](logo-480.png) for the logo |
 | Source code | `https://github.com/RobSolo7/vs-blight-blossom` |
 | Issue tracker | `https://github.com/RobSolo7/vs-blight-blossom/issues` |
 | Wiki | `https://github.com/RobSolo7/vs-blight-blossom/wiki` |
@@ -23,7 +23,9 @@ The layout follows the most downloaded mods (Carry On, Primitive Survival, Butch
 | Side | Client and Server side mod |
 | ModDB logo and External logo | `logo-480.png` |
 
-Both study pictures (`irrigation-1280.png`, `vs-vanilla-1600.png`) are drawn by `tools/irrigation_study.py`; rerun it (or `--draw-only`) after changing the model. For 0.2.2, upload `vs-vanilla-1600.png` and add it to the description under the irrigation picture with its new `moddbcdn` link, and replace the uploaded `irrigation-1280.png` (its link in the description changes too).
+The three study pictures are drawn from the study's results: `irrigation-1280.png` and `vs-vanilla-1600.png` by `tools/irrigation_study.py` (rerun it, or `--draw-only`, after changing the model), and `climates-1600.png` by `tools/make_study_images.py` from `tools/irrigation-summary.json` (no study run needed). The handbook's climate pages use the same summary, so rerun `tools/gen_handbook.py` with it.
+
+A changed picture is replaced by deleting the old screenshot and uploading the new one; the upload gets a new `moddbcdn.vintagestory.at` link, so update it in `description.html` before pasting. (Done for 0.2.2: `climates-1600.png` and `vs-vanilla-1600.png` added, `irrigation-1280.png` and `info-panel-1920.png` replaced.)
 
 Screenshot rules on the site:
 - Images can be at most **1920x1080** and **2 MB** (so the annotated field shot is a JPEG). `looks-1280.png` and `crops-1280.png` are taller, so the `-1080` copies (scaled to 1080 high) are the ones uploaded; the description uses those same uploaded copies.
@@ -39,21 +41,26 @@ Screenshot rules on the site:
 5. Paste a short changelog (the 0.2.0 one is below), then **Save**. A release's file can't be changed after saving: to fix one, delete the release or upload a new version.
 6. Make a matching GitHub release with the same zip, so the README's "GitHub releases" link has it.
 
-Releases so far: 0.2.0 (first public release) and 0.2.1 (info panel wording), both for game 1.22.0 to 1.22.7. The 0.2.0 changelog, as an example:
+Releases so far: 0.2.0 (first public release), 0.2.1 (info panel wording) and 0.2.2 (rebalance and farming guide), all for game 1.22.0 to 1.22.7. The site ticks the newest pre-releases (1.23.0-pre) on its own when a version is ticked: untick them unless the mod was tested there. The 0.2.2 changelog for the Files tab:
 
 ```
-First public release.
+Farm well or fall behind: rebalanced harvests, even fields, and a farming guide.
 
 New
-- 13 realistic crop diseases that spread between related crops, stay in the soil and follow the weather
-- Visible symptoms from Light to Dying, spores for leaf diseases, whitefly for cassava mosaic
-- Realistic irrigation: water adds up, fades with distance, and its height is the water table
-- Growing well: ideal moisture per crop, a real crop order, tired soil for the same family, and a bonus for growing crops in the climate that suits them
-- Rare wild seed strains: Resistant, Hardy, Bountiful and Heirloom
-- Crop Diseases handbook category, with first-sighting messages that link to it
-- One-time warning for players when the mod is added to an existing world
-- /blight admin commands, including /blight chance
-- Fully configurable
+- Getting started handbook page: find your climate, build an even field, plant a rotation
+- A farming page for each climate: what to grow, what to leave out, the best rotations, and the best rotation for every crop (with and without fertiliser)
+- Even fields: water seeps sideways, so two channels 10 blocks apart water a whole field; the water's depth sets how wet it is (paddy, moist or drained field)
+- Soil fatigue, crop order and climate change the harvest; the info panel shows each part
+- Legumes leave nitrogen in the soil when harvested ripe
+- Bait white rot out of the soil with onions, or flood a fallow field to drown white rot and Fusarium wilt
+
+Changed
+- Being in a crop's ideal moisture is the norm, not a bonus; rotating well and growing crops in their climate is how you beat vanilla (1.13x-1.44x in the study)
+- Clubroot, white rot and Fusarium wilt fade from the soil in about a year; white rot is rarer
+- Shallow-rooted vegetables need moister soil for full speed
+- Water rescans every 3 in-game hours on average, staggered per block
+
+Your config is updated automatically; values you changed yourself are kept. Existing farms beside sunken ditches get a little drier.
 
 Full changelog: https://github.com/RobSolo7/vs-blight-blossom/blob/main/CHANGELOG.md
 ```

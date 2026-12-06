@@ -52,6 +52,17 @@ Wheat, barley, oats, millet, sorghum, maize; kale, broccoli, cauliflower, radish
 
 Explicitly excluded because a pattern would misfile them: sweet potato, peppermint, coffee and cocoa beans, vanilla.
 
+## Growing well with modded crops
+
+A modded crop in a family gets that family's farming rules too, all from `config/families.json`:
+
+- its **ideal moisture** band (`idealMoisture`) and **ideal temperature** (`idealTemp`), so it grows best in the right field and region;
+- the **crop order** (`after`): beans and peas count as legumes before a hungry crop, wheat and barley as grain before roots;
+- **soil fatigue** when its family is grown again and again;
+- **nitrogen from legumes** (`nutrientReturn`): modded beans, peas, lentils, chickpeas and clover leave 15 nitrogen when harvested ripe, like soybean.
+
+A few crops have their own band or temperature where the family's would be wrong for them: corn, sugarcane, millet and sorghum like it hot; barley, oats, peas, fava beans, lettuce and spinach like it cool. Those are listed under `idealMoisture` and `idealTemp` at the end of `families.json`.
+
 ---
 
 *Blight & Blossom is made with AI. See [Made with AI](../README.md#made-with-ai).*

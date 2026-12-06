@@ -2,6 +2,12 @@
 
 ## 0.2.2
 
+**Getting started and a page for every climate**
+- New handbook page, *Getting started*: find your climate (what it looks like, and the info panel's climate line), build an even field, plant a four-crop rotation in quarters, read the info panel, keep disease down. The best rotation for each climate is on it.
+- New handbook pages, one per climate (cool and wet, temperate, warm and dry, hot and humid): which crops to grow and which to leave out, the rotations whose four crops all suit the climate, the best rotation for every crop, the same without fertiliser, and tips for the diseases you'll meet there. All of it comes from the irrigation study, so it always matches the numbers.
+- *Field health* (was *Field health: start here*) now points new players to *Getting started*. The *Irrigation layouts* page links the climate pages instead of listing every crop's rotation itself.
+- Mod page: a section on the crop study, with the best rotation per climate and every crop against vanilla, and a new picture (`docs/moddb/climates-1600.png`, drawn by `tools/make_study_images.py`).
+
 **Rebalance: farm well or fall behind**
 The harvest bonuses were too generous: a well-watered field of one crop, never moved, beat vanilla for about half the crops. Now:
 - Being in the crop's ideal moisture is the norm, not a bonus (`IdealMoistureBonus` 0.25 -> 0). A crop that spends its season outside its band loses up to 20% (`OutOfBandYieldLoss`).
@@ -40,8 +46,6 @@ The harvest bonuses were too generous: a well-watered field of one crop, never m
 ## 0.2.0 - first public release
 
 Accuracy pass, first sightings and irrigation layouts.
-
-## 0.2.1
 
 **Fixes**
 - Singleplayer: breaking a crop no longer runs the disease logic a second time from the client, which doubled soil spill into neighbouring farmland and strain fatigue rolls.

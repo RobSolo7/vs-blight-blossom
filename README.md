@@ -17,11 +17,12 @@ Each disease is based on a real plant pathogen. It attacks one plant family (or 
 - **First sightings**: the first time you see each disease, a chat message names it and links to its handbook page.
 - **Crushed lime**: right-click farmland with vanilla crushed lime to raise its pH and fight clubroot.
 - **Baiting and flooding**: right-click empty farmland with onions to bait white rot out of the soil (its spores wake for a host that isn't there and starve), or keep an empty field waterlogged to drown white rot and Fusarium wilt, as real growers do.
-- **Farm well, harvest more**: each crop has an ideal soil moisture and grows at full speed inside it, slower when too dry or waterlogged. Out of it costs produce. Rotate in a good order (a legume before a hungry crop, a grain before roots) and grow crops where the climate suits them for up to +50%; the same family again and again tires the soil. Simulated over eight seasons, a field rotated well at home yields up to about 1.35x an unmodded one; one crop never moved about 0.65x.
+- **Farm well, harvest more**: each crop has an ideal soil moisture and grows at full speed inside it, slower when too dry or waterlogged. Out of it costs produce. Rotate in a good order (a legume before a hungry crop, a grain before roots) and grow crops where the climate suits them for up to +50%; the same family again and again tires the soil. Simulated over eight seasons, the best rotation in each climate yields 1.13x to 1.44x an unmodded field, and every crop beats vanilla in its own climate; one crop never moved about 0.66x.
 - **Realistic irrigation**: water adds up and seeps sideways for metres, so two channels water the whole field between them evenly, and the water's height is the water table: level water makes a waterlogged paddy (about 90%), water a block down a moist field (about 65%), two blocks down a drained field (about 45%). Switch back to vanilla with `Irrigation.RealisticWater`.
 - **Irrigation layouts**: a simulation of the game's moisture rules and this mod's diseases finds the best field for each crop, and four-crop rotations for each field and climate. See [docs/IRRIGATION.md](docs/IRRIGATION.md).
 - **Works with modded crops**: crops are matched to a family by name, so corn, potatoes, tomatoes, beans, etc. from other mods are picked up automatically.
-- **Handbook**: a *Crop Diseases* category with a start-here guide, how disease spreads, wet soil and waterlogging, irrigation layouts, a rotation chart, the crop families, seed strains and a page per disease, also published as the [wiki](https://github.com/RobSolo7/vs-blight-blossom/wiki).
+- **Getting started**: a handbook guide that helps you work out your climate, then shows what to grow there, how to water the field and how to rotate, with a farming page for each climate and the best rotation for every crop.
+- **Handbook**: a *Crop Diseases* category with the getting started guide, a page per climate, field health, how disease spreads, wet soil and waterlogging, irrigation layouts, a rotation chart, the crop families, seed strains and a page per disease, also published as the [wiki](https://github.com/RobSolo7/vs-blight-blossom/wiki).
 - **Fully configurable**: every rule, disease and strain can be tuned. See [docs/CONFIG.md](docs/CONFIG.md).
 
 ## Made with AI
@@ -58,7 +59,7 @@ Open an issue on [GitHub](https://github.com/RobSolo7/vs-blight-blossom/issues) 
 
 ## Learn more
 
-- In game: the *Crop Diseases* handbook category, also on the [wiki](https://github.com/RobSolo7/vs-blight-blossom/wiki)
+- In game: the *Crop Diseases* handbook category (start with *Getting started*), also on the [wiki](https://github.com/RobSolo7/vs-blight-blossom/wiki)
 - [Diseases and symptoms](docs/PATHOGENS.md)
 - [Seed strains](docs/STRAINS.md)
 - [Irrigation layouts](docs/IRRIGATION.md)

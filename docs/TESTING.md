@@ -32,7 +32,8 @@ Create a **new** world (creative, flat, default climate) in the test game.
 | 1.1 | Load the world, open `server-main.log` | `Loaded 13 pathogens; disease tracking added to N crop blocks`, the family list, no exceptions |
 | 1.2 | Open `ModConfig\blightblossom.json` | Created, `ConfigVersion` 5, sections Disease, Soil, Lime, Strains, Visuals, Irrigation, Growing, Crops, Pathogens, StrainTypes |
 | 1.3 | `/blight crops` | Every vanilla crop in the right family; aloe, healbulb etc. in none |
-| 1.4 | Open the handbook, *Crop Diseases* category | Pages: Field health, Rotation, Families, Seed strains, Spread, Wet soil, Growing well, Irrigation layouts, 13 diseases. Links between pages work |
+| 1.4 | Open the handbook, *Crop Diseases* category | Pages: Getting started, Field health, Rotation, Families, Seed strains, Spread, Wet soil, Growing well, Irrigation layouts, Farming: cool and wet / temperate / warm and dry / hot and humid, 13 diseases. Links between pages work, and no markup errors in `client-main.log` |
+| 1.4b | *Getting started*: click each climate link, then *Other climates* on a climate page | Each climate page opens; its rotations and crop list match `docs/IRRIGATION.md` |
 | 1.5 | No "existing world" warning in chat | (New worlds don't get it) |
 
 ## 2. Water model
