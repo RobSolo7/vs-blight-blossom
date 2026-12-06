@@ -21,7 +21,7 @@ namespace BlightBlossom.Irrigation
     /// down, capillary rise only helps a little.
     ///
     /// Ground water seeps through soil but not through masonry: a water block whose straight path
-    /// to the farmland, at the water's own level, crosses a watertight block (see <see cref="IsWatertight(Block)"/>)
+    /// to the farmland, at the water's own level, crosses a block of built masonry (see <see cref="IsWatertight(Block)"/>)
     /// doesn't count. A stone retaining wall holds a raised pond in; a channel lined with brick
     /// keeps its water to itself; an earth bank lets it through.
     /// </summary>
@@ -84,15 +84,29 @@ namespace BlightBlossom.Irrigation
         }
 
         /// <summary>
-        /// Watertight: a full solid block of stone, brick, fired clay, metal, glass or ore (cobble,
-        /// bricks, rock, clay brick...). Soil, gravel, sand, plants, wood and air let ground water through.
+        /// Natural ground, by the first part of the block code: bedrock, cracked rock, ore, rubble,
+        /// regolith. It lets ground water through: it's what most fields sit on, the player can't
+        /// see it, and real rock leaks through its joints. Only what the player builds holds water.
+        /// </summary>
+        static readonly HashSet<string> naturalGround = new HashSet<string>
+            { "rock", "crackedrock", "ore", "rocktyped", "regolith", "mantle", "meteorite" };
+
+        /// <summary>
+        /// Watertight: a full solid block of built masonry: stone (cobble, stone bricks, polished
+        /// rock...), brick, fired clay, metal or glass. Natural rock and ore, soil, gravel, sand,
+        /// plants, wood and air let ground water through.
         /// </summary>
         public static bool IsWatertight(Block b)
-            => b != null && b.Id != 0 && b.SideSolid.All && IsWatertight(b.BlockMaterial);
+            => b != null && b.Id != 0 && b.SideSolid.All && IsWatertight(b.BlockMaterial, b.Code?.Path);
 
-        public static bool IsWatertight(EnumBlockMaterial m)
-            => m == EnumBlockMaterial.Stone || m == EnumBlockMaterial.Brick || m == EnumBlockMaterial.Ceramic
-            || m == EnumBlockMaterial.Metal || m == EnumBlockMaterial.Glass || m == EnumBlockMaterial.Ore;
+        public static bool IsWatertight(EnumBlockMaterial m, string codePath)
+        {
+            if (m != EnumBlockMaterial.Stone && m != EnumBlockMaterial.Brick && m != EnumBlockMaterial.Ceramic
+                && m != EnumBlockMaterial.Metal && m != EnumBlockMaterial.Glass) return false;
+            if (string.IsNullOrEmpty(codePath)) return true;
+            int dash = codePath.IndexOf('-');
+            return !naturalGround.Contains(dash < 0 ? codePath : codePath.Substring(0, dash));
+        }
 
         /// <summary>The vanilla code takes a water distance and turns it into a floor of 1 - distance/4.</summary>
         public static float FloorToVanillaDistance(float floor) => 4f * (1f - GameMath.Clamp(floor, 0f, 1f));

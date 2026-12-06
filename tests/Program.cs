@@ -499,10 +499,15 @@ static class Program
             Check(!Blk(2, 2, (1, 0)) && !Blk(2, 2, (0, 1)) && Blk(2, 2, (1, 0), (0, 1))
                   && Blk(3, 3, Enumerable.Range(-8, 17).Select(k => (k, 3 - k)).ToArray()) && Blk(-5, 5, Enumerable.Range(-8, 17).Select(k => (k, k + 3)).ToArray()),
                 "an exact diagonal goes round a lone corner block, but not through a wall of blocks touching at the corners");
-            var MaterialOk = new Func<Vintagestory.API.Common.EnumBlockMaterial, bool>(BlightBlossom.Irrigation.WaterModel.IsWatertight);
-            Check(new[] { Vintagestory.API.Common.EnumBlockMaterial.Stone, Vintagestory.API.Common.EnumBlockMaterial.Brick, Vintagestory.API.Common.EnumBlockMaterial.Ceramic, Vintagestory.API.Common.EnumBlockMaterial.Metal, Vintagestory.API.Common.EnumBlockMaterial.Glass, Vintagestory.API.Common.EnumBlockMaterial.Ore }.All(MaterialOk)
-                  && !new[] { Vintagestory.API.Common.EnumBlockMaterial.Soil, Vintagestory.API.Common.EnumBlockMaterial.Gravel, Vintagestory.API.Common.EnumBlockMaterial.Sand, Vintagestory.API.Common.EnumBlockMaterial.Wood, Vintagestory.API.Common.EnumBlockMaterial.Plant, Vintagestory.API.Common.EnumBlockMaterial.Air, Vintagestory.API.Common.EnumBlockMaterial.Leaves }.Any(MaterialOk),
-                "stone, brick, fired clay, metal, glass and ore are watertight; soil, gravel, sand, wood and plants aren't");
+            bool Tight(Vintagestory.API.Common.EnumBlockMaterial m, string code) => BlightBlossom.Irrigation.WaterModel.IsWatertight(m, code);
+            Check(Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "cobblestone-granite") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "stonebricks-granite") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "polishedrockold-cobbled-granite")
+                  && Tight(Vintagestory.API.Common.EnumBlockMaterial.Brick, "claybricks-fire") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Ceramic, "clayshingle") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Metal, "metalblock-new-riveted-iron") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Glass, "glass-plain"),
+                "built masonry is watertight: cobble, stone bricks, polished rock, clay brick, fired clay, metal, glass");
+            Check(!Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "rock-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "crackedrock-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Ore, "ore-poor-nativecopper-granite")
+                  && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "rocktyped-rubble-free") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "regolith-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "mantle"),
+                "natural rock and ore let ground water through: a field on a rock base still gets its ditch water");
+            Check(new[] { Vintagestory.API.Common.EnumBlockMaterial.Soil, Vintagestory.API.Common.EnumBlockMaterial.Gravel, Vintagestory.API.Common.EnumBlockMaterial.Sand, Vintagestory.API.Common.EnumBlockMaterial.Wood, Vintagestory.API.Common.EnumBlockMaterial.Plant, Vintagestory.API.Common.EnumBlockMaterial.Air, Vintagestory.API.Common.EnumBlockMaterial.Leaves }.All(m => !Tight(m, "x")),
+                "soil, gravel, sand, wood and plants aren't watertight");
             // A pond raised one block behind a stone retaining wall at x = -1, the field from x = 0.
             var pond = Enumerable.Range(2, 7).SelectMany(x => Enumerable.Range(-8, 17).Select(z => (-x, 1, z))).ToList();
             var held = pond.Where(t => !BlightBlossom.Irrigation.WaterModel.Blocked(t.Item1, t.Item3, (x, z) => x == -1)).ToList();

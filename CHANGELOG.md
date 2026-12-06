@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Stone and brick walls hold ground water in. A water block whose straight path to the farmland, at the water's level, crosses a full block of stone, brick, fired clay, metal, glass or ore no longer wets it, so a pond raised behind a stone retaining wall stops waterlogging the field below, and a channel lined with brick or fired clay keeps its water to itself. Earth, gravel, sand and wood still let water through. One block of wall is enough. New setting `Irrigation.WallsBlockWater` (on; existing configs get it on too).
+- Stone and brick walls hold ground water in. A water block whose straight path to the farmland, at the water's level, crosses a full block of built masonry (cobble, stone bricks, polished rock, brick, fired clay, metal, glass) no longer wets it, so a pond raised behind a stone retaining wall stops waterlogging the field below, and a channel lined with brick or fired clay keeps its water to itself. Earth, gravel, sand, wood and natural rock still let water through, so a field on a rock base keeps its ditch water. One block of wall is enough. New setting `Irrigation.WallsBlockWater` (on; existing configs get it on too).
 
 - Handbook (*Wet soil and waterlogging*), README and mod page: the Primitive Survival advice now matches the 0.2.2 water rules. A furrow holds water level with the soil, so it works like a level channel and makes a paddy (a 10-block furrow keeps about three rows each side near 80% or more); sink it a block for a moist field. An irrigation vessel waterlogs about a 5x5 patch, not just the ring around it.
 
