@@ -40,6 +40,7 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | Legumes don't fertilise the soil (vanilla) | `Growing.NutrientReturnMultiplier` to `0` |
 | Vanilla growth speed (wetter is always faster) | `Growing.IdealMoistureGrowth` to `false` |
 | Vanilla water (any water block wets a 7x7 square on its level) | `Irrigation.RealisticWater` to `false` |
+| Water that seeps through stone and brick walls too | `Irrigation.WallsBlockWater` to `false` |
 | Water that reaches less far (narrower even fields, the 0.2.0 feel) | `Irrigation.Reach` to `0.85`, `Irrigation.Strength` to `3` and `Irrigation.MaxDistance` to `4` |
 | Less visual noise | `Visuals.ParticleAmount` to `0.5`, or `Visuals.Particles` to `false` |
 
@@ -132,7 +133,10 @@ Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`)
 | `MaxLevel` | 0.95 | Highest moisture from water level with the farmland: the water table is in the root zone, so it can waterlog. |
 | `MaxSunken` | 0.68 | Highest moisture from water one block below: moist but drained. |
 | `MaxDeep` | 0.47 | Highest moisture from water two blocks below: capillary rise only. |
+| `WallsBlockWater` | true | Watertight blocks hold ground water back: a water block whose straight path to the farmland, at the water's own level, crosses a full block of built masonry (cobble, stone bricks, polished rock, brick, fired clay, metal, glass) doesn't count. One block of wall is enough; natural rock and ore, soil, gravel, sand, wood and plants let water through. false = water seeps through anything, as in 0.2.2. |
 | `RecheckHours` | 3 | In-game hours between rescans of the water around a farmland block, on average: each block waits a random 50-150% of it, so a farm's blocks don't all rescan at once. New or drained water nearby takes about this long to show, as a real water table takes hours to respond. Raise it if big farms cause lag: each rescan reads every block within `MaxDistance`. |
+
+Ground water seeps through soil but not through masonry (`WallsBlockWater`). A stone or brick retaining wall holds a raised pond in, so the field below it stays dry; a channel lined with brick or fired clay keeps its water to itself; an earth bank lets it through. Natural rock doesn't count: most fields sit on it a block or two down, out of sight, so a sunken ditch next to a field on a rock base still waters it. The block directly under the farmland is never looked at. Only the line at the water's own level is checked, so a cobble path laid over the soil beside a sunken ditch doesn't cut the field off. The check reads at most each block in the scan area once per rescan.
 
 Only fresh water counts. Frozen water doesn't. Salt water still harms crops as in vanilla.
 

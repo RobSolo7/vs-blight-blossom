@@ -482,6 +482,37 @@ static class Program
             Check(Due(0) == 1.5 && Due(1) == 4.5 && gaps.Min() >= 1.5 && gaps.Max() <= 4.5 && Math.Abs(gaps.Average() - 3) < 0.1
                   && gaps.Select(g => Math.Round(g, 1)).Distinct().Count() > 20,
                 $"water rescans come every 3 in-game hours on average, each block 1.5-4.5 h apart so a farm's blocks don't rescan together (mean {gaps.Average():0.00} h)");
+
+            // Watertight walls: water whose straight path to the farmland crosses masonry doesn't count.
+            bool Blk(int dx, int dz, params (int, int)[] wall) => BlightBlossom.Irrigation.WaterModel.Blocked(dx, dz, (x, z) => wall.Contains((x, z)));
+            List<(int, int)> Path(int dx, int dz) { var seen = new List<(int, int)>(); BlightBlossom.Irrigation.WaterModel.Blocked(dx, dz, (x, z) => { seen.Add((x, z)); return false; }); return seen; }
+            Check(w.WallsBlockWater, "walls block ground water by default");
+            Check(Blk(3, 0, (1, 0)) && Blk(3, 0, (2, 0)) && Blk(0, -4, (0, -2)) && !Blk(3, 0, (3, 0), (0, 0)) && !Blk(1, 0) && !Blk(1, 1),
+                "one block of wall between water and farmland stops it; the water's and the farmland's own cells don't count");
+            var gapWall = Enumerable.Range(-8, 17).Where(z => z != 0).Select(z => (2, z)).ToArray();
+            Check(!Blk(4, 0, gapWall) && Blk(4, 1, gapWall) && Blk(4, -3, gapWall), "a gap in the wall lets water through along its line, not elsewhere");
+            Check(Path(4, 1).SequenceEqual(new[] { (1, 0), (2, 0), (2, 1), (3, 1) }) && Path(-4, -1).SequenceEqual(new[] { (-1, 0), (-2, 0), (-2, -1), (-3, -1) })
+                  && Path(1, 3).SequenceEqual(new[] { (0, 1), (1, 1), (1, 2) }) && Path(-8, 0).SequenceEqual(Enumerable.Range(1, 7).Select(i => (-i, 0))),
+                "a slanting line steps edge to edge through the cells it crosses");
+            Check(Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(-8, 17).Select(z => (x, z))).All(t => Path(t.Item1, t.Item2).Count <= Math.Max(0, Math.Abs(t.Item1) + Math.Abs(t.Item2) - 1)),
+                "at most |dx| + |dz| - 1 cells are looked at per water block");
+            Check(!Blk(2, 2, (1, 0)) && !Blk(2, 2, (0, 1)) && Blk(2, 2, (1, 0), (0, 1))
+                  && Blk(3, 3, Enumerable.Range(-8, 17).Select(k => (k, 3 - k)).ToArray()) && Blk(-5, 5, Enumerable.Range(-8, 17).Select(k => (k, k + 3)).ToArray()),
+                "an exact diagonal goes round a lone corner block, but not through a wall of blocks touching at the corners");
+            bool Tight(Vintagestory.API.Common.EnumBlockMaterial m, string code) => BlightBlossom.Irrigation.WaterModel.IsWatertight(m, code);
+            Check(Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "cobblestone-granite") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "stonebricks-granite") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "polishedrockold-cobbled-granite")
+                  && Tight(Vintagestory.API.Common.EnumBlockMaterial.Brick, "claybricks-fire") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Ceramic, "clayshingle") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Metal, "metalblock-new-riveted-iron") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Glass, "glass-plain"),
+                "built masonry is watertight: cobble, stone bricks, polished rock, clay brick, fired clay, metal, glass");
+            Check(!Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "rock-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "crackedrock-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Ore, "ore-poor-nativecopper-granite")
+                  && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "rocktyped-rubble-free") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "regolith-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "mantle"),
+                "natural rock and ore let ground water through: a field on a rock base still gets its ditch water");
+            Check(new[] { Vintagestory.API.Common.EnumBlockMaterial.Soil, Vintagestory.API.Common.EnumBlockMaterial.Gravel, Vintagestory.API.Common.EnumBlockMaterial.Sand, Vintagestory.API.Common.EnumBlockMaterial.Wood, Vintagestory.API.Common.EnumBlockMaterial.Plant, Vintagestory.API.Common.EnumBlockMaterial.Air, Vintagestory.API.Common.EnumBlockMaterial.Leaves }.All(m => !Tight(m, "x")),
+                "soil, gravel, sand, wood and plants aren't watertight");
+            // A pond raised one block behind a stone retaining wall at x = -1, the field from x = 0.
+            var pond = Enumerable.Range(2, 7).SelectMany(x => Enumerable.Range(-8, 17).Select(z => (-x, 1, z))).ToList();
+            var held = pond.Where(t => !BlightBlossom.Irrigation.WaterModel.Blocked(t.Item1, t.Item3, (x, z) => x == -1)).ToList();
+            var bank = pond.Where(t => !BlightBlossom.Irrigation.WaterModel.Blocked(t.Item1, t.Item3, (x, z) => false)).ToList();
+            Check(F(bank) > 0.8f && held.Count == 0 && F(held) == 0, $"a raised pond behind an earth bank waterlogs the field beside it ({F(bank):0.00}); behind a stone wall, nothing");
         }
 
         Console.WriteLine("9. Growing well");

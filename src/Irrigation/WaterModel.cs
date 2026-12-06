@@ -19,6 +19,11 @@ namespace BlightBlossom.Irrigation
     /// sits sets how wet the soil can get: water level with the soil means the water table is in
     /// the root zone (waterlogged); water a block down is the ideal of drained fields; two blocks
     /// down, capillary rise only helps a little.
+    ///
+    /// Ground water seeps through soil but not through masonry: a water block whose straight path
+    /// to the farmland, at the water's own level, crosses a block of built masonry (see <see cref="IsWatertight(Block)"/>)
+    /// doesn't count. A stone retaining wall holds a raised pond in; a channel lined with brick
+    /// keeps its water to itself; an earth bank lets it through.
     /// </summary>
     public static class WaterModel
     {
@@ -47,6 +52,60 @@ namespace BlightBlossom.Irrigation
             f = Math.Max(f, s.MaxSunken * (1 - Math.Exp(-sunken)));
             f = Math.Max(f, s.MaxDeep * (1 - Math.Exp(-deep)));
             return (float)GameMath.Clamp(f, 0, 1);
+        }
+
+        /// <summary>
+        /// True if a watertight block stands between the farmland (at 0, 0) and water at (dx, dz),
+        /// looking along the straight line between them, one block layer at a time.
+        /// <paramref name="wallAt"/>(x, z) says whether the block at that offset is watertight; the
+        /// two ends are never asked. The line is walked through the cells it crosses edge to edge
+        /// (no slipping between two blocks that only touch at a corner). Where the line runs exactly
+        /// through a corner, water can go round either side, so it is stopped only if both are
+        /// watertight. At most |dx| + |dz| - 1 cells are looked at.
+        /// </summary>
+        public static bool Blocked(int dx, int dz, System.Func<int, int, bool> wallAt)
+        {
+            int sx = Math.Sign(dx), sz = Math.Sign(dz), nx = Math.Abs(dx), nz = Math.Abs(dz);
+            int x = 0, z = 0, ix = 0, iz = 0;
+            while (ix < nx || iz < nz)
+            {
+                // Which cell edge the line crosses next: x edge at (ix + 0.5) / nx, z edge at (iz + 0.5) / nz.
+                long d = (1L + 2 * ix) * nz - (1L + 2 * iz) * nx;
+                if (d == 0)
+                {
+                    if (wallAt(x + sx, z) && wallAt(x, z + sz)) return true;
+                    x += sx; z += sz; ix++; iz++;
+                }
+                else if (d < 0) { x += sx; ix++; }
+                else { z += sz; iz++; }
+                if ((x != dx || z != dz) && wallAt(x, z)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Natural ground, by the first part of the block code: bedrock, cracked rock, ore, rubble,
+        /// regolith. It lets ground water through: it's what most fields sit on, the player can't
+        /// see it, and real rock leaks through its joints. Only what the player builds holds water.
+        /// </summary>
+        static readonly HashSet<string> naturalGround = new HashSet<string>
+            { "rock", "crackedrock", "ore", "rocktyped", "regolith", "mantle", "meteorite" };
+
+        /// <summary>
+        /// Watertight: a full solid block of built masonry: stone (cobble, stone bricks, polished
+        /// rock...), brick, fired clay, metal or glass. Natural rock and ore, soil, gravel, sand,
+        /// plants, wood and air let ground water through.
+        /// </summary>
+        public static bool IsWatertight(Block b)
+            => b != null && b.Id != 0 && b.SideSolid.All && IsWatertight(b.BlockMaterial, b.Code?.Path);
+
+        public static bool IsWatertight(EnumBlockMaterial m, string codePath)
+        {
+            if (m != EnumBlockMaterial.Stone && m != EnumBlockMaterial.Brick && m != EnumBlockMaterial.Ceramic
+                && m != EnumBlockMaterial.Metal && m != EnumBlockMaterial.Glass) return false;
+            if (string.IsNullOrEmpty(codePath)) return true;
+            int dash = codePath.IndexOf('-');
+            return !naturalGround.Contains(dash < 0 ? codePath : codePath.Substring(0, dash));
         }
 
         /// <summary>The vanilla code takes a water distance and turns it into a floor of 1 - distance/4.</summary>
@@ -95,6 +154,27 @@ namespace BlightBlossom.Irrigation
             {
                 pos.Set(be.Pos.X + dx, be.Pos.Y + dy, be.Pos.Z + dz);
                 if (ba.GetBlock(pos, BlockLayersAccess.Fluid)?.LiquidCode == "water") water.Add((dx, dy, dz));
+            }
+            if (s.WallsBlockWater && water.Count > 0)
+            {
+                // Watertightness of each cell in the scan area, read at most once per rescan (0 = not read yet).
+                int side = 2 * r + 1;
+                var walls = new sbyte[side * side * 4];
+                var origin = be.Pos;
+                water.RemoveAll(wt =>
+                {
+                    int wy = wt.Item2;
+                    return Blocked(wt.Item1, wt.Item3, (x, z) =>
+                    {
+                        int i = ((wy + 2) * side + (x + r)) * side + (z + r);
+                        if (walls[i] == 0)
+                        {
+                            pos.Set(origin.X + x, origin.Y + wy, origin.Z + z);
+                            walls[i] = IsWatertight(ba.GetBlock(pos, BlockLayersAccess.Solid)) ? (sbyte)1 : (sbyte)2;
+                        }
+                        return walls[i] == 1;
+                    });
+                });
             }
             c.Floor = Floor(water, s);
             c.Hours = now;
