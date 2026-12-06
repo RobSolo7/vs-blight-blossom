@@ -30,7 +30,7 @@ Create a **new** world (creative, flat, default climate) in the test game.
 | # | Do | Expect |
 | --- | --- | --- |
 | 1.1 | Load the world, open `server-main.log` | `Loaded 13 pathogens; disease tracking added to N crop blocks`, the family list, no exceptions |
-| 1.2 | Open `ModConfig\blightblossom.json` | Created, `ConfigVersion` 3, sections Disease, Soil, Lime, Strains, Visuals, Irrigation, Growing, Crops, Pathogens, StrainTypes |
+| 1.2 | Open `ModConfig\blightblossom.json` | Created, `ConfigVersion` 5, sections Disease, Soil, Lime, Strains, Visuals, Irrigation, Growing, Crops, Pathogens, StrainTypes |
 | 1.3 | `/blight crops` | Every vanilla crop in the right family; aloe, healbulb etc. in none |
 | 1.4 | Open the handbook, *Crop Diseases* category | Pages: Field health, Rotation, Families, Seed strains, Spread, Wet soil, Growing well, Irrigation layouts, 13 diseases. Links between pages work |
 | 1.5 | No "existing world" warning in chat | (New worlds don't get it) |
@@ -60,7 +60,7 @@ New farmland starting at or near 100% is vanilla, not a bug: on its first update
 | 3.2 | Wait 3+ days | **Waterlogged** |
 | 3.3 | Plant spelt there | Info: "Ideal moisture 40-75%: waterlogged, roots short of air"; vanilla growth speed in the info panel about half of a spelt beside the sunken channel (2.2) |
 | 3.4 | Plant rice there | "just right"; full speed (rice tolerates flooding) |
-| 3.5 | Plant cabbage on rain-only, unwatered farmland in a dry spell | "too dry, growing slowly" once moisture drops below 50% |
+| 3.5 | Plant cabbage on rain-only, unwatered farmland in a dry spell | "too dry, growing slowly" once moisture drops below 55% (brassicas, alliums, nightshades and lettuce need 55%; umbellifers and cucurbits 50%) |
 | 3.6 | Set `Growing.IdealMoistureGrowth` false, restart | Growth speed back to vanilla's (wetter = faster) |
 
 ## 4. Diseases
@@ -80,6 +80,13 @@ Use the sunken-channel plot (2.2). Plant cabbage, spelt, pumpkin, cassava and on
 | 4.9 | Grain rust: infect one spelt plant heavily, plant rye 2 blocks away and spelt 2 blocks away; `/blight grow` both many times | Rust spreads to the spelt, not to the rye from that plant (host-specific) |
 | 4.10 | `/blight info` in rain vs dry weather | "air dampness" goes up with rain; late blight/rust only start in damp weather |
 | 4.11 | `Disease.LethalDiseases` false, restart, grow a sick plant to the end | Stops at 99%, never dies |
+| 4.12 | White rot deposit: infect an onion (`/blight infect whiterot 0.6`), `/blight grow` until it dies | `/blight info` on that farmland: about 30% white rot in the soil |
+| 4.13 | Bait: `/blight soil whiterot 0.6` on empty farmland in warm, moist soil; right-click it with an onion, then `/blight info` | About half to 60% of the white rot is gone (less when the soil suits it less); one onion used. Repeat and it keeps roughly halving |
+| 4.14 | Bait on clean farmland | "Nothing stirs: there is no White rot in this soil to bait out"; onion **not** used |
+| 4.15 | Bait on infected farmland that's too cold or too dry (winter, or rain-only soil in a dry spell) | "White rot won't stir now: ..."; onion **not** used |
+| 4.16 | Bait with modded garlic, leek or shallot (if installed) | Works the same as onion |
+| 4.17 | Flood fallow: `/blight soil whiterot 0.6` on unplanted farmland beside a level channel; wait until it's waterlogged (3+ days) | Info: "Flooded: White rot in this soil is drowning ..." |
+| 4.18 | Keep it waterlogged and empty for a month (`/time`) | White rot about halved (1-month half-life). Fusarium wilt the same way halves in about 2 months. A crop on the block, or drained soil, stops it |
 
 ## 5. First sightings
 
@@ -105,6 +112,8 @@ Survival mode for drop counts. Sunken channel plot.
 | 6.6 | `/blight info` | Band, stages in band, soil history, harvest %, order, fatigue and climate match the info panel |
 | 6.6b | Soybean straight after onion | "Poor follow-up to Alliums (-10%)" |
 | 6.7 | Bonuses with a strain: Bountiful seed in band | Strain yield and bonus stack |
+| 6.8 | Legume nitrogen: note the farmland's nitrogen in the vanilla info panel, harvest a **ripe** soybean | Slow-release nitrogen goes up by about 15 (capped at 150) and is released over the following days. Breaking an unripe soybean adds nothing; replanting and harvesting again adds it again, once per planting |
+| 6.9 | Set `Growing.NutrientReturnMultiplier` 0, restart, repeat 6.8 | No nitrogen added |
 
 ## 7. Seed strains
 
@@ -176,11 +185,11 @@ Use the save copied with `-CopySave`.
 
 ## 14. Before publishing
 
-- [ ] `modinfo.json` version and changelog version match (0.2.0), `dependencies.game` is the version you tested on.
+- [ ] `modinfo.json` version and changelog version match (0.2.2), `dependencies.game` is the version you tested on.
 - [ ] Zip contents: `modinfo.json`, `modicon.png`, `BlightBlossom.dll`, `assets/` only.
 - [ ] README, CONFIG.md, IRRIGATION.md and the handbook agree with the numbers you saw.
 - [ ] Mod database page: images in `docs/moddb/`, the AI tag, a note that it changes farmland water for existing worlds.
-- [ ] A save from the previous version loads and its config upgrades (ConfigVersion 2 to 3).
+- [ ] A save from the previous version loads and its config upgrades to ConfigVersion 5 (from 3 for 0.2.0/0.2.1): old defaults change to the new ones, values the player changed are kept.
 
 ---
 
