@@ -133,8 +133,24 @@ Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`)
 | `MaxSunken` | 0.68 | Highest moisture from water one block below: moist but drained. |
 | `MaxDeep` | 0.47 | Highest moisture from water two blocks below: capillary rise only. |
 | `RecheckHours` | 3 | In-game hours between rescans of the water around a farmland block, on average: each block waits a random 50-150% of it, so a farm's blocks don't all rescan at once. New or drained water nearby takes about this long to show, as a real water table takes hours to respond. Raise it if big farms cause lag: each rescan reads every block within `MaxDistance`. |
+| `SubsoilDrainage` | true | What's under the farmland decides how fast water above field capacity drains away (see below). false = every field drains like soil, as vanilla. |
+| `FieldCapacity` | 0.7 | Moisture the soil holds against drainage. Only water above this, and above the ground-water floor, drains faster or slower. |
+| `FreeDrainingRate` | 2.5 | How fast excess water leaves free-draining farmland, as a multiple of vanilla drying. 2.5 takes soaked soil to field capacity in about half a day. |
+| `PoorlyDrainedRate` | 0.5 | How fast excess water leaves farmland straight on a watertight block, as a multiple of vanilla drying. 0.5 = half speed. |
 
 Only fresh water counts. Frozen water doesn't. Salt water still harms crops as in vanilla.
+
+### Subsoil drainage
+
+The block directly under the farmland, and the one under that, decide how fast rain above field capacity drains away:
+
+| Under the farmland | Drainage | Water above field capacity |
+| --- | --- | --- |
+| Gravel or sand, with soil, more gravel or sand, or air below it | Free-draining | Leaves at `FreeDrainingRate` x vanilla: soaked soil is back to 70% in about 12 hours, so rain alone almost never waterlogs it |
+| Soil (the default), or gravel on rock with no outlet | Normal | Vanilla drying, about 25% a day |
+| Stone, ore, bricks, ceramic, metal, glass, ice or raw clay, directly under | Poorly drained | Leaves at `PoorlyDrainedRate` x vanilla: a wet spell waterlogs sooner |
+
+Below field capacity every field dries the same. Drainage never takes soil below the ground-water floor: gravel under a field beside a level channel still waterlogs. The class is rescanned with the water, every `RecheckHours` or so.
 
 ## Growing
 

@@ -484,6 +484,54 @@ static class Program
                 $"water rescans come every 3 in-game hours on average, each block 1.5-4.5 h apart so a farm's blocks don't rescan together (mean {gaps.Average():0.00} h)");
         }
 
+        Console.WriteLine("8b. Subsoil drainage");
+        {
+            var w = new IrrigationSettings();
+            var L = (Func<Vintagestory.API.Common.EnumBlockMaterial, string, BlightBlossom.Irrigation.SubsoilLayer>)BlightBlossom.Irrigation.Subsoil.Layer;
+            var C = (Func<BlightBlossom.Irrigation.SubsoilLayer, BlightBlossom.Irrigation.SubsoilLayer, BlightBlossom.Irrigation.Drainage>)BlightBlossom.Irrigation.Subsoil.Classify;
+            const BlightBlossom.Irrigation.SubsoilLayer perm = BlightBlossom.Irrigation.SubsoilLayer.Permeable, coarse = BlightBlossom.Irrigation.SubsoilLayer.Coarse, tight = BlightBlossom.Irrigation.SubsoilLayer.Watertight;
+            Check(L(Vintagestory.API.Common.EnumBlockMaterial.Gravel, "gravel-granite") == coarse && L(Vintagestory.API.Common.EnumBlockMaterial.Sand, "sand-granite") == coarse
+                  && L(Vintagestory.API.Common.EnumBlockMaterial.Stone, "rock-granite") == tight && L(Vintagestory.API.Common.EnumBlockMaterial.Brick, "claybricks") == tight
+                  && L(Vintagestory.API.Common.EnumBlockMaterial.Soil, "rawclay-blue-none") == tight && L(Vintagestory.API.Common.EnumBlockMaterial.Soil, "soil-medium-none") == perm
+                  && L(Vintagestory.API.Common.EnumBlockMaterial.Air, "air") == perm,
+                "gravel and sand are coarse; rock, bricks and raw clay are watertight; soil and air let water through");
+            Check(C(coarse, perm) == BlightBlossom.Irrigation.Drainage.Free && C(coarse, coarse) == BlightBlossom.Irrigation.Drainage.Free,
+                "gravel or sand over soil (or more gravel) drains freely");
+            Check(C(coarse, tight) == BlightBlossom.Irrigation.Drainage.Normal, "gravel on rock has no outlet: normal");
+            Check(C(tight, perm) == BlightBlossom.Irrigation.Drainage.Poor && C(tight, tight) == BlightBlossom.Irrigation.Drainage.Poor, "farmland straight on rock or clay drains poorly");
+            Check(C(perm, tight) == BlightBlossom.Irrigation.Drainage.Normal && C(perm, perm) == BlightBlossom.Irrigation.Drainage.Normal, "soil below: normal, today's behaviour");
+
+            float free = BlightBlossom.Irrigation.Subsoil.Rate(BlightBlossom.Irrigation.Drainage.Free, w), poor = BlightBlossom.Irrigation.Subsoil.Rate(BlightBlossom.Irrigation.Drainage.Poor, w);
+            Check(BlightBlossom.Irrigation.Subsoil.Rate(BlightBlossom.Irrigation.Drainage.Normal, w) == 1 && free == 2.5f && poor == 0.5f, "rates: normal 1, free 2.5, poor 0.5 of vanilla drying");
+
+            // Hour by hour, as vanilla does it: dry 1/96 an hour, floor at the ground water, then drainage.
+            float Run(float start, float floor, float rate, int hours)
+            {
+                float m = start;
+                for (int h = 0; h < hours; h++)
+                {
+                    float before = m;
+                    float after = Math.Max(floor, m - 1 / 96f);
+                    m = BlightBlossom.Irrigation.Subsoil.Drain(before, after, 1, 96, Math.Max(w.FieldCapacity, floor), rate);
+                }
+                return m;
+            }
+            int HoursTo(float start, float floor, float rate, float below) { for (int h = 0; h < 2000; h++) if (Run(start, floor, rate, h) <= below) return h; return -1; }
+            int tFree = HoursTo(1f, 0f, free, 0.71f), tNorm = HoursTo(1f, 0f, 1f, 0.71f), tPoor = HoursTo(1f, 0f, poor, 0.71f);
+            Check(tFree <= 13 && tNorm >= 27 && tPoor >= 50, $"soaked soil back to field capacity: free {tFree} h, normal {tNorm} h, poor {tPoor} h");
+            Check(HoursTo(1f, 0f, free, 0.8f) <= 9 && HoursTo(1f, 0f, poor, 0.8f) >= 36, "free-draining soil is below saturation within 9 h of a soaking; poorly drained takes over a day and a half");
+            float below = Run(0.6f, 0f, free, 10), belowN = Run(0.6f, 0f, 1f, 10);
+            Check(Math.Abs(below - belowN) < 1e-5 && Math.Abs(Run(0.6f, 0f, poor, 10) - belowN) < 1e-5, "below field capacity every subsoil dries like vanilla");
+            Check(Math.Abs(Run(1f, 0f, free, 48) - 0.7f) < 1e-4 || Run(1f, 0f, free, 48) < 0.7f, "free drainage stops at field capacity, then vanilla drying carries on");
+            Check(Math.Abs(BlightBlossom.Irrigation.Subsoil.Drain(0.95f, 0.94f, 1, 96, 0.7f, free) - 0.7f) > 0.2f && BlightBlossom.Irrigation.Subsoil.Drain(0.72f, 0.71f, 5, 96, 0.7f, free) == 0.7f,
+                "faster drainage never takes the soil below field capacity");
+            Check(Run(0.95f, 0.9f, free, 72) >= 0.9f - 1e-5 && Run(0.95f, 0.9f, free, 72) > w.FieldCapacity, "never below the ground-water floor: gravel beside a level channel still waterlogs");
+            Check(BlightBlossom.Irrigation.Subsoil.Drain(0.5f, 0.9f, 1, 96, 0.7f, poor) == 0.9f, "rain landing on dry soil isn't topped up by slow drainage");
+            Check(BlightBlossom.Irrigation.Subsoil.Drain(0.9f, 0.85f, 0, 96, 0.7f, free) == 0.85f, "no time passed: no drainage");
+            Check(w.SubsoilDrainage && ConfigLoader.Parse("{ \"Irrigation\": { \"SubsoilDrainage\": false } }").Irrigation.FieldCapacity == 0.7f
+                  && !ConfigLoader.Parse("{ \"Irrigation\": { \"SubsoilDrainage\": false } }").Irrigation.SubsoilDrainage, "on by default; an old config without the keys gets the defaults");
+        }
+
         Console.WriteLine("9. Growing well");
         {
             var g = new GrowingSettings();

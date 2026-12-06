@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Subsoil drainage**: the block under farmland now decides how fast water above field capacity (70%) drains. Gravel or sand directly under the farmland, with an outlet below it (soil, more gravel or sand, or air), is free-draining: soaked soil is back to 70% in about 12 hours, so rain alone almost never waterlogs it. Farmland straight on stone, masonry, glass, metal, ice or raw clay is poorly drained: excess water leaves at half speed and wet spells waterlog sooner. Soil underneath, or gravel on rock with no outlet, is unchanged. Drainage never goes below the ground-water floor, so gravel beside a level channel still waterlogs. Free and poor drainage show in the farmland's info panel and on the *Wet soil and waterlogging* handbook page. New settings `Irrigation.SubsoilDrainage`, `FieldCapacity`, `FreeDrainingRate` and `PoorlyDrainedRate`; existing configs pick up the defaults.
 - Handbook (*Wet soil and waterlogging*), README and mod page: the Primitive Survival advice now matches the 0.2.2 water rules. A furrow holds water level with the soil, so it works like a level channel and makes a paddy (a 10-block furrow keeps about three rows each side near 80% or more); sink it a block for a moist field. An irrigation vessel waterlogs about a 5x5 patch, not just the ring around it.
 
 ## 0.2.2

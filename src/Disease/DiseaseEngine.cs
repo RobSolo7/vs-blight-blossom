@@ -719,6 +719,16 @@ namespace BlightBlossom.Disease
             else if (st != null && st.Saturated)
                 dsc.AppendLine("<font color=\"#8fb8de\">" + Lang.Get("blightblossom:info-saturated") + "</font>");
 
+            // Subsoil drainage: only shown when it differs from plain soil.
+            if (config.Irrigation != null && config.Irrigation.SubsoilDrainage)
+            {
+                var drainage = Irrigation.Subsoil.Scan(be.Api?.World?.BlockAccessor, be.Pos);
+                if (drainage == Irrigation.Drainage.Free)
+                    dsc.AppendLine("<font color=\"#8fbf6a\">" + Lang.Get("blightblossom:info-drainage-free") + "</font>");
+                else if (drainage == Irrigation.Drainage.Poor)
+                    dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-drainage-poor") + "</font>");
+            }
+
             float ph = st == null || float.IsNaN(st.Ph) ? defaultPh : st.Ph;
             dsc.AppendLine(Lang.Get("blightblossom:info-ph", ph.ToString("0.0")));
         }

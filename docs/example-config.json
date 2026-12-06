@@ -72,7 +72,11 @@
     "MaxLevel": 0.95,
     "MaxSunken": 0.68,
     "MaxDeep": 0.47,
-    "RecheckHours": 3.0
+    "RecheckHours": 3.0,
+    "SubsoilDrainage": true,
+    "FieldCapacity": 0.7,
+    "FreeDrainingRate": 2.5,
+    "PoorlyDrainedRate": 0.5
   },
   "Growing": {
     "IdealMoistureGrowth": true,
