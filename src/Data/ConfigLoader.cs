@@ -156,7 +156,7 @@ namespace BlightBlossom.Data
             Move("clubroot", "SoilHalfLifeMonths", 18f, 12f);
             Move("clubroot", "SoilDeposit", 0.6f, 0.3f);
             Move("whiterot", "SoilHalfLifeMonths", 60f, 12f);
-            Move("whiterot", "SoilDeposit", 0.8f, 0.4f);
+            Move("whiterot", "SoilDeposit", 0.8f, 0.3f);
             Move("fusariumwilt", "BaseChance", 0.006f, 0.004f);
             Move("fusariumwilt", "SoilHalfLifeMonths", 30f, 12f);
             Move("fusariumwilt", "SoilDeposit", 0.7f, 0.3f);

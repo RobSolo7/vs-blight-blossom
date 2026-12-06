@@ -24,9 +24,16 @@ Writes:
   docs/moddb/vs-vanilla-1600.png        every crop vs vanilla, farmed well in its own climate
   build/irrigation-results.json         raw numbers
   tools/irrigation-summary.json         short summary for the in-game handbook page
-Usage:  python tools/irrigation_study.py [--quick | --draw-only]   (--draw-only rewrites the markdown and picture from build/)
+Usage:  python tools/irrigation_study.py [--quick | --draw-only | --tune crop,crop] [--no-cache]
+  --quick        3 weather seeds instead of 8
+  --draw-only    rewrite the markdown and pictures from build/irrigation-results.json
+  --tune a,b     only the given crops (and every rotation they're in): print how they do against
+                 vanilla, write nothing. For tuning a disease or bonus in seconds to minutes.
+  --no-cache     rerun vanilla too. Vanilla runs (no disease, no bonuses) are cached in
+                 build/vanilla-cache.pkl and reused while this file and the water settings are unchanged.
 """
-import json, math, os, random, re, sys
+import hashlib, json, math, os, pickle, random, re, sys
+from functools import lru_cache
 from multiprocessing import Pool
 import numpy as np
 
@@ -54,19 +61,19 @@ PATHOGENS = [p for p in load("pathogens.json")["pathogens"] if p.get("enabled", 
 FAMILIES = load("families.json")
 
 
+# Pattern lookups are cached: the simulation asks the same few crop names millions of times.
+@lru_cache(maxsize=None)
 def wild(pat, text):
     rx = "^" + re.escape(pat.lower()).replace("\\*", ".*").replace("\\?", ".") + "$"
     return re.match(rx, text.lower()) is not None
 
 
+@lru_cache(maxsize=None)
 def family_of(crop):
     for f in FAMILIES["families"]:
         if any(wild(p, crop) for p in f["patterns"]):
             return f["code"]
     return None
-
-
-from functools import lru_cache
 
 
 @lru_cache(maxsize=None)
@@ -301,6 +308,7 @@ WATER = model_settings()
 GROW = model_settings("GrowingSettings")
 
 
+@lru_cache(maxsize=None)
 def band_of(crop):
     """Ideal moisture band (families.json): crop patterns first, then the family."""
     for pat, b in FAMILIES.get("idealMoisture", {}).items():
@@ -313,6 +321,7 @@ def band_of(crop):
     return None
 
 
+@lru_cache(maxsize=None)
 def temp_band_of(crop):
     """Ideal air temperature (families.json idealTemp): crop patterns first, then the family."""
     for pat, b in FAMILIES.get("idealTemp", {}).items():
@@ -325,6 +334,7 @@ def temp_band_of(crop):
     return None
 
 
+@lru_cache(maxsize=None)
 def order_effect(prev_fam, fam):
     """families.json "after": extra produce for a crop of fam right after one of prev_fam (CropRegistry.OrderEffect)."""
     if prev_fam is None or fam is None or prev_fam == fam:
@@ -480,6 +490,8 @@ KERNELS = {p["code"]: kernel(max(0, p.get("neighbourRadius", 1)), p.get("neighbo
 def pressure(src, code):
     """Neighbour pressure on every block from a severity grid (0 where not spreading)."""
     out = np.zeros((N, N))
+    if not src.any():
+        return out
     for (dx, dz), w in KERNELS[code].items():
         xs, xd = (slice(0, N - dx), slice(dx, N)) if dx >= 0 else (slice(-dx, N), slice(0, N + dx))
         zs, zd = (slice(0, N - dz), slice(dz, N)) if dz >= 0 else (slice(-dz, N), slice(0, N + dz))
@@ -832,6 +844,54 @@ def mixed_grid(design):
     return np.array([[design[r] for _ in range(N)] for r in range(N)], dtype=object)
 
 
+VANILLA_CACHE = os.path.join(ROOT, "build", "vanilla-cache.pkl")
+
+
+def vanilla_fingerprint():
+    """Vanilla runs depend only on this file's model and the water settings (no disease, no bonuses)."""
+    src = open(os.path.abspath(__file__), encoding="utf-8").read()
+    return hashlib.sha256((src + json.dumps(WATER, sort_keys=True) + np.__version__).encode()).hexdigest()
+
+
+def pool_map(fn, jobs, is_vanilla):
+    """Pool.map over jobs, taking vanilla ones from the cache when the vanilla model is unchanged."""
+    use = "--no-cache" not in sys.argv
+    fp = vanilla_fingerprint()
+    cache = {}
+    if use and os.path.exists(VANILLA_CACHE):
+        try:
+            with open(VANILLA_CACHE, "rb") as f:
+                saved = pickle.load(f)
+            if saved.get("fp") == fp:
+                cache = saved["res"]
+        except Exception:
+            cache = {}
+    key = lambda j: repr((fn.__name__, j))
+    todo = [j for j in jobs if not (use and is_vanilla(j) and key(j) in cache)]
+    print(f"{fn.__name__}: {len(jobs) - len(todo)} vanilla runs from the cache, {len(todo)} to run", flush=True)
+    with Pool() as pool:
+        done = dict(zip(map(key, todo), pool.map(fn, todo, chunksize=4)))
+    new = {k: r for j in todo if is_vanilla(j) for k, r in [(key(j), done[key(j)])]}
+    if new:
+        cache.update(new)
+        os.makedirs(os.path.dirname(VANILLA_CACHE), exist_ok=True)
+        with open(VANILLA_CACHE, "wb") as f:
+            pickle.dump(dict(fp=fp, res=cache), f)
+    return [done[key(j)] if key(j) in done else cache[key(j)] for j in jobs]
+
+
+def tune_report(only, table, mixed, vanilla):
+    """--tune: each chosen crop at home, grown alone and in its best rotation, and its best anywhere."""
+    print(f"\n{'crop':<11}{'home':<11}{'alone':>7}{'best at home':>14}{'best anywhere':>15}  where")
+    for crop in sorted(only):
+        home = CROPS[crop]
+        alone = max(v["yield_pct"] for v in table[crop].values()) / vanilla[crop]["yield_pct"]
+        entries = [(clim, t) for clim, m in mixed.items() for t in m["trials"] if crop in t["crop"] and t["crop"][crop].get("vs")]
+        at_home = max((t["crop"][crop]["vs"] for clim, t in entries if clim == home), default=0)
+        clim, t = max(entries, key=lambda e: e[1]["crop"][crop]["vs"])
+        print(f"{crop:<11}{home:<11}{alone:>6.2f}x{at_home:>13.2f}x{t['crop'][crop]['vs']:>14.2f}x  {CLIMATES[clim]['name']}: {' > '.join(t['crops'])}")
+
+
 def main():
     global VANILLA
     if "--draw-only" in sys.argv:
@@ -845,10 +905,14 @@ def main():
         return
     quick = "--quick" in sys.argv
     seeds = list(range(3 if quick else 8))
-    jobs = [(lay, crop, clim, s, tog, van) for crop, clim in CROPS.items() for lay in LAYOUTS for s in seeds
-            for tog in (False, True) for van in (False, True)]
-    with Pool() as pool:
-        res = pool.map(run_one, jobs, chunksize=4)
+    only = None
+    if "--tune" in sys.argv:
+        only = {c.strip() for c in sys.argv[sys.argv.index("--tune") + 1].split(",")}
+        unknown = only - set(CROPS)
+        assert not unknown, f"unknown crops: {unknown}"
+    jobs = [(lay, crop, clim, s, tog, van) for crop, clim in CROPS.items() if not only or crop in only
+            for lay in LAYOUTS for s in seeds for tog in (False, True) for van in (False, True)]
+    res = pool_map(run_one, jobs, lambda j: j[5])
 
     agg, vagg = {}, {}
     for lay, crop, clim, s, tog, van, units, deaths, inf, hv in res:
@@ -860,7 +924,7 @@ def main():
     ideal = 100 * ideal_units("temperate", 0, SEASONS)
     # Vanilla yardstick: the best vanilla layout for each crop (vanilla water rule, no disease, no bonuses).
     vanilla = {}
-    for crop in CROPS:
+    for crop in (c for c in CROPS if not only or c in only):
         best = max(LAYOUTS, key=lambda k: sum(vagg[(crop, k)]))
         vanilla[crop] = dict(layout=best, yield_pct=round(100 * sum(vagg[(crop, best)]) / len(vagg[(crop, best)]) / ideal, 1))
     tables = {False: {}, True: {}}
@@ -873,14 +937,17 @@ def main():
     table = {crop: {lay: dict(yield_pct=round((tables[False][crop][lay]["yield_pct"] + tables[True][crop][lay]["yield_pct"]) / 2, 1),
                               dead_per_season=round((tables[False][crop][lay]["dead_per_season"] + tables[True][crop][lay]["dead_per_season"]) / 2, 1),
                               each=tables[False][crop][lay]["yield_pct"], together=tables[True][crop][lay]["yield_pct"])
-                    for lay in LAYOUTS} for crop in CROPS}
-    for crop in CROPS:
+                    for lay in LAYOUTS} for crop in CROPS if crop in tables[False]}
+    for crop in table:
         for lay in LAYOUTS:
             table[crop][lay]["vs_vanilla"] = round(table[crop][lay]["yield_pct"] / vanilla[crop]["yield_pct"], 2)
 
     # Mixed field: four-quadrant rotations, each on the even field that suits its crops.
     VANILLA = vanilla
-    mixed = run_mixed(seeds)
+    mixed = run_mixed(seeds, only)
+    if only:
+        tune_report(only, table, mixed, vanilla)
+        return
 
     os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
     with open(os.path.join(ROOT, "build", "irrigation-results.json"), "w") as f:
@@ -1105,22 +1172,23 @@ def crop_stats(rot, van, n):
     return out
 
 
-def run_mixed(seeds):
-    """Every trial rotation on its own field, the same crops never moved, and vanilla (its best layout)."""
+def run_mixed(seeds, only=None):
+    """Every trial rotation on its own field, the same crops never moved, and vanilla (its best layout).
+    only: just the rotations containing one of these crops (--tune)."""
+    trials_of = {clim: [t for t in trials if not only or only & set(t["crops"])] for clim, trials in TRIALS.items()}
     jobs, van_keys = [], set()
-    for clim, trials in TRIALS.items():
+    for clim, trials in trials_of.items():
         for t in trials:
             jobs += [(clim, t["crops"], t["layout"], s, tog, mode, sc) for s in seeds for tog in (False, True)
                      for mode in ("rotated", "unrotated") for sc in SCENARIOS]
             van_keys.add((clim, tuple(t["crops"])))
     jobs += [(clim, list(crops), lay, s, tog, "vanilla", sc) for clim, crops in sorted(van_keys) for lay in VANILLA_LAYOUTS
              for s in seeds for tog in (False, True) for sc in SCENARIOS]
-    with Pool() as pool:
-        res = pool.map(_mixed_job, jobs, chunksize=4)
+    res = pool_map(_mixed_job, jobs, lambda j: j[5] == "vanilla")
     ideal = 100 * ideal_units("temperate", 0, SEASONS)
     n = 2 * len(seeds)
     out = {}
-    for clim, trials in TRIALS.items():
+    for clim, trials in trials_of.items():
         rows = []
         for t in trials:
             key = tuple(t["crops"])

@@ -55,7 +55,7 @@
       "soilBorne": true,
       "soilWeight": 0.7,
       "soilHalfLifeMonths": 12,
-      "soilDeposit": 0.4,
+      "soilDeposit": 0.3,
       "spillToNeighbours": 0.15,
       "floodHalfLifeMonths": 1,
       "bait": { "items": [ "game:vegetable-onion", "*:vegetable-garlic*", "*:vegetable-leek*", "*:vegetable-shallot*" ], "kill": 0.6 },

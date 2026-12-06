@@ -438,12 +438,12 @@ static class Program
             var d022 = ConfigLoader.Parse("{ \"ConfigVersion\": 4, \"Pathogens\": { \"clubroot\": { \"BaseChance\": 0.006, \"SoilHalfLifeMonths\": 18, \"SoilDeposit\": 0.6 }, \"whiterot\": { \"SoilHalfLifeMonths\": 60, \"SoilDeposit\": 0.8 }, \"fusariumwilt\": { \"BaseChance\": 0.01, \"SoilHalfLifeMonths\": 30, \"SoilDeposit\": 0.7 } } }").Pathogens;
             var softDefs = JsonConvert.DeserializeObject<PathogensFile>(File.ReadAllText(Path.Combine(cfgDir, "pathogens.json"))).Pathogens;
             var club = softDefs.First(p => p.Code == "clubroot"); var rot = softDefs.First(p => p.Code == "whiterot"); var wilt = softDefs.First(p => p.Code == "fusariumwilt");
-            Check(club.SoilHalfLifeMonths == 12 && club.SoilDeposit == 0.3f && club.BaseChance == 0.004f && rot.SoilHalfLifeMonths == 12 && rot.SoilDeposit == 0.4f
+            Check(club.SoilHalfLifeMonths == 12 && club.SoilDeposit == 0.3f && club.BaseChance == 0.004f && rot.SoilHalfLifeMonths == 12 && rot.SoilDeposit == 0.3f
                   && wilt.SoilHalfLifeMonths == 12 && wilt.SoilDeposit == 0.3f && wilt.BaseChance == 0.004f
                   && rot.FloodHalfLifeMonths < rot.SoilHalfLifeMonths && wilt.FloodHalfLifeMonths < wilt.SoilHalfLifeMonths,
                 "clubroot, white rot and Fusarium wilt fade in about a year; flooding still clears white rot and wilt faster");
             Check((float)d022["clubroot"]["SoilHalfLifeMonths"] == 12f && (float)d022["clubroot"]["SoilDeposit"] == 0.3f && (float)d022["clubroot"]["BaseChance"] == 0.004f
-                  && (float)d022["whiterot"]["SoilHalfLifeMonths"] == 12f && (float)d022["whiterot"]["SoilDeposit"] == 0.4f
+                  && (float)d022["whiterot"]["SoilHalfLifeMonths"] == 12f && (float)d022["whiterot"]["SoilDeposit"] == 0.3f
                   && (float)d022["fusariumwilt"]["SoilHalfLifeMonths"] == 12f && (float)d022["fusariumwilt"]["BaseChance"] == 0.01f,
                 "0.2.2 config: the three soil diseases move to the softer defaults; a player's own value is kept");
 
