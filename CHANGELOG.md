@@ -2,7 +2,7 @@
 
 ## 0.2.3
 
-- New block, **Dike** (1 or 2 deep): sloped earth banks for a channel. Dig the channel, fill it with water, and place the dike at soil level over the water. It only changes how the channel looks: the water waters the field as usual. Crafted from soil stacked above a shovel in one column (one soil per block of depth), and the banks take the look of the soil used.
+- New block, **Dike** (1 or 2 deep): sloped earth banks for a channel, carved out of a solid-looking block. Dig the channel, fill it with water, and place the dike at soil level over the water. Dikes join up like fences: around corners, at T-junctions and crossroads, closing off a dead end, and opening onto a dug channel. It only changes how the channel looks: the water waters the field as usual. The banks are the hit box and the middle is open, so a bucket reaches the water. Use 3 planks on a straight dike to lay a **crossing** to walk over; break it to take the planks back up. Crafted from soil stacked above a shovel in one column (one soil per block of depth), and the banks take the look of the soil used.
 - Handbook (*Wet soil and waterlogging*), README and mod page: the Primitive Survival advice now matches the 0.2.2 water rules. A furrow holds water level with the soil, so it works like a level channel and makes a paddy (a 10-block furrow keeps about three rows each side near 80% or more); sink it a block for a moist field. An irrigation vessel waterlogs about a 5x5 patch, not just the ring around it.
 
 ## 0.2.2

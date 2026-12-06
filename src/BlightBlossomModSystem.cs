@@ -59,6 +59,8 @@ namespace BlightBlossom
         {
             this.api = api;
             Config = LoadConfig(api);
+            api.RegisterBlockClass("BlightBlossom.BlockDike", typeof(Dike.BlockDike));
+            api.RegisterBlockClass("BlightBlossom.BlockDikeCrossing", typeof(Dike.BlockDikeCrossing));
 
             lock (liveLock)
             {

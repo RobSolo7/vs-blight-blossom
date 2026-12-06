@@ -595,6 +595,36 @@ static class Program
                 "warning links to the handbook pages");
         }
 
+        Console.WriteLine("10b. Dike");
+        {
+            string assets = Path.Combine(root, "resources/assets/blightblossom");
+            var dike = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(assets, "blocktypes/dike.json")));
+            var crossing = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(assets, "blocktypes/dikecrossing.json")));
+            string[] States(Newtonsoft.Json.Linq.JObject b, string group) =>
+                b["variantgroups"].First(g => (string)g["code"] == group)["states"].Select(s => (string)s).ToArray();
+            var conns = States(dike, "conn");
+            Check(conns.Length == 15 && conns.Distinct().Count() == 15, $"15 joining patterns ({conns.Length})");
+            var missing = new[] { "1", "2" }.SelectMany(d => conns.Select(c => $"dike-{d}-{c}")
+                .Concat(States(crossing, "conn").Select(c => $"dikecrossing-{d}-{c}")))
+                .Where(n => !File.Exists(Path.Combine(assets, "shapes/block/dike", n + ".json"))).ToList();
+            Check(missing.Count == 0, "a shape for every dike and crossing variant" + (missing.Count > 0 ? ": missing " + string.Join(", ", missing) : ""));
+
+            bool OverCentre(Vintagestory.API.MathTools.Cuboidf c) => c.X2 > 5f / 16 && c.X1 < 11f / 16 && c.Z2 > 5f / 16 && c.Z1 < 11f / 16;
+            Check(conns.All(c => !BlightBlossom.Dike.BlockDike.BankBoxes(c, 1).Any(OverCentre)), "hit boxes leave the middle open for a bucket, every pattern");
+            var ns = BlightBlossom.Dike.BlockDike.BankBoxes("ns", 1);
+            Check(!ns.Any(c => c.X2 > 5f / 16 && c.X1 < 11f / 16), "straight dike: the whole channel is open, banks are hit boxes");
+            Check(BlightBlossom.Dike.BlockDike.BankBoxes("nswe", 1).Length == 4 && BlightBlossom.Dike.BlockDike.BankBoxes("n", 1).Length == 7,
+                "crossroads keeps only its 4 corners, a dead end closes 3 sides");
+
+            var recipes = Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(Path.Combine(assets, "recipes/grid/dike.json")));
+            var soils = new[] { "verylow", "low", "medium", "compost", "high" };
+            var outputs = recipes.Select(r => (string)r["output"]["code"]).ToList();
+            Check(recipes.Count == 10 && new[] { "1", "2" }.All(d => soils.All(s => outputs.Contains($"blightblossom:dike-{d}-{s}-ns"))),
+                "a recipe for each depth and soil");
+            Check(recipes.All(r => ((string)r["ingredientPattern"]).Count(ch => ch == 'S') == int.Parse(((string)r["output"]["code"]).Split('-')[1])),
+                "one soil per block of depth");
+        }
+
         Console.WriteLine("11. Harmony patch targets");
         var asm = typeof(BlightBlossom.BlightBlossomModSystem).Assembly;
         foreach (var t in asm.GetTypes().Where(t => t.GetCustomAttributes<HarmonyPatch>().Any()))
