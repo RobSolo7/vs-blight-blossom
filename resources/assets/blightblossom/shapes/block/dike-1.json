@@ -1,0 +1,304 @@
+{
+  "editor": {
+    "allAngles": true
+  },
+  "textureWidth": 16,
+  "textureHeight": 16,
+  "textures": {},
+  "elements": [
+    {
+      "name": "WestLip",
+      "from": [
+        0.0,
+        14.0,
+        0.0
+      ],
+      "to": [
+        2.5,
+        16.0,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bank",
+          "uv": [
+            0.0,
+            0,
+            2.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "north": {
+          "texture": "#bank",
+          "uv": [
+            0.0,
+            0,
+            2.5,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#bank",
+          "uv": [
+            0.0,
+            0,
+            2.5,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "name": "EastLip",
+      "from": [
+        13.5,
+        14.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "texture": "#bank",
+          "uv": [
+            13.5,
+            0,
+            16.0,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "north": {
+          "texture": "#bank",
+          "uv": [
+            13.5,
+            0,
+            16.0,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#bank",
+          "uv": [
+            13.5,
+            0,
+            16.0,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "name": "WestBank0",
+      "from": [
+        4.0,
+        -4.0,
+        0.0
+      ],
+      "to": [
+        5.0,
+        12.0,
+        16.0
+      ],
+      "rotationOrigin": [
+        5.0,
+        -4.0,
+        8.0
+      ],
+      "rotationZ": 14.744,
+      "faces": {
+        "east": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0.0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0.0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0,
+            16,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "WestBank1",
+      "from": [
+        4.0,
+        12.0,
+        0.0
+      ],
+      "to": [
+        5.0,
+        15.6469,
+        16.0
+      ],
+      "rotationOrigin": [
+        5.0,
+        -4.0,
+        8.0
+      ],
+      "rotationZ": 14.744,
+      "faces": {
+        "east": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            12.3531172956115,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            12.3531172956115,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0,
+            16,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "EastBank0",
+      "from": [
+        11.0,
+        -4.0,
+        0.0
+      ],
+      "to": [
+        12.0,
+        12.0,
+        16.0
+      ],
+      "rotationOrigin": [
+        11.0,
+        -4.0,
+        8.0
+      ],
+      "rotationZ": -14.744,
+      "faces": {
+        "east": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0.0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0.0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0,
+            16,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "EastBank1",
+      "from": [
+        11.0,
+        12.0,
+        0.0
+      ],
+      "to": [
+        12.0,
+        15.6469,
+        16.0
+      ],
+      "rotationOrigin": [
+        11.0,
+        -4.0,
+        8.0
+      ],
+      "rotationZ": -14.744,
+      "faces": {
+        "east": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            12.3531172956115,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            12.3531172956115,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#bank",
+          "uv": [
+            0,
+            0,
+            16,
+            1.0
+          ]
+        }
+      }
+    }
+  ]
+}
