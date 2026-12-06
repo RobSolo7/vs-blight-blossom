@@ -37,6 +37,11 @@ namespace BlightBlossom.Disease
         /// <summary>Planted after a different family (break-crop effect); after a legume; harvests of this family in a row since.</summary>
         public bool Rotated, AfterLegume;
         public int Repeats;
+        /// <summary>How well the air temperature suited the crop, summed over its stages (each -1..1), and how many stages that covers.</summary>
+        public float ClimateSum;
+        public int ClimateStages;
+        /// <summary>Crop order effect for following the previous family (families.json "after"), set at planting.</summary>
+        public float Order;
 
         // Soil's crop history
         /// <summary>Family of the last crop this farmland grew, how many in a row, and what came before that run.</summary>
@@ -46,13 +51,19 @@ namespace BlightBlossom.Disease
 
         public bool HasBand => !float.IsNaN(IdealMin);
 
+        /// <summary>This crop's harvest already left its nutrients in the soil (not saved: a harvest is instant).</summary>
+        public bool NutrientsReturned;
+
         /// <summary>A crop of this kind goes in: record it, and work out its rotation from the soil's history.</summary>
-        public void Planted(string cropType, string family, float idealMin, float idealMax)
+        public void Planted(string cropType, string family, float idealMin, float idealMax, float order = 0)
         {
+            Order = PrevFamily != null && family != null && PrevFamily != family ? order : 0;
             CropType = cropType; CropFamily = family;
             IdealMin = idealMin; IdealMax = idealMax;
+            NutrientsReturned = false;
             Stages = 0; IdealStages = 0;
             Rotated = false; AfterLegume = false; Repeats = 0;
+            ClimateSum = 0; ClimateStages = 0;
             if (family == null || PrevFamily == null) return;
             if (PrevFamily != family)
             {
@@ -68,6 +79,9 @@ namespace BlightBlossom.Disease
         }
 
         /// <summary>The plant here is gone (harvested, broken or dead): add it to the soil's history.</summary>
+        /// <summary>Earlier crops of this family in a row on this farmland (soil fatigue); 0 after a different family.</summary>
+        public int Fatigue => CropFamily != null && PrevFamily == CropFamily ? FamilyRun : 0;
+
         public void RecordCropHistory()
         {
             if (CropFamily == null) return;
@@ -140,6 +154,8 @@ namespace BlightBlossom.Disease
             IdealMin = float.NaN; IdealMax = float.NaN;
             Stages = 0; IdealStages = 0;
             Rotated = false; AfterLegume = false; Repeats = 0;
+            ClimateSum = 0; ClimateStages = 0; Order = 0;
+            NutrientsReturned = false;
         }
 
         public void SetSeverity(float s)
@@ -187,6 +203,8 @@ namespace BlightBlossom.Disease
                 if (Rotated) t.SetBool("ro", true);
                 if (AfterLegume) t.SetBool("al", true);
                 if (Repeats > 0) t.SetInt("rp", Repeats);
+                if (ClimateStages > 0) { t.SetFloat("cs", ClimateSum); t.SetInt("cn", ClimateStages); }
+                if (Order != 0) t.SetFloat("oe", Order);
             }
             if (PrevFamily != null)
             {
@@ -234,6 +252,9 @@ namespace BlightBlossom.Disease
             Rotated = t.GetBool("ro");
             AfterLegume = t.GetBool("al");
             Repeats = t.GetInt("rp");
+            ClimateSum = t.GetFloat("cs");
+            ClimateStages = t.GetInt("cn");
+            Order = t.GetFloat("oe");
             PrevFamily = t.GetString("pf");
             FamilyRun = t.GetInt("fr");
             RunAfterBreak = t.GetBool("rb");

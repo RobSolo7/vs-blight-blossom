@@ -18,6 +18,27 @@ namespace BlightBlossom.Data
 
         /// <summary>Farmland moisture band (min, max, 0-1) the family grows best in. Null = no preference.</summary>
         public float[] IdealMoisture;
+
+        /// <summary>
+        /// Nutrients (keys "N", "P", "K", on vanilla's 0-100 farmland scale) a ripe crop of this
+        /// family leaves in the soil when harvested, released slowly like fertiliser. Legumes fix
+        /// nitrogen from the air in their root nodules. Null = none.
+        /// </summary>
+        public Dictionary<string, float> NutrientReturn;
+
+        /// <summary>
+        /// Air temperature band (min, max, degrees C) the family yields best in over its growing
+        /// stages. Inside it: up to Growing.ClimateBonus more produce; further outside: less, up to
+        /// Growing.ClimatePenalty. Null = no preference.
+        /// </summary>
+        public float[] IdealTemp;
+
+        /// <summary>
+        /// The crop order: family code of the previous crop on the farmland -> extra produce for
+        /// this family's first crop after it (0.15 = +15%, negative = worse). Legumes before a
+        /// hungry grain, a grain before roots, and so on. Scaled by Growing.OrderMultiplier.
+        /// </summary>
+        public Dictionary<string, float> After;
     }
 
     public class FamiliesFile
@@ -26,6 +47,9 @@ namespace BlightBlossom.Data
 
         /// <summary>Crop patterns whose ideal moisture differs from their family's, e.g. rice.</summary>
         public Dictionary<string, float[]> IdealMoisture = new Dictionary<string, float[]>();
+
+        /// <summary>Crop patterns whose ideal temperature differs from their family's, e.g. peas among the legumes.</summary>
+        public Dictionary<string, float[]> IdealTemp = new Dictionary<string, float[]>();
 
         /// <summary>Crop patterns that should never get diseases (e.g. medicinal plants).</summary>
         public string[] Exclude = new string[0];
@@ -72,6 +96,25 @@ namespace BlightBlossom.Data
         /// <summary>At or above this pH, infection chance is multiplied by WorsenMul (lime makes it worse, e.g. take-all).</summary>
         public float WorsenAbove = 99;
         public float WorsenMul = 1;
+    }
+
+    /// <summary>
+    /// Suicide germination: right-click empty farmland with one of these and the disease's resting
+    /// spores sense a host that isn't there, wake up and starve. Real growers bait white rot with
+    /// onion waste or garlic extract on fallow ground. Only works when the soil suits the disease
+    /// (its temperature and moisture window), scaled by how well it suits it.
+    /// </summary>
+    public class BaitDef
+    {
+        /// <summary>
+        /// Item codes (wildcards allowed). Empty = no bait. An array, not a list: the config loader
+        /// reuses existing collections, and a list would grow by the saved items on every load.
+        /// </summary>
+        public string[] Items = new string[0];
+        /// <summary>Share of this disease in the soil one use kills (0-1), in ideal conditions.</summary>
+        public float Kill = 0;
+
+        [JsonIgnore] public bool Enabled => Kill > 0 && Items != null && Items.Length > 0;
     }
 
     public class PathogenDef
@@ -128,6 +171,16 @@ namespace BlightBlossom.Data
 
         /// <summary>Extra infection multiplier when the farmland is waterlogged (saturated for days on end).</summary>
         public float WaterloggedMul = 1;
+
+        /// <summary>
+        /// Half-life of soil inoculum (in-game months) while the farmland is waterlogged, if shorter
+        /// than the usual one: flooding a fallow field drowns the resting spores (white rot sclerotia,
+        /// Fusarium wilt). 0 = flooding doesn't help.
+        /// </summary>
+        public float FloodHalfLifeMonths = 0;
+
+        /// <summary>Items that bait this disease out of empty farmland (see <see cref="BaitDef"/>).</summary>
+        public BaitDef Bait = new BaitDef();
 
         /// <summary>Extra infection multiplier when farmland nitrogen is above 75% (lush growth).</summary>
         public float HighNitrogenMul = 1;

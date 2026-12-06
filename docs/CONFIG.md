@@ -33,10 +33,14 @@ Values written as 0–1 are fractions: `0.25` means 25%.
 | A modded crop isn't getting diseases | add it under `Crops.ExtraFamilyPatterns` (see [MODDED_CROPS.md](MODDED_CROPS.md)) |
 | Waterlogging only from standing water, not long rain | `Disease.WaterloggedAfterDays` to `6` |
 | No waterlogging at all | `Disease.WaterloggedAbove` to `1.1` |
-| No harvest bonuses (disease only takes away) | `Growing.IdealMoistureBonus`, `Growing.RotationBonus` and `Growing.AfterLegumeBonus` to `0` |
+| No harvest bonuses (disease only takes away) | `Growing.MaxHarvestBonus` to `0` |
+| No soil fatigue (the same crop forever costs nothing but disease) | `Growing.FatigueStep` to `0` |
+| Region doesn't matter beyond vanilla's heat and cold | `Growing.ClimateBonus` and `Growing.ClimatePenalty` to `0` |
+| Any order of crops is as good as another | `Growing.OrderMultiplier` to `0` |
+| Legumes don't fertilise the soil (vanilla) | `Growing.NutrientReturnMultiplier` to `0` |
 | Vanilla growth speed (wetter is always faster) | `Growing.IdealMoistureGrowth` to `false` |
 | Vanilla water (any water block wets a 7x7 square on its level) | `Irrigation.RealisticWater` to `false` |
-| Water that reaches further | `Irrigation.Reach` to `1.2` |
+| Water that reaches less far (narrower even fields, the 0.2.0 feel) | `Irrigation.Reach` to `0.85`, `Irrigation.Strength` to `3` and `Irrigation.MaxDistance` to `4` |
 | Less visual noise | `Visuals.ParticleAmount` to `0.5`, or `Visuals.Particles` to `false` |
 
 ---
@@ -116,19 +120,19 @@ Rules for rare seed strains found on wild crops. The strain types themselves are
 
 How water in the ground keeps farmland moist. Replaces vanilla's rule, where any still water block on the same level wets everything within 3 blocks (diagonals included) the same, whatever its size or height.
 
-Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`), using real distance. The total turns into moisture as `1 - e^(-total)`, capped by how high the water sits. So water adds up: a long channel waters a strip, a single block only its neighbours. With the defaults, a long channel with its water a block below the soil gives 74% beside it, 51% two blocks away and 24% three away; a single block level with the soil gives 57% beside it and 23% two away.
+Every water block within `MaxDistance` adds `Strength` x e^(-distance / `Reach`), using real distance. The total turns into moisture as `1 - e^(-total)`, capped by how high the water sits. So water adds up: a long channel waters a wide strip, a single block only a little. Soil water moves sideways over metres, so with the defaults a field between two long channels 10 blocks apart sits at one even moisture, set by how deep the water is: about 90% with the water level with the soil (a paddy), 64-66% a block below (a moist field, near field capacity) and 44-46% two below (a drained field, topped up by rain). One channel on its own gives 65% beside it, 60% four blocks away and 45% eight away. A single block level with the soil gives 27% beside it. See [IRRIGATION.md](IRRIGATION.md) for which field suits which crops.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `RealisticWater` | true | Use this water model. false = vanilla. |
-| `Strength` | 3.0 | How much each water block adds. |
-| `Reach` | 0.85 | How quickly a water block's effect fades, in blocks. Higher reaches further. |
-| `MaxDistance` | 4 | Furthest a water block can wet farmland, in blocks. |
+| `Strength` | 0.4 | How much each water block adds. |
+| `Reach` | 5 | How quickly a water block's effect fades, in blocks. Higher reaches further. |
+| `MaxDistance` | 8 | Furthest a water block can wet farmland, in blocks. |
 | `MaxRaised` | 1.0 | Highest moisture from water above the farmland (a raised pond or canal). |
 | `MaxLevel` | 0.95 | Highest moisture from water level with the farmland: the water table is in the root zone, so it can waterlog. |
-| `MaxSunken` | 0.8 | Highest moisture from water one block below: moist but drained. |
-| `MaxDeep` | 0.45 | Highest moisture from water two blocks below: capillary rise only. |
-| `RecheckHours` | 1 | In-game hours between rescans of the water around a farmland block. |
+| `MaxSunken` | 0.68 | Highest moisture from water one block below: moist but drained. |
+| `MaxDeep` | 0.47 | Highest moisture from water two blocks below: capillary rise only. |
+| `RecheckHours` | 3 | In-game hours between rescans of the water around a farmland block, on average: each block waits a random 50-150% of it, so a farm's blocks don't all rescan at once. New or drained water nearby takes about this long to show, as a real water table takes hours to respond. Raise it if big farms cause lag: each rescan reads every block within `MaxDistance`. |
 
 Only fresh water counts. Frozen water doesn't. Salt water still harms crops as in vanilla.
 
@@ -144,9 +148,19 @@ Each crop has an ideal moisture band, set per family (and for a few crops, such 
 | `DroughtSlowdown` | 0.2 | Growth lost per 10 points of moisture below the band (0.2 = 20% slower). |
 | `WaterloggedGrowth` | 0.5 | Growth speed while waterlogged, for crops whose band stops short of saturation (everything but rice). Brief soaking after rain does no harm. |
 | `MinGrowth` | 0.25 | Slowest a crop grows from too much or too little water. Below 10% moisture vanilla still stops growth. |
-| `IdealMoistureBonus` | 0.25 | Extra produce for a plant that spent every growth stage in its band. Half the time, half the bonus. |
-| `RotationBonus` | 0.2 | Extra produce for a crop that follows a different family on that farmland. Halves each time the same family is grown again. |
-| `AfterLegumeBonus` | 0.1 | Further bonus when the previous family was legumes. |
+| `IdealMoistureBonus` | 0 | Extra produce for a plant that spent every growth stage in its band. 0: being in the band is the norm. |
+| `OutOfBandYieldLoss` | 0.2 | Produce lost by a plant that spent every growth stage outside its band. Half the time, half the loss. |
+| `RotationBonus` | 0.1 | Extra produce for a crop that follows a different family on that farmland. Halves each time the same family is grown again. |
+| `AfterLegumeBonus` | 0 | Further bonus when the previous family was legumes. 0: the crop order below covers legumes. |
+| `OrderMultiplier` | 1 | Multiplies the crop order: `after` per family in `families.json`, the extra (or lost) produce for a crop that follows a given family. A legume before a grain, brassica, squash, pepper or cassava is +15%; a grain before roots, onions, flax or sunflower +10%; sunflower after legumes, or beans after onions, -10%. 0 = any order is as good. |
+| `FatigueStep` | 0.1 | Soil fatigue: produce lost per earlier crop of the same family in a row on that farmland (the second -10%, the third -20%...). A crop of another family resets it. |
+| `FatigueMax` | 0.4 | Most soil fatigue can cost. |
+| `ClimateBonus` | 0.1 | Region: extra produce for a crop whose growth stages all fell in its ideal air temperature (`idealTemp` per family, and for some crops, in `families.json`). |
+| `ClimatePenalty` | 0.2 | Produce lost by a crop whose stages all fell far outside its ideal temperature. |
+| `ClimateFade` | 4 | Degrees outside the ideal temperature at which a stage stops counting for the crop; at twice this it counts fully against. |
+| `MaxHarvestBonus` | 0.4 | Most all of the above can add together (0.4 = +40%). |
+| `MaxHarvestLoss` | 0.6 | Most all of the above can take away together (disease losses come on top). |
+| `NutrientReturnMultiplier` | 1 | Multiplies the nutrients a ripe harvest leaves in the soil: `nutrientReturn` per family in `families.json`. Legumes (soybean, peanut, licorice, modded beans and peas) leave 15 nitrogen, as their root nodules fix it from the air. It goes into the soil's slow-release pool like fertiliser and seeps in over about a month. 0 = off (vanilla legumes add nothing). |
 
 Bonuses add to produce, never seeds, and stack with strain yield. The info panel shows a crop's band, whether it's in it, and the bonus earned so far.
 
@@ -198,6 +212,8 @@ One entry per disease, filled in with the mod's values. The disease codes are li
 | `SpillToNeighbours` | Share of that which also goes into the four neighbouring blocks. |
 | `HostSpecific` | true = sick neighbours only pass it to the same crop (rusts are specialised: wheat rust doesn't infect maize). Soil and background infection are unaffected. |
 | `WaterloggedMul` | Chance multiplier on waterlogged soil. Below 1 means flooding helps (rice blast). |
+| `FloodHalfLifeMonths` | Half-life (months) of this disease in the soil while the farmland is waterlogged, if shorter than `SoilHalfLifeMonths`: flooding a fallow field drowns it. 0 = flooding doesn't help. White rot 1, Fusarium wilt 2. |
+| `Bait` | `Items` (item codes, wildcards allowed) and `Kill` (0-1): right-click empty farmland with one of the items and `Kill` of this disease in the soil dies, less when the soil's temperature or moisture suit it poorly. White rot: onion, garlic, leek, shallot, 0.6. `Kill` 0 turns it off. |
 | `HighNitrogenMul` | Chance multiplier on very rich (high-nitrogen) soil. |
 | `Trigger` | The weather window: `TempMin` and `TempMax` (°C), `MoistureMin` and `MoistureMax` (0–1), `MaxStage` (only the first N growth stages, 0 = all). `MoistureSource` says which moisture: `"soil"` (farmland moisture, for root and stem diseases) or `"air"` (damp weather: the region's yearly rainfall plus rain in the last two days, for leaf diseases; watering doesn't change it). |
 | `Ph` | Lime effects: at or above `SuppressAbove`, the chance is multiplied by `InfectionMul`. At or above `WorsenAbove`, it's multiplied by `WorsenMul` (lime making a disease worse). At or above `FastDecayAbove`, soil disease clears `DecayMul` times faster (no disease uses this by default). 99 = no effect. |
@@ -234,7 +250,7 @@ One entry per strain type: resistant, hardy, bountiful, heirloom.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `LogCropAssignments` | true | Write which crops landed in which family to the server log at startup. |
-| `ConfigVersion` | 3 | Used by the mod to update older files. Don't change it. |
+| `ConfigVersion` | 4 | Used by the mod to update older files. Don't change it. |
 
 ---
 

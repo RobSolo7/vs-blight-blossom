@@ -9,16 +9,17 @@ Each disease is based on a real plant pathogen. It attacks one plant family (or 
 - **13 diseases**: take-all, clubroot, onion white rot, Fusarium wilt, white mold, Phytophthora blight, late blight, grain rust, rice blast, powdery mildew, cassava mosaic, heart rot and damping-off.
 - **Two effects**: *Lethal* (the crop becomes a dead crop) or *Yield loss* (less produce; seeds are never reduced).
 - **Spread by family**: diseases jump between related crops nearby. Airborne ones travel several blocks.
-- **Soil memory**: soil-borne diseases stay in the farmland, from one season (take-all) to many years (white rot).
+- **Soil memory**: soil-borne diseases stay in the farmland, from one season (take-all) to several years (clubroot, white rot, Fusarium wilt).
 - **Weather and soil triggers**: temperature, waterlogging, nitrogen and pH all matter. Root diseases answer to how wet the soil is; leaf diseases (late blight, rust, blast, mildew) answer to damp weather, so watering doesn't bring them. Lime helps against clubroot but makes take-all and pineapple heart rot worse.
 - **Visible symptoms**: each type of disease has its own look (bleached wilt, white dusting, brown blight blotches, orange rust, mosaic mottling, tip dieback) that grows from Light to Dying. Leaf diseases give off spores in the disease's colour; cassava mosaic shows its whitefly carriers; root diseases give off nothing, just as in real life. Works with theme/texture packs. See [docs/PATHOGENS.md](docs/PATHOGENS.md#symptom-looks).
 - **Rare wild seed strains**: about 1 in 105 wild crop patches carries Resistant, Hardy, Bountiful or Heirloom seed. Traders never sell them. Strain plants give extra strain seed so one find can become a field. Cross-pollinating crops (cabbage, rye, pumpkin, onion...) need isolating from plain plants to breed true, no strain is immune, and single-gene resistance wears out if planted too widely. See [docs/STRAINS.md](docs/STRAINS.md).
 - **Safe to add to an existing world**: soil starts clean and diseases build up gradually. Because farms built for vanilla water behave differently straight away, every player gets a one-time chat warning explaining what changed and how to fix their channels.
 - **First sightings**: the first time you see each disease, a chat message names it and links to its handbook page.
 - **Crushed lime**: right-click farmland with vanilla crushed lime to raise its pH and fight clubroot.
-- **Farm well, harvest more**: each crop has an ideal soil moisture and grows at full speed inside it, slower when too dry or waterlogged. Keeping it there earns up to +25% produce, and rotating families up to +30% more (most after legumes). Simulated over four seasons, a well-watered, rotated field yields 1.25-1.5x an unmodded one; a neglected monoculture about half.
-- **Realistic irrigation**: water adds up and fades with real distance, so a channel waters a strip while a lone block only wets its neighbours, and the water's height is the water table: level water waterlogs the beds beside it, water a block down keeps them moist but drained. Switch back to vanilla with `Irrigation.RealisticWater`.
-- **Irrigation layouts**: a simulation of the game's moisture rules and this mod's diseases finds the best water layout for a 10x10 field of each crop, plus a four-quadrant rotation field. See [docs/IRRIGATION.md](docs/IRRIGATION.md).
+- **Baiting and flooding**: right-click empty farmland with onions to bait white rot out of the soil (its spores wake for a host that isn't there and starve), or keep an empty field waterlogged to drown white rot and Fusarium wilt, as real growers do.
+- **Farm well, harvest more**: each crop has an ideal soil moisture and grows at full speed inside it, slower when too dry or waterlogged. Out of it costs produce. Rotate in a good order (a legume before a hungry crop, a grain before roots) and grow crops where the climate suits them for up to +50%; the same family again and again tires the soil. Simulated over eight seasons, a field rotated well at home yields up to about 1.35x an unmodded one; one crop never moved about 0.65x.
+- **Realistic irrigation**: water adds up and seeps sideways for metres, so two channels water the whole field between them evenly, and the water's height is the water table: level water makes a waterlogged paddy (about 90%), water a block down a moist field (about 65%), two blocks down a drained field (about 45%). Switch back to vanilla with `Irrigation.RealisticWater`.
+- **Irrigation layouts**: a simulation of the game's moisture rules and this mod's diseases finds the best field for each crop, and four-crop rotations for each field and climate. See [docs/IRRIGATION.md](docs/IRRIGATION.md).
 - **Works with modded crops**: crops are matched to a family by name, so corn, potatoes, tomatoes, beans, etc. from other mods are picked up automatically.
 - **Handbook**: a *Crop Diseases* category with a start-here guide, how disease spreads, wet soil and waterlogging, irrigation layouts, a rotation chart, the crop families, seed strains and a page per disease, also published as the [wiki](https://github.com/RobSolo7/vs-blight-blossom/wiki).
 - **Fully configurable**: every rule, disease and strain can be tuned. See [docs/CONFIG.md](docs/CONFIG.md).
@@ -42,7 +43,7 @@ Download the zip from the [Vintage Story mod database](https://mods.vintagestory
 
 ## Known issues
 
-- Existing farms watered by **level channels** will waterlog the rows beside them, and **single water blocks** only wet their neighbours. This is intended (see *Realistic irrigation*); dig channels a block deeper, or turn it off with `Irrigation.RealisticWater`.
+- Existing farms watered by **level channels** will waterlog the rows beside them, and **single water blocks** only wet a little. This is intended (see *Realistic irrigation*); dig channels one or two blocks deeper, or turn it off with `Irrigation.RealisticWater`.
 - Diseases are rolled when a crop grows a stage, so a field you've just planted won't show anything for a while. Use `/blight chance` to see the odds for a crop.
 
 ## Reporting bugs

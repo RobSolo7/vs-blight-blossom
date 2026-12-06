@@ -22,6 +22,8 @@ Every disease is defined in `resources/assets/blightblossom/config/pathogens.jso
 | `soilDeposit` | 0.6 | Inoculum added to the soil at 100% severity when the plant dies or is harvested |
 | `spillToNeighbours` | 0.25 | Share of that deposit also added to the 4 adjacent farmland blocks |
 | `waterloggedMul` | 1 | Chance multiplier when the farmland is waterlogged (above 80% for 3 days). Below 1 = flooding helps |
+| `floodHalfLifeMonths` | 0 | Half-life of soil inoculum (months) while the farmland is waterlogged, if shorter than `soilHalfLifeMonths`: flooding a fallow field drowns resting spores. 0 = flooding doesn't help. White rot 1, Fusarium wilt 2 |
+| `bait` | none | `{ "items": [...], "kill": 0.6 }`: right-click **empty** farmland with one of these items and that share of the disease in the soil dies (suicide germination: its spores wake for a host that isn't there), scaled by how well the soil's temperature and moisture suit the disease. White rot: onion, garlic, leek, shallot |
 | `highNitrogenMul` | 1 | Chance multiplier when farmland nitrogen is above 75% |
 | `trigger.tempMin` / `tempMax` | -50 / 60 | Active temperature range (°C), with 5°C soft edges |
 | `trigger.moistureMin` / `moistureMax` | 0 / 1 | Moisture window |
@@ -50,9 +52,9 @@ capped at 95%. (The 80%, 75% and 95% limits, and multipliers for soil and neighb
 | Code | Effect | Main hosts | Spread | Soil half-life |
 | --- | --- | --- | --- | --- |
 | takeall | Yield 50% | Grasses (rye, corn low, oats immune) | Neighbour 1, soil; 1.5x on limed soil | 2 months |
-| clubroot | Lethal | Brassicas | Neighbour 1, soil; lime suppresses | 18 months |
-| whiterot | Lethal | Alliums | Neighbour 2, soil | 60 months |
-| fusariumwilt | Lethal | Flax | Neighbour 1, soil | 30 months |
+| clubroot | Lethal | Brassicas | Neighbour 1, soil; lime suppresses | 12 months |
+| whiterot | Lethal | Alliums | Neighbour 1, soil; bait and flooding clear it | 12 months (1 flooded) |
+| fusariumwilt | Lethal | Flax | Neighbour 1, soil; flooding clears it | 12 months (2 flooded) |
 | whitemold | Yield 70% | Asters, legumes, umbellifers, brassicas, nightshades, cucurbits (flax, amaranths low) | Neighbour 2, soil | 12 months |
 | phytophthora | Lethal | Cucurbits, nightshades, legumes | Neighbour 2, soil | 9 months |
 | lateblight | Lethal | Potato, tomato | Air 6, damp weather | none |

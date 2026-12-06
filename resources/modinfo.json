@@ -2,7 +2,7 @@
   "type": "code",
   "modid": "blightblossom",
   "name": "Blight & Blossom",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Realistic crop diseases. Diseases spread between related crops, linger in the soil, and are triggered by real weather and soil conditions. Rotate, lime and diversify.",
   "authors": [ "RobSolo7" ],
   "website": "https://github.com/RobSolo7/vs-blight-blossom",

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.2.2
+
+**Rebalance: farm well or fall behind**
+The harvest bonuses were too generous: a well-watered field of one crop, never moved, beat vanilla for about half the crops. Now:
+- Being in the crop's ideal moisture is the norm, not a bonus (`IdealMoistureBonus` 0.25 -> 0). A crop that spends its season outside its band loses up to 20% (`OutOfBandYieldLoss`).
+- Soil fatigue: each earlier crop of the same family in a row on that farmland costs 5% of the harvest, up to 30% (`FatigueStep`, `FatigueMax`). Pests and root diseases build up under one family. A crop of another family clears it.
+- A real crop order (`after` per family in `families.json`, scaled by `OrderMultiplier`): a legume before a grain, brassica, squash, pepper or cassava +15%; a grain before roots, onions, flax or sunflower +10%; sunflower after legumes (they share white mould) or beans after onions -10%. The flat rotation bonus halves to +10% (`RotationBonus`) and the after-legume bonus moves into the order (`AfterLegumeBonus` 0.1 -> 0).
+- Region: each family has an ideal air temperature (`idealTemp` in `families.json`: cool-season brassicas, rye and peas about 8-20°C; beans, squash and pepper 20-30°C; cassava, pineapple and rice 22-33°C). A crop grown in it yields up to 15% more; one grown far outside it up to 25% less (`ClimateBonus`, `ClimatePenalty`, `ClimateFade`). Vanilla only has heat and cold damage at the extremes.
+- All of it together adds at most 50% (`MaxHarvestBonus`) and takes at most 60% (`MaxHarvestLoss`).
+- Softer soil diseases for the crops that need them most: clubroot, white rot and Fusarium wilt now fade from the soil with a half-life of about a year (12 months; were 18, 60 and 30) and a dying plant leaves less behind (clubroot 0.6 -> 0.3, white rot 0.8 -> 0.3, wilt 0.7 -> 0.3; clubroot and wilt are also a third less likely to arrive). Over eight years they built up faster than any rotation could clear, so cabbage, turnip, onion and flax lost to vanilla however they were farmed. Grown alone they still fall far behind (0.2-0.55x); rotated at home they now beat vanilla.
+- The info panel shows each part as the crop grows: climate, a good or poor follow-up, tired soil.
+- Config files still on the old bonus defaults are moved to the new ones; your own values are kept.
+- The irrigation study now runs 8 seasons (two full four-course rotations), since fatigue and soil disease take years to show.
+
+**Legumes feed the soil**
+- A ripe soybean, peanut or licorice (and modded beans, peas, lentils, clover...) leaves 15 nitrogen in the farmland when harvested, about half of what a grain uses. It goes into vanilla's slow-release fertiliser pool and seeps in over about a month, as root-nodule nitrogen does. Together with the crop order bonus for following a legume, that makes a legume the best crop before a hungry one. Set per family (`nutrientReturn` in `families.json`); `Growing.NutrientReturnMultiplier` scales it, 0 turns it off.
+- Irrigation layouts: the study now tracks vanilla's N, P and K too, and every rotation is also run on medium soil that is never fertilised. Rotations that draw on one nutrient run it down and slow; ones that take turns, with a legume, hold up. Four nutrient-balanced rotations were added, and every crop gets a rotation with and without fertiliser.
+
+**White rot you can fight**
+- White rot is rarer and spreads less far: half the background chance, it reaches sick neighbours 1 block away (was 2) at half the strength, and less spills into the next farmland when a plant dies. Real white rot has to be brought in, on sets or soil, and spreads root to root along a row. Config files still on the old white rot values are updated; your own values are kept.
+- Baiting: right-click empty farmland with an onion (or garlic, leek or shallot from other mods) and about 60% of the white rot there dies: its spores wake for a host that isn't there and starve (suicide germination). Only when the soil suits white rot (8-24°C, moist); otherwise nothing is used. New per-disease `Bait` setting.
+- Flooding: empty farmland kept waterlogged drowns white rot (half-life 1 month instead of 12) and Fusarium wilt (2 months instead of 12). The info panel says when it's working. New per-disease `FloodHalfLifeMonths` setting.
+
+**Even fields**
+- Water now seeps sideways for metres, as soil water does, instead of fading within a block or two. Two channels up to 10 blocks apart water the whole field between them to within a few points, so a field can be one crop again instead of a strip of different crops at each distance from the ditch.
+- How deep the water sits sets how wet the whole field is: level with the soil about 90% (a rice paddy), one block below about 65% (a moist field, near field capacity, where real arable drainage keeps it), two blocks below about 45% (a drained field that leans on rain).
+- New defaults: `Irrigation.Strength` 0.4, `Reach` 5, `MaxDistance` 8, `MaxSunken` 0.68, `MaxDeep` 0.47. Config files still on the 0.2.0 water defaults are updated automatically; values you changed yourself are kept.
+- Irrigation layouts (handbook, wiki and docs/IRRIGATION.md): the best field for each crop, four-crop rotations for each field in each climate, and a rotation for every crop in every climate, so every crop has one it fits into. The study now includes vanilla's heat and cold damage and cold-slowed growth, so crops grown outside their climate show it (rye and turnip die in the heat, rice and peanut in the cold).
+- Shallow-rooted crops need moister soil to grow at full speed: brassicas, alliums, nightshades and lettuce from 55%, umbellifers and cucurbits from 50% (FAO-56 depletion fractions). Deep-rooted grains and legumes are unchanged. Wetter is never faster in itself: inside the band growth is full speed, and the wetter the soil the more the root diseases like it.
+- Water is rescanned every 3 in-game hours on average instead of every hour, with each farmland block at its own random 1.5-4.5 h so a farm doesn't rescan all at once (each rescan now reads four times as many blocks). A ditch you dig or drain takes a few hours to show, as a real water table would. `Irrigation.RecheckHours` 1 becomes 3 when updating an untouched config.
+- Existing farms: rows beside a sunken ditch get drier (about 65% instead of 75%) and rows further out wetter. Vegetables on rain-only ground may now grow slower.
+
 ## 0.2.1
 
 **Fixes**
@@ -8,6 +40,8 @@
 ## 0.2.0 - first public release
 
 Accuracy pass, first sightings and irrigation layouts.
+
+## 0.2.1
 
 **Fixes**
 - Singleplayer: breaking a crop no longer runs the disease logic a second time from the client, which doubled soil spill into neighbouring farmland and strain fatigue rolls.

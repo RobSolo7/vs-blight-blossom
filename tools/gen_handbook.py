@@ -205,13 +205,22 @@ def main():
         "Root and soil diseases give off nothing: the plant's look is the only sign. Tiny white flies mean a virus carried by insects. "
         "Look at a crop for its name and severity; the soil line shows what's left in the ground. The first time you spot each disease, a message links to its page.\n"
         "2. <strong>Contain.</strong> Pull up sick plants early, before they die and seed the soil. Stop overwatering. Break up beds of the same family.\n"
-        "3. <strong>Clean the soil.</strong> Rotate to another family and wait, lime it (see below), or dig the farmland out and start fresh soil.\n"
+        "3. <strong>Clean the soil.</strong> Rotate to another family and wait, lime it, bait it or flood it (see below), or dig the farmland out and start fresh soil.\n"
         "4. <strong>Prevent.</strong> Rotate families, mix crops, keep sensitive crops out of waterlogged soil, don't over-fertilise.\n\n"
         "<strong>Crushed lime</strong>\n"
         "Right-click farmland with crushed lime to raise its pH by 0.5 (up to 8.0). At pH 7.2 and above, clubroot "
         "struggles to infect (lime stops its spores infecting but doesn't kill them, so the soil stays infected as long). "
         "Lime isn't always good: take-all and pineapple heart rot are worse on limed soil. Lime washes out over the years. "
         "Above pH 7.5, phosphorus-hungry crops grow more slowly.\n\n"
+        "<strong>Baiting white rot</strong>\n"
+        f"Right-click empty farmland (nothing planted) with an onion, or garlic, leek or shallot from other mods. {page_link('disease-whiterot', 'White rot')}'s "
+        "resting spores sense an onion that isn't there, wake up and starve: each one kills about 60% of the white rot in that block. "
+        "It only works when the soil suits white rot (8 to 24°C and moist); too cold, hot or dry and nothing stirs, and the onion isn't used. "
+        "Real growers do the same with onion waste or garlic extract on fallow ground.\n\n"
+        "<strong>Flooding a fallow field</strong>\n"
+        f"Keep empty farmland {page_link('wetsoil', 'waterlogged')} (level water beside it for a few days) and some soil diseases drown: "
+        "white rot halves every month instead of every five years, Fusarium wilt every two months. "
+        "The info panel says so while it's working. Rice paddies do this anyway.\n\n"
         "<strong>Digging out soil</strong>\n"
         "Breaking farmland destroys it and anything in it. That cures the block, but you lose its fertility, and "
         "the blocks around it are probably infected too.\n\n"
@@ -339,6 +348,8 @@ def main():
         f"• <strong>{page_link('wetsoil', 'Waterlogged soil')}:</strong> root rots, clubroot and white mold spread much faster.\n"
         f"• <strong>Too much nitrogen:</strong> lush growth above {round(dis['HighNitrogenAbove'])}% nitrogen makes rice blast far worse.\n"
         "• <strong>Lime:</strong> raising pH holds back clubroot and Fusarium wilt, but makes take-all and pineapple heart rot worse.\n"
+        "• <strong>Baiting and flooding:</strong> onions on empty farmland bait white rot out of the soil, and flooding a fallow field drowns white rot and Fusarium wilt "
+        f"(see {page_link('fieldhealth', 'Field health')}).\n"
         f"• <strong>{page_link('seedstrains', 'Seed strains')}:</strong> rare resistant seed lowers the odds.\n\n"
         "<strong>Once a plant is sick</strong>\n"
         "It carries one disease, which gets worse each time the plant grows. It doesn't heal. "
@@ -366,17 +377,18 @@ def main():
         "<strong>Moisture</strong>\n"
         "Farmland moisture shows when you look at it. Rain raises it on open ground, and it dries by about a quarter a day. "
         "Water in the ground nearby keeps a floor under it, and two things decide how much:\n"
-        "• <strong>How much water, and how far.</strong> Every water block within 4 blocks adds moisture, fading quickly with distance. "
-        "Water spreading from a single block thins out in every direction, so a lone block only wets the blocks right beside it, "
-        "while a long channel feeds a whole strip.\n"
-        "• <strong>How high the water sits.</strong> This is the water table. Water level with the soil puts it in the root zone: "
-        "the beds beside it reach 90% and waterlog. Water one block below the soil (a sunken ditch) is how real fields are watered and drained: "
-        "about 75% beside it, 50% two blocks away, 25% three away, never soaked. Two blocks down, only a little rises to the roots (under 45%).\n"
+        "• <strong>How much water, and how far.</strong> Every water block within 8 blocks adds moisture, fading slowly with distance: "
+        "soil water seeps sideways for metres. Water spreading from a single block thins out in every direction, so a lone block only wets a little, "
+        "while a long channel feeds a wide strip, and two channels up to 10 blocks apart water the whole field between them evenly.\n"
+        "• <strong>How high the water sits.</strong> This is the water table, and it decides how wet that field is. "
+        "Water level with the soil puts it in the root zone: about 90%, waterlogged, a rice paddy. "
+        "Water one block below the soil (a sunken ditch, the way real arable land is drained): about 65%, a <strong>moist field</strong>. "
+        "Water two blocks below: about 45%, a <strong>drained field</strong>, which leans on rain.\n"
         "A watering can tops soil up by hand. Crops grow faster in moist soil, and stop below 10%.\n\n"
         "<strong>Saturated and waterlogged</strong>\n"
         f"Above {wet_line}% moisture, soil is <font color=\"#8fb8de\"><strong>saturated</strong></font>. "
         f"If it stays saturated for {wet_days:g} days without a break, it becomes <font color=\"#5b9bd5\"><strong>waterlogged</strong></font>. "
-        "A single downpour won't do it; a long wet spell will, and it happens soonest beside water, where the soil never drops below 75%. Both show in the farmland's info. "
+        "A single downpour won't do it; a long wet spell will, and it happens soonest beside level water, where the soil never drops below 90%. Both show in the farmland's info. "
         "As soon as it dries below the line, the count starts again.\n\n"
         "<strong>What waterlogging does</strong>\n" +
         "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: {p['waterloggedMul']:g}x more likely" for p in boosted) + "\n"
@@ -393,12 +405,14 @@ def main():
         "Happy in wet ground: " + "; ".join(fam_label(f) for f in tolerant) + ". "
         f"(Any seedling can still get {lang_name(lang, 'dampingoff')} in cold, soaking soil.)\n\n"
         "<strong>Designing a farm around it</strong>\n"
-        "• Plant the rows next to water with crops that don't mind it, and keep sensitive crops two or more blocks back, where the soil is moist but not saturated.\n"
-        "• Dig channels a block deeper than the field, so the water sits below the soil: the beds stay moist but drain. Keep level water for rice paddies.\n"
-        f"• Ready-made layouts for a 10x10 field: {page_link('irrigation', 'Irrigation layouts')}.\n"
+        "• Pick the field for the crops: run channels along both sides, 10 blocks apart, one block deep for a moist field, two blocks deep for a drained one, level for rice. "
+        "For a bigger field, repeat: channel, 10 rows, channel, 10 rows. Run the channels a few blocks past the ends, or the corners come out drier.\n"
+        "• Everything in a rotation shares the same ground, so rotate crops that suit the same field.\n"
+        f"• Which field for which crop, and rotations for each: {page_link('irrigation', 'Irrigation layouts')}.\n"
         "• In rainy climates, a roof over sensitive beds keeps the rain off; you can water them yourself.\n"
         f"• Sow sensitive seedlings once the weather warms, or keep seed beds out of the wettest spots, to dodge {lang_name(lang, 'dampingoff')}.\n"
-        "• If a bed is waterlogged, the fastest fix is moving the crop, not the water.\n\n"
+        "• If a bed is waterlogged, the fastest fix is moving the crop, not the water.\n"
+        "• Waterlogging can help too: an empty field kept flooded for a month or two drowns white rot and Fusarium wilt in the soil.\n\n"
         "<strong>Primitive Survival</strong>\n"
         "If you play with Primitive Survival, its irrigation is very effective, so plan for it:\n"
         "• A buried <strong>irrigation vessel</strong> keeps the eight blocks around it fully wet all the time: they will be waterlogged. "
@@ -418,26 +432,58 @@ def main():
         if not pat.startswith("*") and not pat.endswith("*"):
             band_lines.append(f"{pat.capitalize()}: {round(lo * 100)}-{round(hi * 100)}%" + (" (grown flooded)" if hi >= 0.95 else ""))
     rot = round(grow["RotationBonus"] * 100)
-    leg = round((grow["RotationBonus"] + grow["AfterLegumeBonus"]) * 100)
+    fam_name = lambda c: lang.get("family-" + c, c)
+    order_lines, temp_lines = [], []
+    for code, fam in families.items():
+        after = fam.get("after") or {}
+        good = [f"{fam_name(k)} +{round(v * grow['OrderMultiplier'] * 100)}%" for k, v in sorted(after.items(), key=lambda kv: -kv[1]) if v > 0]
+        bad = [f"{fam_name(k)} {round(v * grow['OrderMultiplier'] * 100)}%" for k, v in sorted(after.items(), key=lambda kv: kv[1]) if v < 0]
+        if good or bad:
+            order_lines.append(f"<strong>{fam_name(code)}</strong> after " + ", ".join(good + bad))
+        if fam.get("idealTemp"):
+            lo, hi = fam["idealTemp"]
+            temp_lines.append(f"<strong>{fam_name(code)}</strong>: {lo:g}-{hi:g}°C")
+    for pat, (lo, hi) in fam_file.get("idealTemp", {}).items():
+        if pat in ("rye", "rice", "corn", "peanut", "pea", "potato*", "lettuce", "spinach"):
+            temp_lines.append(f"{pat.rstrip('*').capitalize()}: {lo:g}-{hi:g}°C")
+    legume_n = (families.get("legumes", {}).get("nutrientReturn") or {}).get("N", 0) * grow.get("NutrientReturnMultiplier", 1)
     add_page(7, "growingwell", "Growing well",
-        "Disease takes from your harvest; good farming gives back more than it takes. A field that's watered right and rotated "
-        "out-yields an unmodded one.\n\n"
+        "Disease takes from your harvest; good farming gives back more than it takes. A field watered right, rotated in a good order "
+        "and sown with crops that suit the region out-yields an unmodded one. One crop on the same ground year after year falls well behind.\n\n"
         "<strong>Each crop has an ideal moisture</strong>\n"
         "Look at a crop to see its band and whether it's in it. Inside the band it grows at full speed. "
         f"Too dry and it slows ({round(grow['DroughtSlowdown'] * 100)}% per 10 points short). "
         f"Waterlogged (soaked for days) and it grows at {round(grow['WaterloggedGrowth'] * 100)}% speed, unless it's rice. "
         "A soaking after rain does no harm: drained soil empties in a day or two.\n" + "\n".join(band_lines) + "\n\n"
-        "<strong>Harvest bonuses</strong>\n"
-        f"• <strong>Kept in its band:</strong> up to +{round(grow['IdealMoistureBonus'] * 100)}% produce, for a plant that spent every growth stage in its ideal moisture. Half the time, half the bonus.\n"
-        f"• <strong>Rotated:</strong> +{rot}% for a crop that follows a different family on that farmland, +{leg}% if it follows legumes (beans, peas, peanuts), "
-        "which leave the soil richer. Grow the same family again and the bonus halves each time.\n"
-        "Bonuses add to produce only, never seeds, and the info panel shows what a crop has earned so far.\n\n"
+        "<strong>What changes the harvest</strong>\n"
+        f"• <strong>Moisture:</strong> a crop kept in its band gives a full harvest; one that spent every stage outside it loses {round(grow['OutOfBandYieldLoss'] * 100)}%. Half the time, half the loss.\n"
+        f"• <strong>Rotation:</strong> +{rot}% for a crop that follows a different family on that farmland. Grow the same family again and it halves each time.\n"
+        "• <strong>Crop order:</strong> some families are better (or worse) after others, as in real rotations: a legume leaves nitrogen for a hungry crop, "
+        "a grain leaves a clean bed for roots and onions, and sunflower shares white mould with beans.\n" + "\n".join(order_lines) + "\n"
+        f"• <strong>Tired soil:</strong> each earlier crop of the same family in a row costs {round(grow['FatigueStep'] * 100)}%, up to {round(grow['FatigueMax'] * 100)}%. "
+        "Its pests and root diseases build up and the soil sickens. One crop of another family clears it.\n"
+        f"• <strong>Region:</strong> each family yields best in its own temperature: up to +{round(grow['ClimateBonus'] * 100)}% when every stage grew in it, "
+        f"falling off outside it, and up to -{round(grow['ClimatePenalty'] * 100)}% far outside it (cool crops in the tropics, tropical ones in the north).\n" + "\n".join(temp_lines) + "\n"
+        f"All of it together adds at most +{round(grow['MaxHarvestBonus'] * 100)}%. It changes produce only, never seeds, and the info panel shows each part as the crop grows.\n\n"
+        "<strong>Soil nutrients</strong>\n"
+        "Each crop draws on one of the soil's three nutrients, and grows slower as it runs low (that part is vanilla). "
+        "<strong>Nitrogen</strong>: spelt, rye, cabbage, turnip, sunflower, amaranth, pineapple. "
+        "<strong>Phosphorus</strong>: onion, parsnip, peanut, pumpkin. "
+        "<strong>Potassium</strong>: carrot, flax, soybean, rice, cassava. "
+        "A nutrient recovers by itself, but three times slower while a crop is using it, so take turns: "
+        "follow a nitrogen crop with a phosphorus or potassium one.\n"
+        f"• <strong>Legumes feed the soil:</strong> a ripe soybean, peanut or licorice (or beans and peas from other mods) leaves {legume_n:g} nitrogen when harvested, "
+        "seeping in over about a month, as their root nodules fix it from the air. That's about half of what a grain uses: "
+        "a legume before a hungry grain is the oldest fertiliser there is.\n"
+        f"• Without fertiliser, a rotation that keeps drawing on one nutrient slows within a few harvests. {page_link('irrigation', 'Irrigation layouts')} "
+        "lists rotations that hold up.\n\n"
         "<strong>Why it works</strong>\n"
         "Real crops yield most when the soil holds water without drowning the roots, and a crop after a different family "
         "yields more than the same crop again: fewer of its pests and diseases are waiting in the soil, and legumes leave nitrogen behind. "
         "Farmers call it the break-crop effect.\n\n"
         "<strong>Rotate every harvest</strong>\n"
         "Crops ripen in days, so each harvest is a season in farming terms. Split a field into four and move each crop on one step every time you replant, "
+        "picking crops that suit the same field (most do best in a drained field), "
         "through families that don't share diseases: for example spelt, turnip, rye, soybean (grain, roots, grain, legume: the old Norfolk four-course).\n\n"
         f"See also: {page_link('irrigation', 'Irrigation layouts')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')}")
 
@@ -446,27 +492,66 @@ def main():
     if os.path.exists(irr_path):
         irr = load_json5ish(irr_path)
         seasons = irr.get("seasons", 4)
-        best_lines = "\n".join(f"<strong>{c.capitalize()}</strong> ({b['climate'].lower()}, ideal {b['band'][0]}-{b['band'][1]}%): {b['layout']}, {b['vs']:.2f}x vanilla (rain only {b['rain_vs']:.2f}x)"
-                                for c, b in irr["best"].items())
-        mixed_lines = "\n".join(f"• {m['climate']}: {' → '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
-                                 for m in irr["mixed"].values())
         top = irr["overall"]
-        wells_won = [c for c, b in irr["best"].items() if b["layout"] == "Four wells"]
+        best_lines = "\n".join(f"<strong>{c.capitalize()}</strong> ({b['climate'].lower()}, ideal {b['band'][0]}-{b['band'][1]}%): {b['layout'].lower()}, {b['vs']:.2f}x vanilla "
+                                f"(drained {b['drained_vs']:.2f}x, moist {b['moist_vs']:.2f}x, rain only {b['rain_vs']:.2f}x)"
+                                for c, b in irr["best"].items())
+        field_lines = "\n".join(f"• <strong>{f['name']}</strong> ({f['moisture'][0]}-{f['moisture'][1]}%): {f['note'].split(': ')[0]}. "
+                                 f"Best for {', '.join(c.capitalize() for c in f['crops']) or 'nothing grown alone'}."
+                                 for f in irr["fields"].values())
+        climates = []
+        for m in irr["mixed"].values():
+            if m["climate"] not in climates:
+                climates.append(m["climate"])
+        cover_lines = "\n".join(
+            f"<strong>{clim}</strong>\n" + "\n".join(
+                f"• {' → '.join(x.capitalize() for x in r['crops'])} ({r['layout'].lower()}): best for "
+                + ", ".join(f"{c.capitalize()} ({r['crop'][c]['yield_pct']:.0f}%)" for c in r['best_for'])
+                for r in rows)
+            for clim, rows in irr.get("cover", {}).items())
+        nut = irr.get("nutrients", {})
+        cover_u_lines = "\n".join(
+            f"<strong>{clim}</strong>\n" + "\n".join(
+                f"• {' → '.join(x.capitalize() for x in r['crops'])} ({r['layout'].lower()}): best for "
+                + ", ".join(f"{c.capitalize()} ({r['crop'][c]['yield_pct']:.0f}%)" for c in r['best_for'])
+                for r in rows)
+            for clim, rows in irr.get("cover_unfert", {}).items())
+        nut_line = ("Nitrogen: " + ", ".join(c.capitalize() for c, n in nut.items() if n == "N")
+                    + ". Phosphorus: " + ", ".join(c.capitalize() for c, n in nut.items() if n == "P" and c != "bellpepper")
+                    + ". Potassium: " + ", ".join(c.capitalize() for c, n in nut.items() if n == "K" and c != "bellpepper") + ".") if nut else ""
+        mixed_lines = "\n".join(
+            f"<strong>{clim}</strong>\n" + "\n".join(
+                f"• {m['layout']}: {' → '.join(x.capitalize() for x in m['crops'])}: <strong>{m['rotated_vs']:.2f}x vanilla</strong> (never moved: {m['unrotated_vs']:.2f}x)"
+                for m in irr["mixed"].values() if m["climate"] == clim)
+            for clim in climates)
         add_page(8, "irrigation", "Irrigation layouts",
-            f"Which way to water a 10x10 field? These numbers come from a simulation of {seasons} seasons of the game's rain, drying and growth, "
+            f"Which way to water a field? These numbers come from a simulation of {seasons} seasons of the game's rain, drying and growth, "
             f"this mod's water rules, its diseases and its {page_link('growingwell', 'growing bonuses')}, compared with the same crops in an unmodded game.\n\n"
-            "<strong>Rotate, and you beat vanilla</strong>\n" + mixed_lines + "\n"
-            "Split the field into four quarters and move each crop on one step every time you replant.\n\n"
-            f"<strong>The best all-round layout: {top['layout'].lower()}</strong>\n"
-            f"{top['note']} "
-            "It's how real fields have long been laid out, from Aztec chinampas to Dutch polders: narrow beds between ditches, "
-            "with the water kept below the surface so the roots get moisture without standing in it.\n\n"
-            f"<strong>Best layout by crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
+            "<strong>Three even fields</strong>\n"
+            "Run channels along two sides of a field, 10 blocks apart, and the whole field sits at one moisture. How deep the water is decides which:\n"
+            + field_lines + "\n"
+            "For a bigger field, repeat the pattern: channel, 10 rows, channel, 10 rows. Run the channels a few blocks past the ends, or the corners come out drier. "
+            "It's how real fields have long been laid out, from Aztec chinampas to Dutch polders: the whole field drained to one water table, "
+            "and the crop chosen to suit the field.\n\n"
+            "<strong>Rotate, and you beat vanilla</strong>\n"
+            "Split the field into four quarters and move each crop on one step every time you replant. Every crop in a rotation passes through "
+            "the same ground, so pick crops that suit the same field. The best rotation found for each field:\n" + mixed_lines + "\n\n"
+            + ("<strong>A rotation for every crop</strong>\n"
+               "Whatever you want to grow, here is the rotation where it does best in each climate. The percentage is what "
+               "that crop gives per planting, against a full, healthy harvest. Some crops just don't suit some climates: "
+               "rye and turnip die in the heat, rice and peanut in the cold.\n" + cover_lines + "\n\n" if cover_lines else "")
+            + ("<strong>Without fertiliser</strong>\n"
+               "The numbers above assume you keep the soil fed. On medium soil that is never fertilised, crops slow as the nutrient they use "
+               f"runs low, so take turns between nutrients and put a legume (which leaves {irr.get('legume_n', 0):g} nitrogen) before a hungry grain. "
+               + nut_line + " The rotation where each crop does best without fertiliser:\n" + cover_u_lines + "\n\n" if cover_u_lines else "")
+            + f"<strong>Which field for each crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
             "<strong>Things the numbers show</strong>\n"
             f"• Growing one crop in one place loses to vanilla: diseases build up. With rain only it averages {top['rain_vs']:.2f}x.\n"
-            "• A single water block (a well) only wets the blocks right beside it. "
-            + (f"Where wells still come top ({', '.join(wells_won)}), it's because those crops do best with the least water.\n" if wells_won else "\n") +
-            "• Level water suits rice, which is grown flooded. Most other crops want it a block down.\n"
+            "• A drained field suits most crops: 50% is already inside nearly every crop's band, and root and stem diseases stay quiet. "
+            "Pumpkins, peppers and legumes do far worse in a moist field.\n"
+            "• A moist field is for crops that don't mind the wet: grains, cabbage and turnip, amaranth, cassava, and rice without a paddy.\n"
+            "• Level water suits rice, which is grown flooded, and nothing else.\n"
+            "• A single water block (a well) only wets a little, but several add up, unevenly.\n"
             "• Rotating between crops that share a disease (turnip, soybean and carrot all catch white mold) barely helps. Put a grain in between.\n"
             "• Uneven watering makes blocks ripen at different times, so sick plants are always standing somewhere to infect young ones "
             "(a green bridge). Harvesting and replanting a field all at once breaks it.\n\n"

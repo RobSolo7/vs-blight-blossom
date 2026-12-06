@@ -1,17 +1,68 @@
 {
- "seasons": 4,
+ "seasons": 8,
  "overall": {
-  "layout": "Sunken edge and middle",
-  "note": "Sunken channels outside two edges and through the middle (90 farmland): beds 4-5 wide.",
-  "vs": 0.76,
-  "wells_vs": 0.76,
-  "rain_vs": 0.47
+  "layout": "Drained field",
+  "note": "Channels along two sides, 10 apart, water two blocks below the soil: the whole field on the dry side, topped up by rain.",
+  "vs": 0.66,
+  "wells_vs": 0.61,
+  "rain_vs": 0.33
+ },
+ "fields": {
+  "moist": {
+   "name": "Moist field",
+   "note": "Channels along two sides, 10 apart, water a block below the soil: the whole field moist but drained.",
+   "moisture": [
+    64,
+    66
+   ],
+   "crops": [
+    "cabbage",
+    "turnip",
+    "onion",
+    "flax",
+    "cassava"
+   ]
+  },
+  "drained": {
+   "name": "Drained field",
+   "note": "Channels along two sides, 10 apart, water two blocks below the soil: the whole field on the dry side, topped up by rain.",
+   "moisture": [
+    44,
+    46
+   ],
+   "crops": [
+    "spelt",
+    "rye",
+    "carrot",
+    "parsnip",
+    "soybean",
+    "peanut",
+    "pumpkin",
+    "bellpepper",
+    "sunflower",
+    "amaranth",
+    "pineapple"
+   ]
+  },
+  "lvlsides": {
+   "name": "Paddy field",
+   "note": "Level channels along two sides, 10 apart: the whole field waterlogged. For rice.",
+   "moisture": [
+    89,
+    92
+   ],
+   "crops": [
+    "rice"
+   ]
+  }
  },
  "best": {
   "spelt": {
-   "layout": "Sunken edge and middle",
-   "vs": 0.78,
-   "rain_vs": 0.46,
+   "layout": "Drained field",
+   "vs": 0.57,
+   "drained_vs": 0.57,
+   "moist_vs": 0.57,
+   "rain_vs": 0.32,
    "climate": "Temperate",
    "band": [
     40,
@@ -19,9 +70,11 @@
    ]
   },
   "rye": {
-   "layout": "Sunken edge and middle",
-   "vs": 1.15,
-   "rain_vs": 0.89,
+   "layout": "Drained field",
+   "vs": 0.92,
+   "drained_vs": 0.92,
+   "moist_vs": 0.92,
+   "rain_vs": 0.6,
    "climate": "Cool and wet",
    "band": [
     35,
@@ -29,9 +82,11 @@
    ]
   },
   "rice": {
-   "layout": "Level moat",
-   "vs": 1.02,
-   "rain_vs": 0.99,
+   "layout": "Paddy field",
+   "vs": 0.77,
+   "drained_vs": 0.72,
+   "moist_vs": 0.71,
+   "rain_vs": 0.68,
    "climate": "Hot and humid",
    "band": [
     70,
@@ -39,59 +94,71 @@
    ]
   },
   "cabbage": {
-   "layout": "Sunken edge and middle",
-   "vs": 0.59,
-   "rain_vs": 0.52,
+   "layout": "Moist field",
+   "vs": 0.41,
+   "drained_vs": 0.39,
+   "moist_vs": 0.41,
+   "rain_vs": 0.32,
    "climate": "Cool and wet",
    "band": [
-    50,
+    55,
     80
    ]
   },
   "turnip": {
-   "layout": "Sunken edge and middle",
-   "vs": 0.59,
-   "rain_vs": 0.52,
+   "layout": "Moist field",
+   "vs": 0.42,
+   "drained_vs": 0.39,
+   "moist_vs": 0.42,
+   "rain_vs": 0.32,
    "climate": "Cool and wet",
    "band": [
-    50,
+    55,
     80
    ]
   },
   "carrot": {
-   "layout": "Sunken edge and middle",
-   "vs": 0.82,
-   "rain_vs": 0.49,
+   "layout": "Drained field",
+   "vs": 0.65,
+   "drained_vs": 0.65,
+   "moist_vs": 0.5,
+   "rain_vs": 0.3,
    "climate": "Temperate",
    "band": [
-    45,
+    50,
     75
    ]
   },
   "parsnip": {
-   "layout": "Four wells",
-   "vs": 0.86,
-   "rain_vs": 0.72,
+   "layout": "Drained field",
+   "vs": 0.59,
+   "drained_vs": 0.59,
+   "moist_vs": 0.52,
+   "rain_vs": 0.41,
    "climate": "Cool and wet",
    "band": [
-    45,
+    50,
     75
    ]
   },
   "onion": {
-   "layout": "Four wells",
-   "vs": 0.24,
-   "rain_vs": 0.15,
+   "layout": "Moist field",
+   "vs": 0.23,
+   "drained_vs": 0.2,
+   "moist_vs": 0.23,
+   "rain_vs": 0.21,
    "climate": "Temperate",
    "band": [
-    40,
-    70
+    55,
+    80
    ]
   },
   "soybean": {
-   "layout": "Sunken edge and middle",
-   "vs": 0.91,
-   "rain_vs": 0.18,
+   "layout": "Drained field",
+   "vs": 0.87,
+   "drained_vs": 0.87,
+   "moist_vs": 0.56,
+   "rain_vs": 0.12,
    "climate": "Warm and dry",
    "band": [
     40,
@@ -99,9 +166,11 @@
    ]
   },
   "peanut": {
-   "layout": "Two deep channels",
-   "vs": 1.01,
-   "rain_vs": 0.2,
+   "layout": "Drained field",
+   "vs": 0.87,
+   "drained_vs": 0.87,
+   "moist_vs": 0.56,
+   "rain_vs": 0.13,
    "climate": "Warm and dry",
    "band": [
     35,
@@ -109,29 +178,35 @@
    ]
   },
   "pumpkin": {
-   "layout": "Two deep channels",
-   "vs": 0.73,
-   "rain_vs": 0.13,
+   "layout": "Drained field",
+   "vs": 0.71,
+   "drained_vs": 0.71,
+   "moist_vs": 0.17,
+   "rain_vs": 0.09,
    "climate": "Warm and dry",
    "band": [
-    45,
+    50,
     75
    ]
   },
   "bellpepper": {
-   "layout": "Two deep channels",
-   "vs": 0.76,
-   "rain_vs": 0.14,
+   "layout": "Drained field",
+   "vs": 0.6,
+   "drained_vs": 0.6,
+   "moist_vs": 0.28,
+   "rain_vs": 0.07,
    "climate": "Warm and dry",
    "band": [
-    45,
-    75
+    55,
+    80
    ]
   },
   "sunflower": {
-   "layout": "Two deep channels",
-   "vs": 1.01,
-   "rain_vs": 0.2,
+   "layout": "Drained field",
+   "vs": 0.8,
+   "drained_vs": 0.8,
+   "moist_vs": 0.47,
+   "rain_vs": 0.14,
    "climate": "Warm and dry",
    "band": [
     35,
@@ -139,19 +214,23 @@
    ]
   },
   "flax": {
-   "layout": "Two sunken channels",
-   "vs": 0.38,
-   "rain_vs": 0.26,
-   "climate": "Temperate",
+   "layout": "Moist field",
+   "vs": 0.57,
+   "drained_vs": 0.56,
+   "moist_vs": 0.57,
+   "rain_vs": 0.42,
+   "climate": "Cool and wet",
    "band": [
     40,
     70
    ]
   },
   "amaranth": {
-   "layout": "Sunken edge and middle",
-   "vs": 1.23,
-   "rain_vs": 0.22,
+   "layout": "Drained field",
+   "vs": 0.96,
+   "drained_vs": 0.96,
+   "moist_vs": 0.96,
+   "rain_vs": 0.15,
    "climate": "Warm and dry",
    "band": [
     30,
@@ -159,9 +238,11 @@
    ]
   },
   "cassava": {
-   "layout": "Four wells",
-   "vs": 1.14,
-   "rain_vs": 1.1,
+   "layout": "Moist field",
+   "vs": 0.81,
+   "drained_vs": 0.81,
+   "moist_vs": 0.81,
+   "rain_vs": 0.77,
    "climate": "Hot and humid",
    "band": [
     30,
@@ -169,9 +250,11 @@
    ]
   },
   "pineapple": {
-   "layout": "Four wells",
-   "vs": 0.87,
-   "rain_vs": 0.79,
+   "layout": "Drained field",
+   "vs": 0.57,
+   "drained_vs": 0.57,
+   "moist_vs": 0.52,
+   "rain_vs": 0.51,
    "climate": "Hot and humid",
    "band": [
     25,
@@ -180,20 +263,98 @@
   }
  },
  "mixed": {
-  "temperate": {
+  "temperate/moist": {
+   "crops": [
+    "rye",
+    "carrot",
+    "spelt",
+    "onion"
+   ],
+   "note": "grain, roots, grain, onion",
+   "climate": "Temperate",
+   "rotated_vs": 1.21,
+   "unrotated_vs": 0.54,
+   "layout": "Moist field"
+  },
+  "temperate/drained": {
    "crops": [
     "spelt",
-    "turnip",
+    "flax",
     "rye",
     "soybean"
    ],
-   "note": "grain, roots, grain, legume: the Norfolk four-course",
+   "note": "grain, flax, grain, legume",
    "climate": "Temperate",
-   "rotated_vs": 1.33,
-   "unrotated_vs": 0.82,
-   "layout": "Sunken edge and middle"
+   "rotated_vs": 1.28,
+   "unrotated_vs": 0.54,
+   "layout": "Drained field"
   },
-  "warm": {
+  "temperate/lvlsides": {
+   "crops": [
+    "rice",
+    "rice",
+    "rice",
+    "rice"
+   ],
+   "note": "rice every crop, as in real paddies",
+   "climate": "Temperate",
+   "rotated_vs": 0.65,
+   "unrotated_vs": 0.65,
+   "layout": "Paddy field"
+  },
+  "cool/moist": {
+   "crops": [
+    "spelt",
+    "peanut",
+    "rye",
+    "flax"
+   ],
+   "note": "grain, legume, grain, flax: N, P, N, K",
+   "climate": "Cool and wet",
+   "rotated_vs": 1.32,
+   "unrotated_vs": 0.67,
+   "layout": "Moist field"
+  },
+  "cool/drained": {
+   "crops": [
+    "spelt",
+    "peanut",
+    "rye",
+    "flax"
+   ],
+   "note": "grain, legume, grain, flax: N, P, N, K",
+   "climate": "Cool and wet",
+   "rotated_vs": 1.34,
+   "unrotated_vs": 0.67,
+   "layout": "Drained field"
+  },
+  "cool/lvlsides": {
+   "crops": [
+    "rice",
+    "rice",
+    "rice",
+    "rice"
+   ],
+   "note": "rice every crop, as in real paddies",
+   "climate": "Cool and wet",
+   "rotated_vs": 0.57,
+   "unrotated_vs": 0.57,
+   "layout": "Paddy field"
+  },
+  "warm/moist": {
+   "crops": [
+    "spelt",
+    "turnip",
+    "amaranth",
+    "peanut"
+   ],
+   "note": "grain, roots, amaranth, legume",
+   "climate": "Warm and dry",
+   "rotated_vs": 1.3,
+   "unrotated_vs": 0.65,
+   "layout": "Moist field"
+  },
+  "warm/drained": {
    "crops": [
     "spelt",
     "sunflower",
@@ -202,11 +363,24 @@
    ],
    "note": "grain, sunflower, amaranth, legume",
    "climate": "Warm and dry",
-   "rotated_vs": 1.48,
-   "unrotated_vs": 0.99,
-   "layout": "Sunken edge and middle"
+   "rotated_vs": 1.44,
+   "unrotated_vs": 0.76,
+   "layout": "Drained field"
   },
-  "tropical": {
+  "warm/lvlsides": {
+   "crops": [
+    "rice",
+    "rice",
+    "rice",
+    "rice"
+   ],
+   "note": "rice every crop, as in real paddies",
+   "climate": "Warm and dry",
+   "rotated_vs": 0.8,
+   "unrotated_vs": 0.8,
+   "layout": "Paddy field"
+  },
+  "tropical/moist": {
    "crops": [
     "rice",
     "peanut",
@@ -215,9 +389,3036 @@
    ],
    "note": "rice, legume, cassava, pineapple",
    "climate": "Hot and humid",
-   "rotated_vs": 1.25,
-   "unrotated_vs": 0.93,
-   "layout": "Sunken edge and middle"
+   "rotated_vs": 1.13,
+   "unrotated_vs": 0.61,
+   "layout": "Moist field"
+  },
+  "tropical/drained": {
+   "crops": [
+    "cassava",
+    "peanut",
+    "amaranth",
+    "pineapple"
+   ],
+   "note": "cassava, legume, amaranth, pineapple",
+   "climate": "Hot and humid",
+   "rotated_vs": 1.12,
+   "unrotated_vs": 0.66,
+   "layout": "Drained field"
+  },
+  "tropical/lvlsides": {
+   "crops": [
+    "rice",
+    "rice",
+    "rice",
+    "rice"
+   ],
+   "note": "rice every crop, as in real paddies",
+   "climate": "Hot and humid",
+   "rotated_vs": 0.77,
+   "unrotated_vs": 0.77,
+   "layout": "Paddy field"
   }
+ },
+ "nutrients": {
+  "spelt": "N",
+  "rye": "N",
+  "rice": "K",
+  "cabbage": "N",
+  "turnip": "N",
+  "carrot": "K",
+  "parsnip": "P",
+  "onion": "P",
+  "soybean": "K",
+  "peanut": "P",
+  "pumpkin": "P",
+  "bellpepper": "K",
+  "sunflower": "N",
+  "flax": "K",
+  "amaranth": "N",
+  "cassava": "K",
+  "pineapple": "N"
+ },
+ "legume_n": 15.0,
+ "cover_unfert": {
+  "Temperate": [
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 68.9,
+    "rotated_vs": 1.24,
+    "low": {
+     "N": 24,
+     "P": 28,
+     "K": 21
+    },
+    "best_for": [
+     "carrot"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 88.4,
+      "vs": 1.23,
+      "temp_dead": 0.4,
+      "speed": 0.77
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "onion",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, onion, grain, legume",
+    "layout": "Moist field",
+    "harvest_pct": 69.8,
+    "rotated_vs": 1.25,
+    "low": {
+     "N": 24,
+     "P": 28,
+     "K": 25
+    },
+    "best_for": [
+     "onion"
+    ],
+    "crop": {
+     "onion": {
+      "yield_pct": 92.7,
+      "vs": 1.21,
+      "temp_dead": 0.0,
+      "speed": 0.83
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "onion",
+     "amaranth",
+     "cassava"
+    ],
+    "note": "grain, onion, amaranth, cassava: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 76.8,
+    "rotated_vs": 1.3,
+    "low": {
+     "N": 24,
+     "P": 28,
+     "K": 50
+    },
+    "best_for": [
+     "cassava"
+    ],
+    "crop": {
+     "cassava": {
+      "yield_pct": 76.3,
+      "vs": 1.08,
+      "temp_dead": 0.8,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 57.2,
+    "rotated_vs": 1.07,
+    "low": {
+     "N": 24,
+     "P": 50,
+     "K": 41
+    },
+    "best_for": [
+     "rice",
+     "pineapple"
+    ],
+    "crop": {
+     "rice": {
+      "yield_pct": 49.5,
+      "vs": 0.97,
+      "temp_dead": 5.3,
+      "speed": 0.84
+     },
+     "pineapple": {
+      "yield_pct": 72.5,
+      "vs": 1.15,
+      "temp_dead": 1.1,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "amaranth",
+     "flax"
+    ],
+    "note": "grain, roots, amaranth, flax",
+    "layout": "Drained field",
+    "harvest_pct": 68.7,
+    "rotated_vs": 1.23,
+    "low": {
+     "N": 25,
+     "P": 41,
+     "K": 15
+    },
+    "best_for": [
+     "parsnip"
+    ],
+    "crop": {
+     "parsnip": {
+      "yield_pct": 94.8,
+      "vs": 1.28,
+      "temp_dead": 0.0,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 62.2,
+    "rotated_vs": 1.32,
+    "low": {
+     "N": 24,
+     "P": 21,
+     "K": 16
+    },
+    "best_for": [
+     "peanut",
+     "flax"
+    ],
+    "crop": {
+     "peanut": {
+      "yield_pct": 45.6,
+      "vs": 1.2,
+      "temp_dead": 14.6,
+      "speed": 0.77
+     },
+     "flax": {
+      "yield_pct": 88.4,
+      "vs": 1.17,
+      "temp_dead": 0.0,
+      "speed": 0.73
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "parsnip",
+     "spelt",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 73.0,
+    "rotated_vs": 1.33,
+    "low": {
+     "N": 25,
+     "P": 41,
+     "K": 25
+    },
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 76.0,
+      "vs": 1.35,
+      "temp_dead": 7.7,
+      "speed": 0.91
+     }
+    }
+   },
+   {
+    "crops": [
+     "cassava",
+     "peanut",
+     "amaranth",
+     "pineapple"
+    ],
+    "note": "cassava, legume, amaranth, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 61.8,
+    "rotated_vs": 1.27,
+    "low": {
+     "N": 45,
+     "P": 28,
+     "K": 46
+    },
+    "best_for": [
+     "amaranth"
+    ],
+    "crop": {
+     "amaranth": {
+      "yield_pct": 78.3,
+      "vs": 1.26,
+      "temp_dead": 1.4,
+      "speed": 0.91
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "turnip",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume: the Norfolk four-course",
+    "layout": "Drained field",
+    "harvest_pct": 41.1,
+    "rotated_vs": 1.89,
+    "low": {
+     "N": 15,
+     "P": 50,
+     "K": 25
+    },
+    "best_for": [
+     "turnip"
+    ],
+    "crop": {
+     "turnip": {
+      "yield_pct": 43.8,
+      "vs": 1.82,
+      "temp_dead": 12.9,
+      "speed": 0.69
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "onion",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, onion, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 70.0,
+    "rotated_vs": 1.25,
+    "low": {
+     "N": 24,
+     "P": 28,
+     "K": 25
+    },
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 102.1,
+      "vs": 1.32,
+      "temp_dead": 0.0,
+      "speed": 0.76
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 55.1,
+    "rotated_vs": 1.3,
+    "low": {
+     "N": 13,
+     "P": 50,
+     "K": 24
+    },
+    "best_for": [
+     "spelt",
+     "cabbage"
+    ],
+    "crop": {
+     "spelt": {
+      "yield_pct": 112.5,
+      "vs": 1.39,
+      "temp_dead": 0.0,
+      "speed": 0.93
+     },
+     "cabbage": {
+      "yield_pct": 68.7,
+      "vs": 1.2,
+      "temp_dead": 0.0,
+      "speed": 0.56
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "pumpkin",
+     "rye",
+     "bellpepper"
+    ],
+    "note": "grain, pumpkin, grain, pepper",
+    "layout": "Drained field",
+    "harvest_pct": 64.7,
+    "rotated_vs": 1.14,
+    "low": {
+     "N": 25,
+     "P": 29,
+     "K": 29
+    },
+    "best_for": [
+     "bellpepper"
+    ],
+    "crop": {
+     "bellpepper": {
+      "yield_pct": 80.8,
+      "vs": 1.05,
+      "temp_dead": 0.0,
+      "speed": 0.82
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "pumpkin",
+     "amaranth",
+     "bellpepper"
+    ],
+    "note": "grain, pumpkin, amaranth, pepper",
+    "layout": "Drained field",
+    "harvest_pct": 65.2,
+    "rotated_vs": 1.11,
+    "low": {
+     "N": 25,
+     "P": 29,
+     "K": 29
+    },
+    "best_for": [
+     "pumpkin"
+    ],
+    "crop": {
+     "pumpkin": {
+      "yield_pct": 80.2,
+      "vs": 1.1,
+      "temp_dead": 0.0,
+      "speed": 0.82
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 48.9,
+    "rotated_vs": 0.91,
+    "low": {
+     "N": 24,
+     "P": 50,
+     "K": 41
+    },
+    "best_for": [
+     "sunflower"
+    ],
+    "crop": {
+     "sunflower": {
+      "yield_pct": 91.1,
+      "vs": 1.16,
+      "temp_dead": 0.0,
+      "speed": 0.76
+     }
+    }
+   }
+  ],
+  "Cool and wet": [
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 72.3,
+    "rotated_vs": 1.25,
+    "low": {
+     "N": 24,
+     "P": 27,
+     "K": 21
+    },
+    "best_for": [
+     "onion"
+    ],
+    "crop": {
+     "onion": {
+      "yield_pct": 82.0,
+      "vs": 1.11,
+      "temp_dead": 0.0,
+      "speed": 0.81
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "onion",
+     "amaranth",
+     "cassava"
+    ],
+    "note": "grain, onion, amaranth, cassava: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 55.1,
+    "rotated_vs": 1.13,
+    "low": {
+     "N": 24,
+     "P": 27,
+     "K": 50
+    },
+    "best_for": [
+     "cassava"
+    ],
+    "crop": {
+     "cassava": {
+      "yield_pct": 50.0,
+      "vs": 0.93,
+      "temp_dead": 2.7,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "pumpkin",
+     "rye",
+     "bellpepper"
+    ],
+    "note": "grain, pumpkin, grain, pepper",
+    "layout": "Moist field",
+    "harvest_pct": 66.5,
+    "rotated_vs": 1.14,
+    "low": {
+     "N": 24,
+     "P": 28,
+     "K": 28
+    },
+    "best_for": [
+     "pumpkin"
+    ],
+    "crop": {
+     "pumpkin": {
+      "yield_pct": 74.6,
+      "vs": 0.97,
+      "temp_dead": 0.0,
+      "speed": 0.81
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "parsnip",
+     "spelt",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 64.1,
+    "rotated_vs": 1.1,
+    "low": {
+     "N": 23,
+     "P": 40,
+     "K": 24
+    },
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 102.2,
+      "vs": 1.37,
+      "temp_dead": 0.0,
+      "speed": 0.89
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 34.4,
+    "rotated_vs": 0.88,
+    "low": {
+     "N": 23,
+     "P": 50,
+     "K": 41
+    },
+    "best_for": [
+     "rice",
+     "pineapple"
+    ],
+    "crop": {
+     "rice": {
+      "yield_pct": 21.1,
+      "vs": 0.8,
+      "temp_dead": 31.4,
+      "speed": 0.83
+     },
+     "pineapple": {
+      "yield_pct": 41.6,
+      "vs": 0.99,
+      "temp_dead": 8.7,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 59.8,
+    "rotated_vs": 1.35,
+    "low": {
+     "N": 24,
+     "P": 21,
+     "K": 16
+    },
+    "best_for": [
+     "peanut",
+     "flax"
+    ],
+    "crop": {
+     "peanut": {
+      "yield_pct": 9.5,
+      "vs": 1.05,
+      "temp_dead": 64.0,
+      "speed": 0.76
+     },
+     "flax": {
+      "yield_pct": 95.9,
+      "vs": 1.28,
+      "temp_dead": 0.0,
+      "speed": 0.73
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, roots, grain, flax",
+    "layout": "Drained field",
+    "harvest_pct": 68.8,
+    "rotated_vs": 1.33,
+    "low": {
+     "N": 13,
+     "P": 39,
+     "K": 16
+    },
+    "best_for": [
+     "parsnip"
+    ],
+    "crop": {
+     "parsnip": {
+      "yield_pct": 94.2,
+      "vs": 1.19,
+      "temp_dead": 0.0,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "turnip",
+     "spelt",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 32.9,
+    "rotated_vs": 1.52,
+    "low": {
+     "N": 2,
+     "P": 50,
+     "K": 24
+    },
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 81.4,
+      "vs": 1.84,
+      "temp_dead": 0.0,
+      "speed": 0.75
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Drained field",
+    "harvest_pct": 70.9,
+    "rotated_vs": 1.22,
+    "low": {
+     "N": 24,
+     "P": 27,
+     "K": 21
+    },
+    "best_for": [
+     "carrot"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 92.0,
+      "vs": 1.2,
+      "temp_dead": 0.0,
+      "speed": 0.76
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "turnip",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, roots, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 39.7,
+    "rotated_vs": 1.4,
+    "low": {
+     "N": 17,
+     "P": 21,
+     "K": 50
+    },
+    "best_for": [
+     "spelt",
+     "turnip"
+    ],
+    "crop": {
+     "spelt": {
+      "yield_pct": 112.6,
+      "vs": 1.45,
+      "temp_dead": 0.0,
+      "speed": 0.92
+     },
+     "turnip": {
+      "yield_pct": 83.0,
+      "vs": 1.18,
+      "temp_dead": 0.0,
+      "speed": 0.67
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "pumpkin",
+     "rye",
+     "bellpepper"
+    ],
+    "note": "grain, pumpkin, grain, pepper",
+    "layout": "Drained field",
+    "harvest_pct": 65.5,
+    "rotated_vs": 1.13,
+    "low": {
+     "N": 24,
+     "P": 28,
+     "K": 28
+    },
+    "best_for": [
+     "bellpepper"
+    ],
+    "crop": {
+     "bellpepper": {
+      "yield_pct": 74.2,
+      "vs": 0.97,
+      "temp_dead": 0.0,
+      "speed": 0.81
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 48.0,
+    "rotated_vs": 2.02,
+    "low": {
+     "N": 7,
+     "P": 50,
+     "K": 24
+    },
+    "best_for": [
+     "cabbage"
+    ],
+    "crop": {
+     "cabbage": {
+      "yield_pct": 72.4,
+      "vs": 1.34,
+      "temp_dead": 0.0,
+      "speed": 0.64
+     }
+    }
+   },
+   {
+    "crops": [
+     "sunflower",
+     "cassava",
+     "peanut",
+     "amaranth"
+    ],
+    "note": "sunflower, cassava, legume, amaranth: N, K, P, N",
+    "layout": "Drained field",
+    "harvest_pct": 32.3,
+    "rotated_vs": 0.98,
+    "low": {
+     "N": 20,
+     "P": 21,
+     "K": 46
+    },
+    "best_for": [
+     "amaranth"
+    ],
+    "crop": {
+     "amaranth": {
+      "yield_pct": 44.3,
+      "vs": 1.07,
+      "temp_dead": 7.8,
+      "speed": 0.95
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 33.2,
+    "rotated_vs": 0.85,
+    "low": {
+     "N": 23,
+     "P": 50,
+     "K": 41
+    },
+    "best_for": [
+     "sunflower"
+    ],
+    "crop": {
+     "sunflower": {
+      "yield_pct": 74.6,
+      "vs": 0.93,
+      "temp_dead": 0.0,
+      "speed": 0.76
+     }
+    }
+   }
+  ],
+  "Warm and dry": [
+   {
+    "crops": [
+     "spelt",
+     "turnip",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, roots, amaranth, legume",
+    "layout": "Moist field",
+    "harvest_pct": 55.6,
+    "rotated_vs": 1.5,
+    "low": {
+     "N": 19,
+     "P": 24,
+     "K": 50
+    },
+    "best_for": [
+     "turnip"
+    ],
+    "crop": {
+     "turnip": {
+      "yield_pct": 6.0,
+      "vs": 1.01,
+      "temp_dead": 70.5,
+      "speed": 0.74
+     }
+    }
+   },
+   {
+    "crops": [
+     "cassava",
+     "peanut",
+     "amaranth",
+     "pineapple"
+    ],
+    "note": "cassava, legume, amaranth, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 87.4,
+    "rotated_vs": 1.36,
+    "low": {
+     "N": 46,
+     "P": 29,
+     "K": 47
+    },
+    "best_for": [
+     "cassava"
+    ],
+    "crop": {
+     "cassava": {
+      "yield_pct": 92.9,
+      "vs": 1.19,
+      "temp_dead": 0.0,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 53.1,
+    "rotated_vs": 1.25,
+    "low": {
+     "N": 25,
+     "P": 29,
+     "K": 22
+    },
+    "best_for": [
+     "carrot",
+     "onion"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 64.1,
+      "vs": 1.22,
+      "temp_dead": 12.1,
+      "speed": 0.78
+     },
+     "onion": {
+      "yield_pct": 98.8,
+      "vs": 1.28,
+      "temp_dead": 0.0,
+      "speed": 0.83
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 82.2,
+    "rotated_vs": 1.28,
+    "low": {
+     "N": 25,
+     "P": 50,
+     "K": 41
+    },
+    "best_for": [
+     "rice",
+     "pineapple"
+    ],
+    "crop": {
+     "rice": {
+      "yield_pct": 81.2,
+      "vs": 1.04,
+      "temp_dead": 0.0,
+      "speed": 0.84
+     },
+     "pineapple": {
+      "yield_pct": 99.1,
+      "vs": 1.27,
+      "temp_dead": 0.0,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 56.9,
+    "rotated_vs": 1.36,
+    "low": {
+     "N": 26,
+     "P": 24,
+     "K": 18
+    },
+    "best_for": [
+     "flax"
+    ],
+    "crop": {
+     "flax": {
+      "yield_pct": 74.1,
+      "vs": 0.98,
+      "temp_dead": 0.0,
+      "speed": 0.73
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "parsnip",
+     "spelt",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 55.5,
+    "rotated_vs": 1.32,
+    "low": {
+     "N": 26,
+     "P": 42,
+     "K": 26
+    },
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 16.7,
+      "vs": 1.89,
+      "temp_dead": 74.6,
+      "speed": 0.89
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "amaranth",
+     "flax"
+    ],
+    "note": "grain, roots, amaranth, flax",
+    "layout": "Moist field",
+    "harvest_pct": 61.9,
+    "rotated_vs": 1.28,
+    "low": {
+     "N": 26,
+     "P": 42,
+     "K": 18
+    },
+    "best_for": [
+     "parsnip"
+    ],
+    "crop": {
+     "parsnip": {
+      "yield_pct": 69.3,
+      "vs": 1.27,
+      "temp_dead": 9.8,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Moist field",
+    "harvest_pct": 53.7,
+    "rotated_vs": 1.14,
+    "low": {
+     "N": 15,
+     "P": 50,
+     "K": 26
+    },
+    "best_for": [
+     "cabbage"
+    ],
+    "crop": {
+     "cabbage": {
+      "yield_pct": 47.4,
+      "vs": 1.36,
+      "temp_dead": 0.0,
+      "speed": 0.56
+     }
+    }
+   },
+   {
+    "crops": [
+     "cassava",
+     "peanut",
+     "amaranth",
+     "pineapple"
+    ],
+    "note": "cassava, legume, amaranth, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 90.5,
+    "rotated_vs": 1.41,
+    "low": {
+     "N": 46,
+     "P": 29,
+     "K": 47
+    },
+    "best_for": [
+     "amaranth"
+    ],
+    "crop": {
+     "amaranth": {
+      "yield_pct": 105.7,
+      "vs": 1.35,
+      "temp_dead": 0.0,
+      "speed": 0.91
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "pumpkin",
+     "sunflower"
+    ],
+    "note": "three white mold hosts in a row",
+    "layout": "Drained field",
+    "harvest_pct": 48.3,
+    "rotated_vs": 1.45,
+    "low": {
+     "N": 14,
+     "P": 16,
+     "K": 50
+    },
+    "best_for": [
+     "pumpkin",
+     "sunflower"
+    ],
+    "crop": {
+     "pumpkin": {
+      "yield_pct": 95.9,
+      "vs": 1.37,
+      "temp_dead": 0.0,
+      "speed": 0.55
+     },
+     "sunflower": {
+      "yield_pct": 99.6,
+      "vs": 1.4,
+      "temp_dead": 0.0,
+      "speed": 0.77
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 59.8,
+    "rotated_vs": 1.43,
+    "low": {
+     "N": 26,
+     "P": 24,
+     "K": 18
+    },
+    "best_for": [
+     "peanut"
+    ],
+    "crop": {
+     "peanut": {
+      "yield_pct": 114.9,
+      "vs": 1.54,
+      "temp_dead": 0.0,
+      "speed": 0.77
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "bellpepper",
+     "rye",
+     "peanut"
+    ],
+    "note": "grain, pepper, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 59.6,
+    "rotated_vs": 1.26,
+    "low": {
+     "N": 26,
+     "P": 50,
+     "K": 30
+    },
+    "best_for": [
+     "bellpepper"
+    ],
+    "crop": {
+     "bellpepper": {
+      "yield_pct": 85.4,
+      "vs": 1.1,
+      "temp_dead": 0.0,
+      "speed": 0.82
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 55.6,
+    "rotated_vs": 1.18,
+    "low": {
+     "N": 15,
+     "P": 50,
+     "K": 26
+    },
+    "best_for": [
+     "spelt"
+    ],
+    "crop": {
+     "spelt": {
+      "yield_pct": 105.1,
+      "vs": 1.27,
+      "temp_dead": 0.0,
+      "speed": 0.93
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, greens, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 38.7,
+    "rotated_vs": 1.29,
+    "low": {
+     "N": 15,
+     "P": 50,
+     "K": 26
+    },
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 106.6,
+      "vs": 1.29,
+      "temp_dead": 0.0,
+      "speed": 0.76
+     }
+    }
+   }
+  ],
+  "Hot and humid": [
+   {
+    "crops": [
+     "rice",
+     "peanut",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, legume, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 81.1,
+    "rotated_vs": 1.12,
+    "low": {
+     "N": 49,
+     "P": 24,
+     "K": 41
+    },
+    "best_for": [
+     "cassava"
+    ],
+    "crop": {
+     "cassava": {
+      "yield_pct": 106.2,
+      "vs": 1.36,
+      "temp_dead": 0.0,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 82.8,
+    "rotated_vs": 1.14,
+    "low": {
+     "N": 25,
+     "P": 50,
+     "K": 41
+    },
+    "best_for": [
+     "rice"
+    ],
+    "crop": {
+     "rice": {
+      "yield_pct": 89.6,
+      "vs": 1.13,
+      "temp_dead": 0.0,
+      "speed": 0.84
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "turnip",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, roots, amaranth, legume",
+    "layout": "Moist field",
+    "harvest_pct": 46.7,
+    "rotated_vs": 1.18,
+    "low": {
+     "N": 19,
+     "P": 24,
+     "K": 50
+    },
+    "best_for": [
+     "turnip"
+    ],
+    "crop": {
+     "turnip": {
+      "yield_pct": 0.4,
+      "vs": 0.62,
+      "temp_dead": 83.0,
+      "speed": 0.74
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "parsnip",
+     "spelt",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 45.3,
+    "rotated_vs": 1.01,
+    "low": {
+     "N": 26,
+     "P": 42,
+     "K": 26
+    },
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 1.3,
+      "vs": 1.58,
+      "temp_dead": 94.1,
+      "speed": 0.89
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 45.4,
+    "rotated_vs": 1.02,
+    "low": {
+     "N": 25,
+     "P": 29,
+     "K": 22
+    },
+    "best_for": [
+     "carrot"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 51.8,
+      "vs": 1.17,
+      "temp_dead": 22.3,
+      "speed": 0.78
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Moist field",
+    "harvest_pct": 52.9,
+    "rotated_vs": 1.1,
+    "low": {
+     "N": 15,
+     "P": 50,
+     "K": 26
+    },
+    "best_for": [
+     "cabbage"
+    ],
+    "crop": {
+     "cabbage": {
+      "yield_pct": 38.6,
+      "vs": 0.82,
+      "temp_dead": 1.2,
+      "speed": 0.56
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, greens, grain, legume",
+    "layout": "Moist field",
+    "harvest_pct": 41.4,
+    "rotated_vs": 1.21,
+    "low": {
+     "N": 15,
+     "P": 50,
+     "K": 26
+    },
+    "best_for": [
+     "spelt"
+    ],
+    "crop": {
+     "spelt": {
+      "yield_pct": 98.6,
+      "vs": 1.29,
+      "temp_dead": 0.0,
+      "speed": 0.93
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "amaranth",
+     "flax"
+    ],
+    "note": "grain, roots, amaranth, flax",
+    "layout": "Moist field",
+    "harvest_pct": 58.2,
+    "rotated_vs": 0.95,
+    "low": {
+     "N": 26,
+     "P": 42,
+     "K": 18
+    },
+    "best_for": [
+     "parsnip"
+    ],
+    "crop": {
+     "parsnip": {
+      "yield_pct": 54.5,
+      "vs": 1.1,
+      "temp_dead": 19.7,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 80.8,
+    "rotated_vs": 1.11,
+    "low": {
+     "N": 25,
+     "P": 50,
+     "K": 41
+    },
+    "best_for": [
+     "sunflower",
+     "pineapple"
+    ],
+    "crop": {
+     "sunflower": {
+      "yield_pct": 98.8,
+      "vs": 1.24,
+      "temp_dead": 0.0,
+      "speed": 0.76
+     },
+     "pineapple": {
+      "yield_pct": 92.0,
+      "vs": 1.16,
+      "temp_dead": 0.0,
+      "speed": 0.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "onion",
+     "amaranth",
+     "cassava"
+    ],
+    "note": "grain, onion, amaranth, cassava: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 78.6,
+    "rotated_vs": 1.07,
+    "low": {
+     "N": 26,
+     "P": 29,
+     "K": 50
+    },
+    "best_for": [
+     "onion"
+    ],
+    "crop": {
+     "onion": {
+      "yield_pct": 93.6,
+      "vs": 1.17,
+      "temp_dead": 0.0,
+      "speed": 0.82
+     }
+    }
+   },
+   {
+    "crops": [
+     "sunflower",
+     "cassava",
+     "peanut",
+     "amaranth"
+    ],
+    "note": "sunflower, cassava, legume, amaranth: N, K, P, N",
+    "layout": "Drained field",
+    "harvest_pct": 78.6,
+    "rotated_vs": 1.1,
+    "low": {
+     "N": 23,
+     "P": 24,
+     "K": 47
+    },
+    "best_for": [
+     "amaranth"
+    ],
+    "crop": {
+     "amaranth": {
+      "yield_pct": 106.4,
+      "vs": 1.33,
+      "temp_dead": 0.0,
+      "speed": 0.95
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, greens, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 41.5,
+    "rotated_vs": 1.22,
+    "low": {
+     "N": 15,
+     "P": 50,
+     "K": 26
+    },
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 107.1,
+      "vs": 1.38,
+      "temp_dead": 0.0,
+      "speed": 0.76
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 50.7,
+    "rotated_vs": 1.06,
+    "low": {
+     "N": 26,
+     "P": 24,
+     "K": 18
+    },
+    "best_for": [
+     "peanut",
+     "flax"
+    ],
+    "crop": {
+     "peanut": {
+      "yield_pct": 97.4,
+      "vs": 1.17,
+      "temp_dead": 0.0,
+      "speed": 0.77
+     },
+     "flax": {
+      "yield_pct": 68.1,
+      "vs": 0.87,
+      "temp_dead": 0.0,
+      "speed": 0.73
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "pumpkin",
+     "rye",
+     "bellpepper"
+    ],
+    "note": "grain, pumpkin, grain, pepper",
+    "layout": "Drained field",
+    "harvest_pct": 25.1,
+    "rotated_vs": 0.5,
+    "low": {
+     "N": 26,
+     "P": 30,
+     "K": 30
+    },
+    "best_for": [
+     "pumpkin",
+     "bellpepper"
+    ],
+    "crop": {
+     "pumpkin": {
+      "yield_pct": 19.6,
+      "vs": 0.26,
+      "temp_dead": 0.0,
+      "speed": 0.82
+     },
+     "bellpepper": {
+      "yield_pct": 22.9,
+      "vs": 0.32,
+      "temp_dead": 0.0,
+      "speed": 0.82
+     }
+    }
+   }
+  ]
+ },
+ "cover": {
+  "Temperate": [
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 89.2,
+    "rotated_vs": 1.21,
+    "unrotated_vs": 0.54,
+    "best_for": [
+     "carrot"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 92.1,
+      "vs": 1.19,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "onion",
+     "amaranth",
+     "cassava"
+    ],
+    "note": "grain, onion, amaranth, cassava: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 88.0,
+    "rotated_vs": 1.19,
+    "unrotated_vs": 0.57,
+    "best_for": [
+     "onion",
+     "cassava"
+    ],
+    "crop": {
+     "onion": {
+      "yield_pct": 90.3,
+      "vs": 1.11,
+      "temp_dead": 0.0
+     },
+     "cassava": {
+      "yield_pct": 79.1,
+      "vs": 1.07,
+      "temp_dead": 0.8
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 69.3,
+    "rotated_vs": 0.99,
+    "unrotated_vs": 0.56,
+    "best_for": [
+     "rice",
+     "pineapple"
+    ],
+    "crop": {
+     "rice": {
+      "yield_pct": 53.1,
+      "vs": 0.93,
+      "temp_dead": 5.0
+     },
+     "pineapple": {
+      "yield_pct": 74.1,
+      "vs": 1.1,
+      "temp_dead": 1.4
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 81.2,
+    "rotated_vs": 1.23,
+    "unrotated_vs": 0.56,
+    "best_for": [
+     "rye",
+     "peanut"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 81.8,
+      "vs": 1.3,
+      "temp_dead": 9.0
+     },
+     "peanut": {
+      "yield_pct": 51.4,
+      "vs": 1.18,
+      "temp_dead": 14.2
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, roots, grain, flax",
+    "layout": "Drained field",
+    "harvest_pct": 90.0,
+    "rotated_vs": 1.21,
+    "unrotated_vs": 0.57,
+    "best_for": [
+     "parsnip",
+     "flax"
+    ],
+    "crop": {
+     "parsnip": {
+      "yield_pct": 90.5,
+      "vs": 1.17,
+      "temp_dead": 0.0
+     },
+     "flax": {
+      "yield_pct": 88.5,
+      "vs": 1.08,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "cassava",
+     "peanut",
+     "amaranth",
+     "pineapple"
+    ],
+    "note": "cassava, legume, amaranth, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 72.4,
+    "rotated_vs": 1.18,
+    "unrotated_vs": 0.74,
+    "best_for": [
+     "amaranth"
+    ],
+    "crop": {
+     "amaranth": {
+      "yield_pct": 82.0,
+      "vs": 1.24,
+      "temp_dead": 1.6
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "sunflower",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, sunflower, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 80.9,
+    "rotated_vs": 1.18,
+    "unrotated_vs": 0.61,
+    "best_for": [
+     "spelt"
+    ],
+    "crop": {
+     "spelt": {
+      "yield_pct": 107.5,
+      "vs": 1.31,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "onion",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, onion, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 89.7,
+    "rotated_vs": 1.17,
+    "unrotated_vs": 0.51,
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 97.9,
+      "vs": 1.19,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "turnip",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, roots, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 68.5,
+    "rotated_vs": 1.13,
+    "unrotated_vs": 0.56,
+    "best_for": [
+     "turnip"
+    ],
+    "crop": {
+     "turnip": {
+      "yield_pct": 46.6,
+      "vs": 0.92,
+      "temp_dead": 9.6
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 83.7,
+    "rotated_vs": 1.11,
+    "unrotated_vs": 0.54,
+    "best_for": [
+     "cabbage"
+    ],
+    "crop": {
+     "cabbage": {
+      "yield_pct": 72.4,
+      "vs": 0.92,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "pumpkin",
+     "rye",
+     "bellpepper"
+    ],
+    "note": "grain, pumpkin, grain, pepper",
+    "layout": "Drained field",
+    "harvest_pct": 82.3,
+    "rotated_vs": 1.1,
+    "unrotated_vs": 0.61,
+    "best_for": [
+     "pumpkin",
+     "bellpepper"
+    ],
+    "crop": {
+     "pumpkin": {
+      "yield_pct": 82.3,
+      "vs": 1.01,
+      "temp_dead": 0.0
+     },
+     "bellpepper": {
+      "yield_pct": 82.3,
+      "vs": 1.01,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 64.3,
+    "rotated_vs": 0.92,
+    "unrotated_vs": 0.51,
+    "best_for": [
+     "sunflower"
+    ],
+    "crop": {
+     "sunflower": {
+      "yield_pct": 93.2,
+      "vs": 1.13,
+      "temp_dead": 0.0
+     }
+    }
+   }
+  ],
+  "Cool and wet": [
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 81.8,
+    "rotated_vs": 1.32,
+    "unrotated_vs": 0.67,
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 108.8,
+      "vs": 1.35,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "cabbage",
+     "spelt",
+     "amaranth"
+    ],
+    "note": "grain, greens, grain, amaranth: wet-tolerant only",
+    "layout": "Moist field",
+    "harvest_pct": 85.8,
+    "rotated_vs": 1.24,
+    "unrotated_vs": 0.63,
+    "best_for": [
+     "cabbage"
+    ],
+    "crop": {
+     "cabbage": {
+      "yield_pct": 88.5,
+      "vs": 1.09,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 96.1,
+    "rotated_vs": 1.24,
+    "unrotated_vs": 0.55,
+    "best_for": [
+     "carrot"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 97.0,
+      "vs": 1.2,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "onion",
+     "amaranth",
+     "cassava"
+    ],
+    "note": "grain, onion, amaranth, cassava: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 71.7,
+    "rotated_vs": 1.13,
+    "unrotated_vs": 0.49,
+    "best_for": [
+     "onion",
+     "cassava"
+    ],
+    "crop": {
+     "onion": {
+      "yield_pct": 85.5,
+      "vs": 1.08,
+      "temp_dead": 0.0
+     },
+     "cassava": {
+      "yield_pct": 53.7,
+      "vs": 0.92,
+      "temp_dead": 2.9
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Moist field",
+    "harvest_pct": 67.9,
+    "rotated_vs": 0.98,
+    "unrotated_vs": 0.47,
+    "best_for": [
+     "spelt"
+    ],
+    "crop": {
+     "spelt": {
+      "yield_pct": 107.1,
+      "vs": 1.31,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 44.9,
+    "rotated_vs": 0.86,
+    "unrotated_vs": 0.44,
+    "best_for": [
+     "rice",
+     "pineapple"
+    ],
+    "crop": {
+     "rice": {
+      "yield_pct": 26.9,
+      "vs": 0.85,
+      "temp_dead": 32.2
+     },
+     "pineapple": {
+      "yield_pct": 43.6,
+      "vs": 0.97,
+      "temp_dead": 8.6
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 83.3,
+    "rotated_vs": 1.34,
+    "unrotated_vs": 0.67,
+    "best_for": [
+     "peanut",
+     "flax"
+    ],
+    "crop": {
+     "peanut": {
+      "yield_pct": 14.6,
+      "vs": 1.02,
+      "temp_dead": 70.8
+     },
+     "flax": {
+      "yield_pct": 102.8,
+      "vs": 1.27,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, roots, grain, flax",
+    "layout": "Drained field",
+    "harvest_pct": 98.4,
+    "rotated_vs": 1.26,
+    "unrotated_vs": 0.66,
+    "best_for": [
+     "parsnip"
+    ],
+    "crop": {
+     "parsnip": {
+      "yield_pct": 96.7,
+      "vs": 1.19,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "turnip",
+     "spelt",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 87.1,
+    "rotated_vs": 1.13,
+    "unrotated_vs": 0.55,
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 73.7,
+      "vs": 0.91,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "turnip",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, roots, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 59.2,
+    "rotated_vs": 1.12,
+    "unrotated_vs": 0.5,
+    "best_for": [
+     "turnip"
+    ],
+    "crop": {
+     "turnip": {
+      "yield_pct": 82.0,
+      "vs": 1.04,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "pumpkin",
+     "rye",
+     "bellpepper"
+    ],
+    "note": "grain, pumpkin, grain, pepper",
+    "layout": "Drained field",
+    "harvest_pct": 82.3,
+    "rotated_vs": 1.05,
+    "unrotated_vs": 0.58,
+    "best_for": [
+     "pumpkin",
+     "bellpepper"
+    ],
+    "crop": {
+     "pumpkin": {
+      "yield_pct": 76.5,
+      "vs": 0.94,
+      "temp_dead": 0.0
+     },
+     "bellpepper": {
+      "yield_pct": 75.8,
+      "vs": 0.93,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "cassava",
+     "peanut",
+     "amaranth",
+     "pineapple"
+    ],
+    "note": "cassava, legume, amaranth, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 40.2,
+    "rotated_vs": 1.04,
+    "unrotated_vs": 0.59,
+    "best_for": [
+     "amaranth"
+    ],
+    "crop": {
+     "amaranth": {
+      "yield_pct": 49.1,
+      "vs": 1.12,
+      "temp_dead": 9.5
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 44.3,
+    "rotated_vs": 0.85,
+    "unrotated_vs": 0.44,
+    "best_for": [
+     "sunflower"
+    ],
+    "crop": {
+     "sunflower": {
+      "yield_pct": 78.0,
+      "vs": 0.96,
+      "temp_dead": 0.0
+     }
+    }
+   }
+  ],
+  "Warm and dry": [
+   {
+    "crops": [
+     "spelt",
+     "turnip",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, roots, amaranth, legume",
+    "layout": "Moist field",
+    "harvest_pct": 81.6,
+    "rotated_vs": 1.3,
+    "unrotated_vs": 0.65,
+    "best_for": [
+     "turnip"
+    ],
+    "crop": {
+     "turnip": {
+      "yield_pct": 9.6,
+      "vs": 0.97,
+      "temp_dead": 89.5
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 71.4,
+    "rotated_vs": 1.26,
+    "unrotated_vs": 0.56,
+    "best_for": [
+     "carrot",
+     "onion"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 72.3,
+      "vs": 1.25,
+      "temp_dead": 9.6
+     },
+     "onion": {
+      "yield_pct": 98.5,
+      "vs": 1.21,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 94.2,
+    "rotated_vs": 1.17,
+    "unrotated_vs": 0.7,
+    "best_for": [
+     "rice",
+     "pineapple"
+    ],
+    "crop": {
+     "rice": {
+      "yield_pct": 83.4,
+      "vs": 1.02,
+      "temp_dead": 0.0
+     },
+     "pineapple": {
+      "yield_pct": 101.9,
+      "vs": 1.24,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, roots, grain, flax",
+    "layout": "Moist field",
+    "harvest_pct": 62.5,
+    "rotated_vs": 1.11,
+    "unrotated_vs": 0.44,
+    "best_for": [
+     "parsnip",
+     "flax"
+    ],
+    "crop": {
+     "parsnip": {
+      "yield_pct": 65.3,
+      "vs": 1.13,
+      "temp_dead": 9.6
+     },
+     "flax": {
+      "yield_pct": 67.3,
+      "vs": 0.83,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "sunflower",
+     "cassava",
+     "peanut",
+     "amaranth"
+    ],
+    "note": "sunflower, cassava, legume, amaranth: N, K, P, N",
+    "layout": "Moist field",
+    "harvest_pct": 83.4,
+    "rotated_vs": 1.07,
+    "unrotated_vs": 0.7,
+    "best_for": [
+     "cassava"
+    ],
+    "crop": {
+     "cassava": {
+      "yield_pct": 95.4,
+      "vs": 1.17,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "sunflower",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, sunflower, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 115.9,
+    "rotated_vs": 1.44,
+    "unrotated_vs": 0.76,
+    "best_for": [
+     "spelt",
+     "sunflower"
+    ],
+    "crop": {
+     "spelt": {
+      "yield_pct": 102.0,
+      "vs": 1.24,
+      "temp_dead": 0.0
+     },
+     "sunflower": {
+      "yield_pct": 105.2,
+      "vs": 1.28,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "cassava",
+     "peanut",
+     "amaranth",
+     "pineapple"
+    ],
+    "note": "cassava, legume, amaranth, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 103.5,
+    "rotated_vs": 1.33,
+    "unrotated_vs": 0.9,
+    "best_for": [
+     "amaranth"
+    ],
+    "crop": {
+     "amaranth": {
+      "yield_pct": 108.6,
+      "vs": 1.33,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "pumpkin",
+     "sunflower"
+    ],
+    "note": "three white mold hosts in a row",
+    "layout": "Drained field",
+    "harvest_pct": 99.5,
+    "rotated_vs": 1.28,
+    "unrotated_vs": 0.73,
+    "best_for": [
+     "pumpkin"
+    ],
+    "crop": {
+     "pumpkin": {
+      "yield_pct": 96.3,
+      "vs": 1.18,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "parsnip",
+     "spelt",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 70.9,
+    "rotated_vs": 1.27,
+    "unrotated_vs": 0.7,
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 106.9,
+      "vs": 1.3,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 73.5,
+    "rotated_vs": 1.19,
+    "unrotated_vs": 0.54,
+    "best_for": [
+     "peanut"
+    ],
+    "crop": {
+     "peanut": {
+      "yield_pct": 106.1,
+      "vs": 1.32,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "bellpepper",
+     "rye",
+     "peanut"
+    ],
+    "note": "grain, pepper, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 72.0,
+    "rotated_vs": 1.16,
+    "unrotated_vs": 0.63,
+    "best_for": [
+     "bellpepper"
+    ],
+    "crop": {
+     "bellpepper": {
+      "yield_pct": 88.3,
+      "vs": 1.08,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 80.7,
+    "rotated_vs": 1.09,
+    "unrotated_vs": 0.6,
+    "best_for": [
+     "cabbage"
+    ],
+    "crop": {
+     "cabbage": {
+      "yield_pct": 50.7,
+      "vs": 0.79,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, greens, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 64.0,
+    "rotated_vs": 1.06,
+    "unrotated_vs": 0.51,
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 20.2,
+      "vs": 1.36,
+      "temp_dead": 78.3
+     }
+    }
+   }
+  ],
+  "Hot and humid": [
+   {
+    "crops": [
+     "rice",
+     "peanut",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, legume, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 102.6,
+    "rotated_vs": 1.13,
+    "unrotated_vs": 0.61,
+    "best_for": [
+     "cassava"
+    ],
+    "crop": {
+     "cassava": {
+      "yield_pct": 107.5,
+      "vs": 1.29,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Moist field",
+    "harvest_pct": 98.9,
+    "rotated_vs": 1.07,
+    "unrotated_vs": 0.61,
+    "best_for": [
+     "rice"
+    ],
+    "crop": {
+     "rice": {
+      "yield_pct": 92.9,
+      "vs": 1.12,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Moist field",
+    "harvest_pct": 60.9,
+    "rotated_vs": 1.01,
+    "unrotated_vs": 0.53,
+    "best_for": [
+     "onion"
+    ],
+    "crop": {
+     "onion": {
+      "yield_pct": 94.8,
+      "vs": 1.14,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Moist field",
+    "harvest_pct": 64.8,
+    "rotated_vs": 0.94,
+    "unrotated_vs": 0.37,
+    "best_for": [
+     "rye"
+    ],
+    "crop": {
+     "rye": {
+      "yield_pct": 1.6,
+      "vs": 0.57,
+      "temp_dead": 115.8
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, roots, grain, flax",
+    "layout": "Moist field",
+    "harvest_pct": 53.0,
+    "rotated_vs": 0.88,
+    "unrotated_vs": 0.33,
+    "best_for": [
+     "flax"
+    ],
+    "crop": {
+     "flax": {
+      "yield_pct": 65.4,
+      "vs": 0.79,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "cassava",
+     "peanut",
+     "amaranth",
+     "pineapple"
+    ],
+    "note": "cassava, legume, amaranth, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 101.4,
+    "rotated_vs": 1.12,
+    "unrotated_vs": 0.66,
+    "best_for": [
+     "amaranth"
+    ],
+    "crop": {
+     "amaranth": {
+      "yield_pct": 108.2,
+      "vs": 1.3,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "turnip",
+     "amaranth",
+     "peanut"
+    ],
+    "note": "grain, roots, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 75.4,
+    "rotated_vs": 1.08,
+    "unrotated_vs": 0.58,
+    "best_for": [
+     "turnip"
+    ],
+    "crop": {
+     "turnip": {
+      "yield_pct": 1.1,
+      "vs": 0.52,
+      "temp_dead": 113.3
+     }
+    }
+   },
+   {
+    "crops": [
+     "rice",
+     "sunflower",
+     "cassava",
+     "pineapple"
+    ],
+    "note": "rice, sunflower, cassava, pineapple",
+    "layout": "Drained field",
+    "harvest_pct": 99.4,
+    "rotated_vs": 1.07,
+    "unrotated_vs": 0.62,
+    "best_for": [
+     "sunflower",
+     "pineapple"
+    ],
+    "crop": {
+     "sunflower": {
+      "yield_pct": 101.7,
+      "vs": 1.22,
+      "temp_dead": 0.0
+     },
+     "pineapple": {
+      "yield_pct": 95.4,
+      "vs": 1.15,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "parsnip",
+     "spelt",
+     "soybean"
+    ],
+    "note": "grain, roots, grain, legume: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 60.9,
+    "rotated_vs": 1.05,
+    "unrotated_vs": 0.51,
+    "best_for": [
+     "soybean"
+    ],
+    "crop": {
+     "soybean": {
+      "yield_pct": 101.4,
+      "vs": 1.23,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "amaranth",
+     "soybean"
+    ],
+    "note": "grain, greens, amaranth, legume",
+    "layout": "Drained field",
+    "harvest_pct": 86.0,
+    "rotated_vs": 1.02,
+    "unrotated_vs": 0.52,
+    "best_for": [
+     "cabbage"
+    ],
+    "crop": {
+     "cabbage": {
+      "yield_pct": 44.7,
+      "vs": 0.74,
+      "temp_dead": 0.8
+     }
+    }
+   },
+   {
+    "crops": [
+     "rye",
+     "carrot",
+     "spelt",
+     "onion"
+    ],
+    "note": "grain, roots, grain, onion",
+    "layout": "Drained field",
+    "harvest_pct": 60.6,
+    "rotated_vs": 1.0,
+    "unrotated_vs": 0.53,
+    "best_for": [
+     "carrot"
+    ],
+    "crop": {
+     "carrot": {
+      "yield_pct": 58.6,
+      "vs": 1.13,
+      "temp_dead": 21.2
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "cabbage",
+     "rye",
+     "soybean"
+    ],
+    "note": "grain, greens, grain, legume",
+    "layout": "Drained field",
+    "harvest_pct": 62.5,
+    "rotated_vs": 0.98,
+    "unrotated_vs": 0.4,
+    "best_for": [
+     "spelt"
+    ],
+    "crop": {
+     "spelt": {
+      "yield_pct": 93.6,
+      "vs": 1.12,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "peanut",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, legume, grain, flax: N, P, N, K",
+    "layout": "Drained field",
+    "harvest_pct": 66.0,
+    "rotated_vs": 0.96,
+    "unrotated_vs": 0.39,
+    "best_for": [
+     "peanut"
+    ],
+    "crop": {
+     "peanut": {
+      "yield_pct": 103.7,
+      "vs": 1.25,
+      "temp_dead": 0.0
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "parsnip",
+     "rye",
+     "flax"
+    ],
+    "note": "grain, roots, grain, flax",
+    "layout": "Drained field",
+    "harvest_pct": 53.0,
+    "rotated_vs": 0.88,
+    "unrotated_vs": 0.34,
+    "best_for": [
+     "parsnip"
+    ],
+    "crop": {
+     "parsnip": {
+      "yield_pct": 53.3,
+      "vs": 1.03,
+      "temp_dead": 21.2
+     }
+    }
+   },
+   {
+    "crops": [
+     "spelt",
+     "pumpkin",
+     "amaranth",
+     "bellpepper"
+    ],
+    "note": "grain, pumpkin, amaranth, pepper",
+    "layout": "Drained field",
+    "harvest_pct": 56.6,
+    "rotated_vs": 0.62,
+    "unrotated_vs": 0.37,
+    "best_for": [
+     "pumpkin",
+     "bellpepper"
+    ],
+    "crop": {
+     "pumpkin": {
+      "yield_pct": 17.2,
+      "vs": 0.21,
+      "temp_dead": 0.0
+     },
+     "bellpepper": {
+      "yield_pct": 19.9,
+      "vs": 0.24,
+      "temp_dead": 0.0
+     }
+    }
+   }
+  ]
  }
 }

@@ -28,7 +28,7 @@ namespace BlightBlossom.Disease
             var st = FieldStore.Get(be);
             st.ClearCrop();
             var crop = BlightBlossomModSystem.Engine?.Crops.Get(block);
-            if (crop != null) st.Planted(crop.TypeName, crop.Family, crop.IdealMin, crop.IdealMax);
+            if (crop != null) st.Planted(crop.TypeName, crop.Family, crop.IdealMin, crop.IdealMax, BlightBlossomModSystem.Engine.Crops.OrderEffect(st.PrevFamily, crop.Family));
             if (BlightBlossomModSystem.Instance?.Config?.Strains?.Enabled != false
                 && Strains.StrainCatalog.TryGetStrain(itemslot?.Itemstack, out var strain, out var disease))
             {

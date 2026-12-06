@@ -16,6 +16,11 @@ namespace BlightBlossom.Disease
         /// <summary>Ideal farmland moisture band; NaN if the crop has none (vanilla growth).</summary>
         public float IdealMin = float.NaN, IdealMax = float.NaN;
         public bool HasBand => !float.IsNaN(IdealMin);
+        /// <summary>N, P, K a ripe harvest leaves in the soil (families.json nutrientReturn); null = none.</summary>
+        public float[] NutrientReturn;
+        /// <summary>Air temperature band (degrees C) it yields best in; NaN if none.</summary>
+        public float TempMin = float.NaN, TempMax = float.NaN;
+        public bool HasTemp => !float.IsNaN(TempMin);
     }
 
     /// <summary>Works out which family every crop block (vanilla or modded) belongs to.</summary>
@@ -25,7 +30,11 @@ namespace BlightBlossom.Disease
         readonly List<(string family, string pattern)> patterns = new List<(string, string)>();
         readonly List<string> excludes = new List<string>();
         readonly Dictionary<string, float[]> familyBands = new Dictionary<string, float[]>();
+        readonly Dictionary<string, float[]> familyReturns = new Dictionary<string, float[]>();
         readonly List<(string pattern, float[] band)> cropBands = new List<(string, float[])>();
+        readonly Dictionary<string, float[]> familyTemps = new Dictionary<string, float[]>();
+        readonly List<(string pattern, float[] band)> cropTemps = new List<(string, float[])>();
+        readonly Dictionary<string, Dictionary<string, float>> familyAfter = new Dictionary<string, Dictionary<string, float>>();
         readonly Dictionary<string, CropInfo> byType = new Dictionary<string, CropInfo>();
 
         public IEnumerable<CropInfo> All => byBlockId.Values;
@@ -42,9 +51,28 @@ namespace BlightBlossom.Disease
             {
                 foreach (var p in fam.Patterns) patterns.Add((fam.Code, p));
                 if (fam.IdealMoisture?.Length == 2) familyBands[fam.Code] = fam.IdealMoisture;
+                var npk = NutrientArray(fam.NutrientReturn);
+                if (npk != null) familyReturns[fam.Code] = npk;
+                if (fam.IdealTemp?.Length == 2) familyTemps[fam.Code] = fam.IdealTemp;
+                if (fam.After != null) familyAfter[fam.Code] = fam.After;
             }
+            foreach (var kv in families.IdealTemp ?? new Dictionary<string, float[]>())
+                if (kv.Value?.Length == 2) cropTemps.Add((kv.Key, kv.Value));
             foreach (var kv in families.IdealMoisture ?? new Dictionary<string, float[]>())
                 if (kv.Value?.Length == 2) cropBands.Add((kv.Key, kv.Value));
+        }
+
+        /// <summary>{"N": 15} -> [15, 0, 0] (vanilla's nutrient order N, P, K); null if nothing positive.</summary>
+        public static float[] NutrientArray(Dictionary<string, float> map)
+        {
+            if (map == null) return null;
+            var a = new float[3];
+            foreach (var kv in map)
+            {
+                int i = "NPK".IndexOf((kv.Key ?? "").Trim().ToUpperInvariant());
+                if (i >= 0 && kv.Key.Trim().Length == 1) a[i] = System.Math.Max(0, kv.Value);
+            }
+            return a.Any(v => v > 0) ? a : null;
         }
 
         static readonly Regex trailingStage = new Regex("-\\d+$", RegexOptions.Compiled);
@@ -81,10 +109,33 @@ namespace BlightBlossom.Disease
                     if (Wildcard.Match(pat, type) || Wildcard.Match(pat, full)) { band = b; break; }
                 if (band == null) familyBands.TryGetValue(family, out band);
                 if (band != null) { info.IdealMin = band[0]; info.IdealMax = band[1]; }
+                familyReturns.TryGetValue(family, out info.NutrientReturn);
+                float[] temp = null;
+                foreach (var (pat, b) in cropTemps)
+                    if (Wildcard.Match(pat, type) || Wildcard.Match(pat, full)) { temp = b; break; }
+                if (temp == null) familyTemps.TryGetValue(family, out temp);
+                if (temp != null) { info.TempMin = temp[0]; info.TempMax = temp[1]; }
             }
             byBlockId[block.BlockId] = info;
             if (!byType.ContainsKey(type)) byType[type] = info;
             return info;
+        }
+
+        /// <summary>The crop order: extra produce (0.15 = +15%, negative = worse) for a crop of this family after one of prev.</summary>
+        public float OrderEffect(string prevFamily, string family)
+        {
+            if (prevFamily == null || family == null || prevFamily == family) return 0;
+            return familyAfter.TryGetValue(family, out var after) && after.TryGetValue(prevFamily, out var v) ? v : 0;
+        }
+
+        /// <summary>
+        /// How well one growth stage's air temperature suits a crop: 1 inside its band, falling to 0
+        /// at fade degrees outside and to -1 at twice that.
+        /// </summary>
+        public static float ClimateScore(float temp, float min, float max, float fade)
+        {
+            float dist = temp < min ? min - temp : temp > max ? temp - max : 0;
+            return System.Math.Max(-1f, 1f - dist / System.Math.Max(0.1f, fade));
         }
 
         /// <summary>Any registered crop block of this type (e.g. "cabbage"), or null.</summary>

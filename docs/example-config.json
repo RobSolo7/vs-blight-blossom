@@ -1,6 +1,6 @@
 {
   "_readme": "Blight & Blossom settings. Every option is explained at https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md . Restart the game (or server) after editing. Delete this file to restore all defaults; delete one entry under Pathogens or StrainTypes to reset just that one.",
-  "ConfigVersion": 3,
+  "ConfigVersion": 4,
   "Disease": {
     "RateMultiplier": 1.0,
     "ProgressionMultiplier": 1.0,
@@ -64,23 +64,33 @@
   },
   "Irrigation": {
     "RealisticWater": true,
-    "Strength": 3.0,
-    "Reach": 0.85,
-    "MaxDistance": 4,
+    "Strength": 0.4,
+    "Reach": 5.0,
+    "MaxDistance": 8,
     "MaxRaised": 1.0,
     "MaxLevel": 0.95,
-    "MaxSunken": 0.8,
-    "MaxDeep": 0.45,
-    "RecheckHours": 1.0
+    "MaxSunken": 0.68,
+    "MaxDeep": 0.47,
+    "RecheckHours": 3.0
   },
   "Growing": {
     "IdealMoistureGrowth": true,
     "DroughtSlowdown": 0.2,
     "WaterloggedGrowth": 0.5,
     "MinGrowth": 0.25,
-    "IdealMoistureBonus": 0.25,
-    "RotationBonus": 0.2,
-    "AfterLegumeBonus": 0.1
+    "IdealMoistureBonus": 0,
+    "OutOfBandYieldLoss": 0.2,
+    "RotationBonus": 0.1,
+    "AfterLegumeBonus": 0,
+    "OrderMultiplier": 1,
+    "FatigueStep": 0.05,
+    "FatigueMax": 0.3,
+    "ClimateBonus": 0.15,
+    "ClimatePenalty": 0.25,
+    "ClimateFade": 4,
+    "MaxHarvestBonus": 0.5,
+    "MaxHarvestLoss": 0.6,
+    "NutrientReturnMultiplier": 1
   },
   "Crops": {
     "ExtraFamilyPatterns": {},

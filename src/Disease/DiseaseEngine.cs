@@ -39,10 +39,15 @@ namespace BlightBlossom.Disease
 
         // ------------------------------------------------------------------ soil
 
-        /// <summary>Applies soil inoculum decay and pH drift for the time passed since the last update.</summary>
-        public void UpdateSoil(FieldState st)
+        /// <summary>
+        /// Applies soil inoculum decay and pH drift for the time passed since the last update, up to
+        /// <paramref name="atHours"/> (default now; earlier during catch-up). Waterlogged soil decays
+        /// flood-sensitive diseases at their flood half-life (the state it's in now covers the whole
+        /// period, so callers bring the soil up to date before the waterlogging changes).
+        /// </summary>
+        public void UpdateSoil(FieldState st, double? atHours = null)
         {
-            double now = NowHours;
+            double now = atHours ?? NowHours;
             if (float.IsNaN(st.Ph)) st.Ph = Config.Lime.DefaultSoilPh;
             if (st.LastSoilUpdateHours < 0) { st.LastSoilUpdateHours = now; return; }
 
@@ -56,8 +61,7 @@ namespace BlightBlossom.Disease
             foreach (var code in st.Inoculum.Keys.ToList())
             {
                 if (!Pathogens.TryGetValue(code, out var p)) { st.Inoculum.Remove(code); continue; }
-                double halfLife = Math.Max(0.1, p.SoilHalfLifeMonths * Api.World.Calendar.DaysPerMonth * Config.Soil.PersistenceMultiplier);
-                if (st.Ph >= p.Ph.FastDecayAbove) halfLife /= Math.Max(1, p.Ph.DecayMul);
+                double halfLife = SoilHalfLifeDays(p, st, Api.World.Calendar.DaysPerMonth, Config.Soil.PersistenceMultiplier);
                 float v = (float)(st.Inoculum[code] * Math.Pow(0.5, days / halfLife));
                 if (v < Config.Soil.ClearBelow) st.Inoculum.Remove(code); else st.Inoculum[code] = v;
             }
@@ -69,6 +73,22 @@ namespace BlightBlossom.Disease
                 st.Ph = (float)Math.Max(Config.Lime.DefaultSoilPh, st.Ph - years * Config.Lime.PhDriftPerYear);
             }
         }
+
+        /// <summary>
+        /// Half-life in days of a disease in this soil: its usual one, shortened by lime if it dislikes
+        /// lime, and by flooding (waterlogged) if flooding drowns it.
+        /// </summary>
+        public static double SoilHalfLifeDays(PathogenDef p, FieldState st, double daysPerMonth, float persistence)
+        {
+            double halfLife = Math.Max(0.1, p.SoilHalfLifeMonths * daysPerMonth * persistence);
+            if (!float.IsNaN(st.Ph) && st.Ph >= p.Ph.FastDecayAbove) halfLife /= Math.Max(1, p.Ph.DecayMul);
+            if (st.Waterlogged && p.FloodHalfLifeMonths > 0)
+                halfLife = Math.Min(halfLife, Math.Max(0.1, p.FloodHalfLifeMonths * daysPerMonth * persistence));
+            return halfLife;
+        }
+
+        /// <summary>Does flooding this soil drown any disease in it?</summary>
+        public bool FloodClears(FieldState st) => st.Inoculum.Keys.Any(c => Pathogens.TryGetValue(c, out var p) && p.FloodHalfLifeMonths > 0);
 
         // ------------------------------------------------------------------ waterlogging
 
@@ -97,6 +117,9 @@ namespace BlightBlossom.Disease
             if (wet) st = FieldStore.Get(be);
             else if (!FieldStore.TryGet(be, out st) || (!st.Saturated && !st.Waterlogged)) return;
 
+            // Flooding drowns some soil diseases: count the time so far at the old rate before the
+            // waterlogging can change.
+            if (FloodClears(st)) UpdateSoil(st, totalDays * Api.World.Calendar.HoursPerDay);
             if (st.UpdateWetness(wet, totalDays, d.WaterloggedAfterDays)) be.MarkDirty();
         }
 
@@ -129,7 +152,7 @@ namespace BlightBlossom.Disease
             bool dirty = false;
 
             // Growing record: count the stages spent in the crop's ideal moisture band.
-            if (st.CropType == null) { st.Planted(crop.TypeName, crop.Family, crop.IdealMin, crop.IdealMax); } // planted before 0.2
+            if (st.CropType == null) { st.Planted(crop.TypeName, crop.Family, crop.IdealMin, crop.IdealMax, Crops.OrderEffect(st.PrevFamily, crop.Family)); } // planted before 0.2
             if (st.HasBand)
             {
                 st.Stages++;
@@ -145,6 +168,14 @@ namespace BlightBlossom.Disease
 
             // The weather at the time of this stage: during catch-up that's in the past.
             var cond = ConditionsAt(be, totalHours, newStage);
+
+            // Region: how well this stage's air temperature suits the crop.
+            if (crop.HasTemp)
+            {
+                st.ClimateSum += CropRegistry.ClimateScore(cond.Temp, crop.TempMin, crop.TempMax, Config.Growing.ClimateFade);
+                st.ClimateStages++;
+                dirty = true;
+            }
 
             if (st.PlantInfected && Pathogens.TryGetValue(st.PlantPathogen, out var current))
             {
@@ -225,14 +256,36 @@ namespace BlightBlossom.Disease
             return GameMath.Clamp(f, Math.Max(0.01f, g.MinGrowth), 1f);
         }
 
-        /// <summary>Extra produce (0.3 = +30%) earned by how this plant was grown: moisture and rotation.</summary>
+        /// <summary>
+        /// Produce gained or lost (0.3 = +30%, -0.2 = -20%) by how this plant was grown: moisture,
+        /// rotation and crop order, soil fatigue and region. Capped by MaxHarvestBonus / MaxHarvestLoss.
+        /// </summary>
         public static float HarvestBonus(FieldState st, GrowingSettings g)
         {
             if (g == null) return 0;
             float b = 0;
-            if (st.Stages > 0) b += g.IdealMoistureBonus * st.IdealStages / (float)st.Stages;
+            if (st.Stages > 0)
+            {
+                float ideal = st.IdealStages / (float)st.Stages;
+                b += g.IdealMoistureBonus * ideal - g.OutOfBandYieldLoss * (1 - ideal);
+            }
             if (st.Rotated) b += (g.RotationBonus + (st.AfterLegume ? g.AfterLegumeBonus : 0)) * (float)Math.Pow(0.5, Math.Max(0, st.Repeats));
-            return Math.Max(0, b);
+            b += st.Order * g.OrderMultiplier;
+            b -= FatigueLoss(st, g);
+            b += ClimateEffect(st, g);
+            return GameMath.Clamp(b, -Math.Max(0, g.MaxHarvestLoss), Math.Max(0, g.MaxHarvestBonus));
+        }
+
+        /// <summary>Produce lost to soil fatigue: earlier crops of the same family in a row here.</summary>
+        public static float FatigueLoss(FieldState st, GrowingSettings g)
+            => Math.Min(Math.Max(0, g.FatigueMax), Math.Max(0, g.FatigueStep) * st.Fatigue);
+
+        /// <summary>Produce gained (in its ideal temperature) or lost (far outside it) to the region's climate so far.</summary>
+        public static float ClimateEffect(FieldState st, GrowingSettings g)
+        {
+            if (st.ClimateStages <= 0) return 0;
+            float c = st.ClimateSum / st.ClimateStages;
+            return c >= 0 ? g.ClimateBonus * c : g.ClimatePenalty * c;
         }
 
         /// <summary>What a pathogen sees at one growth stage.</summary>
@@ -459,6 +512,47 @@ namespace BlightBlossom.Disease
             return result.ToArray();
         }
 
+        // ------------------------------------------------------------------ nutrients left by the harvest
+
+        /// <summary>Vanilla's slow-release fertiliser pool (protected), the way compost and other fertilisers feed the soil.</summary>
+        static readonly HarmonyLib.AccessTools.FieldRef<BlockEntitySoilNutrition, float[]> slowRelease = SlowReleaseRef();
+
+        static HarmonyLib.AccessTools.FieldRef<BlockEntitySoilNutrition, float[]> SlowReleaseRef()
+        {
+            try { return HarmonyLib.AccessTools.FieldRefAccess<BlockEntitySoilNutrition, float[]>("slowReleaseNutrients"); }
+            catch { return null; }
+        }
+
+        /// <summary>Most a fertiliser pool can hold, as vanilla caps fertilisers.</summary>
+        public const float SlowReleaseCap = 150f;
+
+        /// <summary>
+        /// A ripe crop is being harvested: its family's nutrientReturn (legumes: nitrogen) goes into
+        /// the soil's slow-release pool, once per crop. Returns true if anything was added.
+        /// </summary>
+        public bool ReturnNutrients(BlockEntityFarmland be)
+        {
+            float mul = Config.Growing.NutrientReturnMultiplier;
+            if (mul <= 0 || slowRelease == null || !be.HasRipeCrop()) return false;
+            var crop = Crops.Get(be.GetCrop());
+            if (crop?.NutrientReturn == null) return false;
+            var st = FieldStore.Get(be);
+            if (st.NutrientsReturned) return false;
+            var pool = slowRelease(be);
+            if (pool == null || pool.Length < 3) return false;
+            AddToPool(pool, crop.NutrientReturn, mul);
+            st.NutrientsReturned = true;
+            be.MarkDirty();
+            return true;
+        }
+
+        /// <summary>Adds nutrients to a slow-release pool, each capped at <see cref="SlowReleaseCap"/>.</summary>
+        public static void AddToPool(float[] pool, float[] npk, float mul)
+        {
+            for (int i = 0; i < 3 && i < npk.Length; i++)
+                if (npk[i] > 0) pool[i] = Math.Min(SlowReleaseCap, Math.Max(pool[i], 0) + npk[i] * mul);
+        }
+
         // ------------------------------------------------------------------ lime
 
         public static bool IsLime(BlightConfig config, ItemStack stack)
@@ -478,6 +572,49 @@ namespace BlightBlossom.Disease
             be.MarkDirty(true);
             return true;
         }
+
+        // ------------------------------------------------------------------ bait (suicide germination)
+
+        /// <summary>The diseases this item baits, or none.</summary>
+        public List<PathogenDef> BaitedBy(ItemStack stack)
+        {
+            string code = stack?.Collectible?.Code?.ToString();
+            if (code == null) return new List<PathogenDef>();
+            return Pathogens.Values.Where(p => p.Bait.Enabled && p.Bait.Items.Any(pat => Wildcard.Match(pat, code))).ToList();
+        }
+
+        public enum BaitResult { Used, CropGrowing, NothingToBait, WrongConditions }
+
+        /// <summary>
+        /// Baits the soil of empty farmland: each disease this item baits loses Kill x (how well the
+        /// soil's temperature and moisture suit it) of its inoculum. Nothing happens, and nothing
+        /// should be used up, unless the result is Used.
+        /// </summary>
+        public BaitResult ApplyBait(BlockEntityFarmland be, List<PathogenDef> baited)
+        {
+            if (be.GetCrop() != null) return BaitResult.CropGrowing;
+            var st = FieldStore.Get(be);
+            UpdateSoil(st);
+            var present = baited.Where(p => st.GetInoculum(p.Code) > 0).ToList();
+            if (present.Count == 0) return BaitResult.NothingToBait;
+
+            var cond = ConditionsAt(be, NowHours, 0);
+            bool any = false;
+            foreach (var p in present)
+            {
+                float kill = BaitKill(p, WeatherFactor(p, cond, Config.Disease.TemperatureFadeDegrees));
+                if (kill <= 0) continue;
+                float left = st.GetInoculum(p.Code) * (1 - kill);
+                if (left < Config.Soil.ClearBelow) st.Inoculum.Remove(p.Code); else st.Inoculum[p.Code] = left;
+                any = true;
+            }
+            if (!any) return BaitResult.WrongConditions;
+            be.MarkDirty(true);
+            return BaitResult.Used;
+        }
+
+        /// <summary>Share of the disease one bait kills, given how well conditions suit it (0..1).</summary>
+        public static float BaitKill(PathogenDef p, float weather) => GameMath.Clamp(p.Bait.Kill * weather, 0, 1);
 
         // ------------------------------------------------------------------ info text
 
@@ -507,17 +644,30 @@ namespace BlightBlossom.Disease
                     Lang.Get("blightblossom:info-band", (st.IdealMin * 100).ToString("0"), (st.IdealMax * 100).ToString("0"), state)));
                 var g = config.Growing;
                 float bonus = HarvestBonus(st, g);
-                if (st.Stages > 0 || bonus > 0)
+                if (st.Stages > 0 || Math.Abs(bonus) > 0.005f)
                 {
                     string ideal = st.Stages > 0 ? (100f * st.IdealStages / st.Stages).ToString("0") : "-";
-                    dsc.AppendLine(Lang.Get("blightblossom:info-growing", ideal, (bonus * 100).ToString("0")));
+                    dsc.AppendLine(Lang.Get("blightblossom:info-growing", ideal, (bonus * 100).ToString("+0;-0;0")));
                 }
+                if (st.ClimateStages > 0)
+                {
+                    float c = st.ClimateSum / st.ClimateStages;
+                    string key = c >= 0.5f ? "blightblossom:info-climate-good" : c >= 0 ? "blightblossom:info-climate-ok" : "blightblossom:info-climate-poor";
+                    dsc.AppendLine(string.Format("<font color=\"{0}\">{1}</font>", c >= 0.5f ? "#8fbf6a" : c >= 0 ? "#e8c547" : "#e8873a",
+                        Lang.Get(key, (ClimateEffect(st, g) * 100).ToString("+0;-0;0"))));
+                }
+                if (st.Order > 0.005f)
+                    dsc.AppendLine("<font color=\"#8fbf6a\">" + Lang.Get("blightblossom:info-order-good", Lang.Get("blightblossom:family-" + st.PrevFamily), (st.Order * g.OrderMultiplier * 100).ToString("0")) + "</font>");
+                else if (st.Order < -0.005f)
+                    dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-order-poor", Lang.Get("blightblossom:family-" + st.PrevFamily), (-st.Order * g.OrderMultiplier * 100).ToString("0")) + "</font>");
+                if (st.Fatigue > 0 && FatigueLoss(st, g) > 0)
+                    dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-fatigue", st.Fatigue + 1, (FatigueLoss(st, g) * 100).ToString("0")) + "</font>");
                 if (st.Rotated && st.Repeats > 0)
                     dsc.AppendLine("<font color=\"#e8c547\">" + Lang.Get("blightblossom:info-rotated-fading", st.Repeats + 1) + "</font>");
                 else if (st.Rotated)
                     dsc.AppendLine("<font color=\"#8fbf6a\">" + Lang.Get(st.AfterLegume ? "blightblossom:info-rotated-legume" : "blightblossom:info-rotated",
                         Lang.Get("blightblossom:family-" + st.PrevFamily)) + "</font>");
-                else if (st.PrevFamily != null && st.PrevFamily == st.CropFamily)
+                else if (st.PrevFamily != null && st.PrevFamily == st.CropFamily && st.Fatigue == 0)
                     dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-not-rotated") + "</font>");
             }
 
@@ -557,7 +707,15 @@ namespace BlightBlossom.Disease
 
             // Water
             if (st != null && st.Waterlogged)
+            {
                 dsc.AppendLine("<font color=\"#5b9bd5\">" + Lang.Get("blightblossom:info-waterlogged") + "</font>");
+                // Flooding drowns some soil diseases (read from the merged config: the client has no engine).
+                var drowning = st.Inoculum.Where(kv => kv.Value >= soilShowAbove && config.Pathogens != null
+                        && config.Pathogens.TryGetValue(kv.Key, out var e) && (e?["FloodHalfLifeMonths"]?.ToObject<float>() ?? 0) > 0)
+                    .Select(kv => Lang.Get("blightblossom:pathogen-" + kv.Key)).ToList();
+                if (drowning.Count > 0)
+                    dsc.AppendLine("<font color=\"#8fbf6a\">" + Lang.Get("blightblossom:info-flood-clearing", string.Join(", ", drowning)) + "</font>");
+            }
             else if (st != null && st.Saturated)
                 dsc.AppendLine("<font color=\"#8fb8de\">" + Lang.Get("blightblossom:info-saturated") + "</font>");
 

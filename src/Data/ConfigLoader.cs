@@ -36,6 +36,8 @@ namespace BlightBlossom.Data
             int version = root.Value<int?>("ConfigVersion") ?? 1;
             if (version < 2) MigrateV1(root);
             if (version < 3) MigrateV2(root);
+            if (version < 4) MigrateV3(root);
+            if (version < 5) MigrateV4(root);
             var cfg = root.ToObject<BlightConfig>(JsonSerializer.Create(new JsonSerializerSettings
             {
                 ObjectCreationHandling = ObjectCreationHandling.Replace
@@ -95,6 +97,69 @@ namespace BlightBlossom.Data
                 ph["DecayMul"] = 1f;
             }
             (root["Strains"] as JObject)?.Remove("LoseAtSeverity");
+        }
+
+        /// <summary>
+        /// 0.2.0/0.2.1 -> 0.2.2: white rot is rarer and spreads less far (see below), and water reaches further, so a field between two channels is watered evenly
+        /// and how deep the water sits sets how wet (about 90% level, 65% one block down, 45% two
+        /// down). Only values still on the old defaults are moved; the fade (Strength, Reach,
+        /// MaxDistance) moves as one, so a player's own tuning is never mixed with the new shape.
+        /// </summary>
+        static void MigrateV3(JObject root)
+        {
+            // White rot has to arrive and spreads root to root along a row, not across beds: half the
+            // background chance, reach 1 block at half the weight, less spill into the next farmland.
+            if (root["Pathogens"]?["whiterot"] is JObject wr)
+            {
+                if (wr.Value<float?>("BaseChance") == 0.004f) wr["BaseChance"] = 0.002f;
+                if (wr.Value<int?>("NeighbourRadius") == 2 && wr.Value<float?>("NeighbourWeight") == 0.2f)
+                {
+                    wr["NeighbourRadius"] = 1;
+                    wr["NeighbourWeight"] = 0.1f;
+                }
+                if (wr.Value<float?>("SpillToNeighbours") == 0.35f) wr["SpillToNeighbours"] = 0.15f;
+            }
+            if (!(root["Irrigation"] is JObject irr)) return;
+            if (irr.Value<float?>("Strength") == 3f && irr.Value<float?>("Reach") == 0.85f && irr.Value<int?>("MaxDistance") == 4)
+            {
+                irr["Strength"] = 0.4f;
+                irr["Reach"] = 5f;
+                irr["MaxDistance"] = 8;
+            }
+            if (irr.Value<float?>("MaxSunken") == 0.8f) irr["MaxSunken"] = 0.68f;
+            if (irr.Value<float?>("MaxDeep") == 0.45f) irr["MaxDeep"] = 0.47f;
+            // Each rescan now reads 4x the blocks, so rescan less often (and a water table is slow anyway).
+            if (irr.Value<float?>("RecheckHours") == 1f) irr["RecheckHours"] = 3f;
+        }
+
+        /// <summary>
+        /// 0.2.2 rebalance (after the V3 changes): the ideal moisture band is the norm rather than a bonus (being
+        /// out of it costs instead), the break-crop bonus halves, and the legume bonus moves into the
+        /// crop order (families.json). The three long-lived soil diseases that kept cabbage, turnip,
+        /// onion and flax below vanilla even when rotated (clubroot, white rot, Fusarium wilt) fade
+        /// in about a year and leave less in the soil. Only values still on the old defaults are moved.
+        /// </summary>
+        static void MigrateV4(JObject root)
+        {
+            if (root["Growing"] is JObject g)
+            {
+                if (g.Value<float?>("IdealMoistureBonus") == 0.25f) g["IdealMoistureBonus"] = 0f;
+                if (g.Value<float?>("RotationBonus") == 0.2f) g["RotationBonus"] = 0.1f;
+                if (g.Value<float?>("AfterLegumeBonus") == 0.1f) g["AfterLegumeBonus"] = 0f;
+            }
+            if (!(root["Pathogens"] is JObject ps)) return;
+            void Move(string code, string key, float from, float to)
+            {
+                if (ps[code] is JObject p && p.Value<float?>(key) == from) p[key] = to;
+            }
+            Move("clubroot", "BaseChance", 0.006f, 0.004f);
+            Move("clubroot", "SoilHalfLifeMonths", 18f, 12f);
+            Move("clubroot", "SoilDeposit", 0.6f, 0.3f);
+            Move("whiterot", "SoilHalfLifeMonths", 60f, 12f);
+            Move("whiterot", "SoilDeposit", 0.8f, 0.3f);
+            Move("fusariumwilt", "BaseChance", 0.006f, 0.004f);
+            Move("fusariumwilt", "SoilHalfLifeMonths", 30f, 12f);
+            Move("fusariumwilt", "SoilDeposit", 0.7f, 0.3f);
         }
 
         public static string Serialize(BlightConfig cfg) => JsonConvert.SerializeObject(cfg, Formatting.Indented);
