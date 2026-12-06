@@ -35,7 +35,7 @@ There is no farmable bell pepper in 1.22.
 
 **Long-term food** (`pemmican`, v0.7.3) adds farmland crops, all covered below. These food and farming mods add no farmland crops, so there's nothing to match: Primitive Survival, Ecosystem Flora, Fablewood Foods, Material Needs, Steep and Brew, Expanded Matter, Alchemy, Canned Goods, Natural Fertilizer, Terra Prety, Sheyder, From Golden Combs, Cellarworks, AstraTerra, Scarecrow, Stone Bake Oven.
 
-Primitive Survival's irrigation vessels and furrows do change farmland moisture, and work with waterlogging: see the *Wet soil and waterlogging* handbook page.
+Primitive Survival's irrigation vessels and furrows do change farmland moisture, and work with waterlogging. A furrow's water counts as a level channel, so a long one waterlogs several rows each side; sink it a block for a moist field. See the *Wet soil and waterlogging* handbook page.
 
 | Crop | Block | Family | Diseases |
 | --- | --- | --- | --- |
