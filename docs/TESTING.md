@@ -189,7 +189,7 @@ Use the save copied with `-CopySave`.
 | --- | --- | --- |
 | 12.1 | Add a crop mod (e.g. one with potatoes, tomatoes, corn), `/blight crops` | Its crops join families; late blight works on potato and tomato |
 | 12.2 | A texture/theme pack | Sick crops use the pack's textures with the disease look |
-| 12.3 | Remove the mod from the test folder, load the world | Loads fine; farmland keeps working; strain seeds show plain names |
+| 12.3 | Remove the mod from the test folder, load the world | Loads fine; farmland keeps working; strain seeds show plain names; dikes become unknown blocks |
 | 12.4 | Put it back | Loads fine (disease data from before the removal may be gone: that's expected) |
 
 ## 13. Performance
