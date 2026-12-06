@@ -602,6 +602,32 @@ static class Program
             var crossing = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(assets, "blocktypes/dikecrossing.json")));
             string[] States(Newtonsoft.Json.Linq.JObject b, string group) =>
                 b["variantgroups"].First(g => (string)g["code"] == group)["states"].Select(s => (string)s).ToArray();
+            // Worlds save placed blocks by code: renaming, removing or reordering a variant group or
+            // state turns every placed dike into an unknown block. New states may only be added.
+            var frozen = new (Newtonsoft.Json.Linq.JObject block, string name, (string group, string[] states)[] groups)[]
+            {
+                (dike, "dike", new[] {
+                    ("depth", new[] { "1", "2" }),
+                    ("soil", (string[])null),
+                    ("conn", new[] { "ns", "we", "n", "s", "w", "e", "nw", "ne", "sw", "se", "nsw", "nse", "nwe", "swe", "nswe" }),
+                    ("grass", new[] { "none", "verysparse", "sparse", "normal" }) }),
+                (crossing, "dikecrossing", new[] {
+                    ("depth", new[] { "1", "2" }),
+                    ("soil", (string[])null),
+                    ("wood", new[] { "aged", "veryaged" }),
+                    ("conn", new[] { "ns", "we" }),
+                    ("grass", new[] { "none", "verysparse", "sparse", "normal" }) }),
+            };
+            foreach (var (block, name, groups) in frozen)
+            {
+                var actual = block["variantgroups"].Select(g => (string)g["code"]).ToArray();
+                bool sameGroups = actual.SequenceEqual(groups.Select(g => g.group));
+                var lost = groups.Where(g => g.states != null)
+                    .SelectMany(g => g.states.Except(States(block, g.group)).Select(s => g.group + ":" + s)).ToList();
+                Check(sameGroups && lost.Count == 0 && (string)block["code"] == name,
+                    $"{name} codes unchanged, so placed blocks still load" + (lost.Count > 0 ? ": lost " + string.Join(", ", lost) : sameGroups ? "" : ": groups now " + string.Join("-", actual)));
+            }
+
             var conns = States(dike, "conn");
             Check(conns.Length == 15 && conns.Distinct().Count() == 15, $"15 joining patterns ({conns.Length})");
             var missing = new[] { "1", "2" }.SelectMany(d => conns.Select(c => $"dike-{d}-{c}")

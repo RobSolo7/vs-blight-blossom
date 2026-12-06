@@ -3,6 +3,8 @@
 	// A straight dike with three planks laid on top of it, to walk over. Made by using planks on a
 	// dike (BlockDike); breaking it takes the planks back up and leaves the dike (BlockDikeCrossing).
 	class: "BlightBlossom.BlockDikeCrossing",
+	// Placed blocks are saved by code: never rename, remove or reorder these groups or their
+	// states, or every placed one turns into an unknown block. Only add states (tests check this).
 	variantgroups: [
 		{ code: "depth", states: ["1", "2"] },
 		{ code: "soil", loadFromProperties: "abstract/fertility" },

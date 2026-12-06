@@ -10,6 +10,8 @@
 	// Grass grows on the banks over time like on soil ({grass}, BlockDike); each shape carries a
 	// grass layer that shows through the {grass} texture. Four looks per shape, picked by position.
 	class: "BlightBlossom.BlockDike",
+	// Placed blocks are saved by code: never rename, remove or reorder these groups or their
+	// states, or every placed one turns into an unknown block. Only add states (tests check this).
 	variantgroups: [
 		{ code: "depth", states: ["1", "2"] },
 		{ code: "soil", loadFromProperties: "abstract/fertility" },

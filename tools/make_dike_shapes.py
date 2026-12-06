@@ -9,8 +9,8 @@ closed by a bank. There's a shape for every pattern the blocktype uses (straight
 dead end), named by its open sides in n, s, w, e order: dike-1-ns, dike-2-nwe, ...
 
 Each pattern comes in ALTERNATES looks, which the game picks between by position, so a run of
-dikes doesn't repeat: the ridge along the top is lumpy and uneven, a few clods of earth lie on it,
-and textures are flipped at random. Every shape also carries a grass layer (texture #grass, tufts
+dikes doesn't repeat: textures are flipped at random, and tufts of grass (once grown) fall in
+different places. The ridge along the top is kept smooth and even. Every shape also carries a grass layer (texture #grass, tufts
 #tuft), tinted like grass; the blocktype points those at a transparent texture until grass grows.
 
 A crossing is a straight dike with planks laid on top: dikecrossing-1-ns, dikecrossing-1-we.
@@ -30,8 +30,8 @@ THICK = 1.0      # bank plate thickness
 SINK = 2.0       # banks end this far under the water surface (source water is 14/16 high)
 SEG = 16.0       # longest piece: block textures tile every 16 px, and UVs must stay inside one tile
 LIP = 2.5        # width of the low ridge along the top of a bank
-LIP_MAX = 16.6   # highest a lump of the ridge reaches; crossing planks rest just above it
-PLANK_Y = 16.7   # underside of crossing planks
+LIP_TOP = 16.0   # top of the ridge, a pixel above the field; crossing planks rest on it
+PLANK_Y = 16.05  # underside of crossing planks
 ALTERNATES = 4
 GRASS = 0.04     # how far the grass layer sits in front of the earth it covers
 
@@ -151,15 +151,13 @@ def fill(depth, side, a, b):
 
 
 def lip(side, a, b, rng):
-    """The low earth ridge along the top of a bank: the dike itself. Built from lumps of uneven
-    height and width so it doesn't look ruled, each with grass on top and hanging over its face."""
+    """The low earth ridge along the top of a bank: the dike itself. One smooth piece, so a run
+    of dikes reads as one clean edge, with grass on top and hanging over its face."""
     els, pos, n = [], a, 0
     while pos < b - 1e-6:
-        ln = min(b - pos, rng.uniform(2.5, 5.0))
-        if b - (pos + ln) < 1.5:
-            ln = b - pos
-        top = rng.uniform(15.8, LIP_MAX)
-        wid = LIP + rng.uniform(-0.6, 0.9)
+        ln = b - pos
+        top = LIP_TOP
+        wid = LIP
         lo, hi = pos, pos + ln
         if side == "w":
             f, t = [0, 14, lo], [wid, top, hi]
@@ -186,7 +184,7 @@ def lip(side, a, b, rng):
             fc = face(0, 0, dx / 2, dy * 2, "#grass")
         els.append(element(f"LipSide{side.upper()}{int(a)}_{n}", *s, {FRONT[side]: fc}, **GRASSY))
         # Now and then a tuft of tall grass, only shown once the bank is fully grassed.
-        if rng.random() < 0.45:
+        if rng.random() < 0.3:
             cx, cz = (f[0] + t[0]) / 2 + rng.uniform(-0.5, 0.5), (f[2] + t[2]) / 2 + rng.uniform(-0.5, 0.5)
             h = rng.uniform(3.0, 5.5)
             for k, rot in enumerate((45.0, -45.0)):
@@ -195,28 +193,6 @@ def lip(side, a, b, rng):
                                    rotationOrigin=[cx, top, cz], rotationY=rot, **GRASSY))
         pos += ln
         n += 1
-    return els
-
-
-def clods(side, a, b, rng):
-    """A few loose clods of earth on top of the ridge."""
-    els = []
-    for i in range(rng.randint(0, 2)):
-        s = rng.uniform(0.8, 1.6)
-        along = rng.uniform(a, max(a, b - s))
-        across = rng.uniform(0.2, LIP - s)
-        y = rng.uniform(15.6, 16.1)
-        if side == "w":
-            f = [across, y, along]
-        elif side == "e":
-            f = [16 - across - s, y, along]
-        elif side == "n":
-            f = [along, y, across]
-        else:
-            f = [along, y, 16 - across - s]
-        t = [f[0] + s, y + s * 0.8, f[2] + s]
-        els.append(element(f"Clod{side.upper()}{int(a)}_{i}", f, t, box_faces(s, s * 0.8, s, rng=rng),
-                           rotationOrigin=[f[0] + s / 2, y, f[2] + s / 2], rotationY=rng.choice([0.0, 22.5, -22.5])))
     return els
 
 
@@ -280,8 +256,8 @@ def corner_post(depth, xlow, zlow, rng):
                 del faces[hidden]
             els.append(element(f"Post{int(x0)}{int(z0)}_{len(els)}", [x0, y, z0], [x1, y1, z1], faces))
         y = y1
-    s = LIP + rng.uniform(-0.4, 0.4)
-    top = rng.uniform(15.8, LIP_MAX)
+    s = LIP
+    top = LIP_TOP
     x0, x1 = (0, s) if xlow else (16 - s, 16)
     z0, z1 = (0, s) if zlow else (16 - s, 16)
     els.append(element(f"PostLip{int(x0)}{int(z0)}", [x0, 14, z0], [x1, top, z1], box_faces(x1 - x0, top - 14, z1 - z0, rng=rng)))
@@ -304,7 +280,6 @@ def dike_elements(depth, conn, rng):
             els += lip(side, a, b, rng)
             els += bank(depth, side, a, b, rng)
             els += fill(depth, side, a, b)
-            els += clods(side, a, b, rng)
     return els
 
 
@@ -312,7 +287,7 @@ def deck(conn, rng):
     """Three planks laid on top of the banks across a straight channel, each a little askew."""
     els = []
     for i, (a, b) in enumerate([(1, 5), (6, 10), (11, 15)]):
-        y = PLANK_Y + rng.uniform(0, 0.15)
+        y = PLANK_Y + rng.uniform(0, 0.1)
         shift, short = rng.uniform(-0.4, 0.4), rng.uniform(0, 0.6)
         lo, hi = 0 + short / 2 + shift, 16 - short / 2 + shift
         if conn == "ns":
