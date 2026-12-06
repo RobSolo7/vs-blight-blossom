@@ -25,7 +25,7 @@ The layout follows the most downloaded mods (Carry On, Primitive Survival, Butch
 
 The three study pictures are drawn from the study's results: `irrigation-1280.png` and `vs-vanilla-1600.png` by `tools/irrigation_study.py` (rerun it, or `--draw-only`, after changing the model), and `climates-1600.png` by `tools/make_study_images.py` from `tools/irrigation-summary.json` (no study run needed). The handbook's climate pages use the same summary, so rerun `tools/gen_handbook.py` with it.
 
-**For 0.2.2**, before pasting the description: upload `climates-1600.png` and `vs-vanilla-1600.png` as new screenshots, and delete the old `irrigation-1280.png` and upload the new one. Each upload gets a `moddbcdn.vintagestory.at` link: put it in `description.html` in place of the matching `UPLOAD-FIRST:<file>` (three of them), then paste the description.
+A changed picture is replaced by deleting the old screenshot and uploading the new one; the upload gets a new `moddbcdn.vintagestory.at` link, so update it in `description.html` before pasting. (Done for 0.2.2: `climates-1600.png` and `vs-vanilla-1600.png` added, `irrigation-1280.png` and `info-panel-1920.png` replaced.)
 
 Screenshot rules on the site:
 - Images can be at most **1920x1080** and **2 MB** (so the annotated field shot is a JPEG). `looks-1280.png` and `crops-1280.png` are taller, so the `-1080` copies (scaled to 1080 high) are the ones uploaded; the description uses those same uploaded copies.
@@ -41,7 +41,7 @@ Screenshot rules on the site:
 5. Paste a short changelog (the 0.2.0 one is below), then **Save**. A release's file can't be changed after saving: to fix one, delete the release or upload a new version.
 6. Make a matching GitHub release with the same zip, so the README's "GitHub releases" link has it.
 
-Releases so far: 0.2.0 (first public release) and 0.2.1 (info panel wording), both for game 1.22.0 to 1.22.7. The 0.2.2 changelog for the Files tab:
+Releases so far: 0.2.0 (first public release), 0.2.1 (info panel wording) and 0.2.2 (rebalance and farming guide), all for game 1.22.0 to 1.22.7. The site ticks the newest pre-releases (1.23.0-pre) on its own when a version is ticked: untick them unless the mod was tested there. The 0.2.2 changelog for the Files tab:
 
 ```
 Farm well or fall behind: rebalanced harvests, even fields, and a farming guide.

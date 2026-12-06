@@ -26,6 +26,60 @@
 
 <p><strong>Realistic crop diseases for Vintage Story 1.22.</strong> Each disease is based on a real plant pathogen. It attacks one plant family (or a few), flares up in the conditions that trigger it in real life, and many leave inoculum in the soil after the crop is gone. Grow the same family in the same place for too long and something will move in. Rotate, lime, water well and diversify, and your fields will out-yield vanilla.</p>
 
+<h2>New in 0.2.2</h2>
+<ul>
+  <li><strong>Getting started</strong>: a new handbook guide. Work out your climate, build an even field, plant a four-crop rotation, and see what to grow where. A farming page for each climate gives the best rotation for every crop.</li>
+  <li><strong>Farm well or fall behind</strong>: soil fatigue, a real crop order and climate now shape the harvest. Rotate well in your climate and beat vanilla by 1.13&ndash;1.44&times;; grow one crop forever and fall to about 0.66&times;.</li>
+  <li><strong>Even fields</strong>: water seeps sideways, so two channels water a whole field, and the water&rsquo;s depth sets how wet it is.</li>
+  <li><strong>Fight back</strong>: legumes leave nitrogen, onions bait white rot out of the soil, and a flooded fallow field drowns soil diseases.</li>
+</ul>
+<div class="spoiler">
+<div class="spoiler-toggle">Full 0.2.2 changelog (click to open)</div>
+<div class="spoiler-text">
+<h4>Getting started and a page for every climate</h4>
+<ul>
+  <li>New handbook page, <em>Getting started</em>: find your climate (what it looks like, and the info panel's climate line), build an even field, plant a four-crop rotation in quarters, read the info panel, keep disease down. The best rotation for each climate is on it.</li>
+  <li>New handbook pages, one per climate (cool and wet, temperate, warm and dry, hot and humid): which crops to grow and which to leave out, the rotations whose four crops all suit the climate, the best rotation for every crop, the same without fertiliser, and tips for the diseases you'll meet there. All of it comes from the irrigation study, so it always matches the numbers.</li>
+  <li><em>Field health</em> (was <em>Field health: start here</em>) now points new players to <em>Getting started</em>. The <em>Irrigation layouts</em> page links the climate pages instead of listing every crop's rotation itself.</li>
+  <li>Mod page: a section on the crop study, with the best rotation per climate and every crop against vanilla, and a new picture (<code>docs/moddb/climates-1600.png</code>, drawn by <code>tools/make_study_images.py</code>).</li>
+</ul>
+<h4>Rebalance: farm well or fall behind</h4>
+<p>The harvest bonuses were too generous: a well-watered field of one crop, never moved, beat vanilla for about half the crops. Now:</p>
+<ul>
+  <li>Being in the crop's ideal moisture is the norm, not a bonus (<code>IdealMoistureBonus</code> 0.25 &rarr; 0). A crop that spends its season outside its band loses up to 20% (<code>OutOfBandYieldLoss</code>).</li>
+  <li>Soil fatigue: each earlier crop of the same family in a row on that farmland costs 5% of the harvest, up to 30% (<code>FatigueStep</code>, <code>FatigueMax</code>). Pests and root diseases build up under one family. A crop of another family clears it.</li>
+  <li>A real crop order (<code>after</code> per family in <code>families.json</code>, scaled by <code>OrderMultiplier</code>): a legume before a grain, brassica, squash, pepper or cassava +15%; a grain before roots, onions, flax or sunflower +10%; sunflower after legumes (they share white mould) or beans after onions -10%. The flat rotation bonus halves to +10% (<code>RotationBonus</code>) and the after-legume bonus moves into the order (<code>AfterLegumeBonus</code> 0.1 &rarr; 0).</li>
+  <li>Region: each family has an ideal air temperature (<code>idealTemp</code> in <code>families.json</code>: cool-season brassicas, rye and peas about 8-20°C; beans, squash and pepper 20-30°C; cassava, pineapple and rice 22-33°C). A crop grown in it yields up to 15% more; one grown far outside it up to 25% less (<code>ClimateBonus</code>, <code>ClimatePenalty</code>, <code>ClimateFade</code>). Vanilla only has heat and cold damage at the extremes.</li>
+  <li>All of it together adds at most 50% (<code>MaxHarvestBonus</code>) and takes at most 60% (<code>MaxHarvestLoss</code>).</li>
+  <li>Softer soil diseases for the crops that need them most: clubroot, white rot and Fusarium wilt now fade from the soil with a half-life of about a year (12 months; were 18, 60 and 30) and a dying plant leaves less behind (clubroot 0.6 &rarr; 0.3, white rot 0.8 &rarr; 0.3, wilt 0.7 &rarr; 0.3; clubroot and wilt are also a third less likely to arrive). Over eight years they built up faster than any rotation could clear, so cabbage, turnip, onion and flax lost to vanilla however they were farmed. Grown alone they still fall far behind (0.2-0.55x); rotated at home they now beat vanilla.</li>
+  <li>The info panel shows each part as the crop grows: climate, a good or poor follow-up, tired soil.</li>
+  <li>Config files still on the old bonus defaults are moved to the new ones; your own values are kept.</li>
+  <li>The irrigation study now runs 8 seasons (two full four-course rotations), since fatigue and soil disease take years to show.</li>
+</ul>
+<h4>Legumes feed the soil</h4>
+<ul>
+  <li>A ripe soybean, peanut or licorice (and modded beans, peas, lentils, clover...) leaves 15 nitrogen in the farmland when harvested, about half of what a grain uses. It goes into vanilla's slow-release fertiliser pool and seeps in over about a month, as root-nodule nitrogen does. Together with the crop order bonus for following a legume, that makes a legume the best crop before a hungry one. Set per family (<code>nutrientReturn</code> in <code>families.json</code>); <code>Growing.NutrientReturnMultiplier</code> scales it, 0 turns it off.</li>
+  <li>Irrigation layouts: the study now tracks vanilla's N, P and K too, and every rotation is also run on medium soil that is never fertilised. Rotations that draw on one nutrient run it down and slow; ones that take turns, with a legume, hold up. Four nutrient-balanced rotations were added, and every crop gets a rotation with and without fertiliser.</li>
+</ul>
+<h4>White rot you can fight</h4>
+<ul>
+  <li>White rot is rarer and spreads less far: half the background chance, it reaches sick neighbours 1 block away (was 2) at half the strength, and less spills into the next farmland when a plant dies. Real white rot has to be brought in, on sets or soil, and spreads root to root along a row. Config files still on the old white rot values are updated; your own values are kept.</li>
+  <li>Baiting: right-click empty farmland with an onion (or garlic, leek or shallot from other mods) and about 60% of the white rot there dies: its spores wake for a host that isn't there and starve (suicide germination). Only when the soil suits white rot (8-24°C, moist); otherwise nothing is used. New per-disease <code>Bait</code> setting.</li>
+  <li>Flooding: empty farmland kept waterlogged drowns white rot (half-life 1 month instead of 12) and Fusarium wilt (2 months instead of 12). The info panel says when it's working. New per-disease <code>FloodHalfLifeMonths</code> setting.</li>
+</ul>
+<h4>Even fields</h4>
+<ul>
+  <li>Water now seeps sideways for metres, as soil water does, instead of fading within a block or two. Two channels up to 10 blocks apart water the whole field between them to within a few points, so a field can be one crop again instead of a strip of different crops at each distance from the ditch.</li>
+  <li>How deep the water sits sets how wet the whole field is: level with the soil about 90% (a rice paddy), one block below about 65% (a moist field, near field capacity, where real arable drainage keeps it), two blocks below about 45% (a drained field that leans on rain).</li>
+  <li>New defaults: <code>Irrigation.Strength</code> 0.4, <code>Reach</code> 5, <code>MaxDistance</code> 8, <code>MaxSunken</code> 0.68, <code>MaxDeep</code> 0.47. Config files still on the 0.2.0 water defaults are updated automatically; values you changed yourself are kept.</li>
+  <li>Irrigation layouts (handbook, wiki and docs/IRRIGATION.md): the best field for each crop, four-crop rotations for each field in each climate, and a rotation for every crop in every climate, so every crop has one it fits into. The study now includes vanilla's heat and cold damage and cold-slowed growth, so crops grown outside their climate show it (rye and turnip die in the heat, rice and peanut in the cold).</li>
+  <li>Shallow-rooted crops need moister soil to grow at full speed: brassicas, alliums, nightshades and lettuce from 55%, umbellifers and cucurbits from 50% (FAO-56 depletion fractions). Deep-rooted grains and legumes are unchanged. Wetter is never faster in itself: inside the band growth is full speed, and the wetter the soil the more the root diseases like it.</li>
+  <li>Water is rescanned every 3 in-game hours on average instead of every hour, with each farmland block at its own random 1.5-4.5 h so a farm doesn't rescan all at once (each rescan now reads four times as many blocks). A ditch you dig or drain takes a few hours to show, as a real water table would. <code>Irrigation.RecheckHours</code> 1 becomes 3 when updating an untouched config.</li>
+  <li>Existing farms: rows beside a sunken ditch get drier (about 65% instead of 75%) and rows further out wetter. Vegetables on rain-only ground may now grow slower.</li>
+</ul>
+</div>
+</div>
+
 <h2>Features</h2>
 <ul>
   <li><strong>13 diseases</strong>: take-all, clubroot, onion white rot, Fusarium wilt, white mold, Phytophthora blight, late blight, grain rust, rice blast, powdery mildew, cassava mosaic, heart rot and damping-off. Some kill the crop, others cut its yield (seeds are never reduced).</li>
@@ -43,7 +97,10 @@
 
 <h2>The crop study: out-grow vanilla</h2>
 <p>Does farming well actually pay? To find out, every number in this mod was run through a simulation of the game's own rain, drying, growth, heat and cold damage, plus this mod's water, diseases, soil and harvest rules. Each test is a 10&times;10 field farmed for <strong>8 seasons</strong> (two full four-crop rotations, long enough for tired soil and soil disease to show), repeated over 8 different runs of weather, for all 17 vanilla crops in 4 climates. The yardstick is the same crops in an unmodded game, watered the best vanilla way, with no disease at all.</p>
-<p><img src="UPLOAD-FIRST:climates-1600.png" alt="The best rotation in each climate" style="width: 100%; height: auto;"></p>
+<p><img src="https://moddbcdn.vintagestory.at/climates-1600_e98fe08e5dda5d94c70715778a225f8e.png" alt="The best rotation in each climate" style="width: 100%; height: auto;"></p>
+<div class="spoiler">
+<div class="spoiler-toggle">The full crop study: every climate and every crop (click to open)</div>
+<div class="spoiler-text">
 <h3>The best rotation for each climate</h3>
 <p>Split an even field into four quarters, plant one crop of the rotation in each, and move every quarter on one step each time you harvest. These are the best rotations where all four crops suit the climate:</p>
 <table>
@@ -55,7 +112,7 @@
 </table>
 <p>A <strong>drained field</strong> has water channels along two sides, 10 blocks apart, with the water two blocks below the soil (about 45% moisture); a <strong>moist field</strong> has it one block below (about 65%). Never fertilising? The best rotations still beat vanilla: 1.14&ndash;1.52&times;, as long as they take turns between nutrients and include a legume.</p>
 <h3>Every crop beats vanilla at home</h3>
-<p><img src="UPLOAD-FIRST:vs-vanilla-1600.png" alt="Every crop vs vanilla, farmed well in its own climate" style="width: 100%; height: auto;"></p>
+<p><img src="https://moddbcdn.vintagestory.at/vs-vanilla-1600_a47c0d82e7cd9c72da6a116076698b00.png" alt="Every crop vs vanilla, farmed well in its own climate" style="width: 100%; height: auto;"></p>
 <p>Each crop in the climate it's usually grown in, in the rotation where it does best, against the same crop in an unmodded game. The last column is the same crop grown alone on its best field, never moved: the price of not rotating.</p>
 <table>
   <tr><th>Crop</th><th>Home climate</th><th>Its best rotation</th><th>Field</th><th>vs vanilla</th><th>Grown alone</th></tr>
@@ -85,11 +142,14 @@
   <li><strong>Order matters.</strong> A legume before a hungry grain leaves nitrogen and adds 15%; a grain before roots and onions leaves a clean bed. Rotating between crops that share a disease barely helps.</li>
 </ul>
 <p><em>Assumptions to know:</em> the study uses a &plusmn;4&deg;C day and night swing, and gives crops whose game files set no damage multiplier half yield after heat or cold damage. The full method and every table are in <a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/IRRIGATION.md">IRRIGATION.md</a>; in game, see <em>Getting started</em> and the climate pages in the handbook.</p>
+</div>
+</div>
 
 <h2>Screenshots</h2>
+<p><img src="https://moddbcdn.vintagestory.at/info-panel-1920_31d593391d3bce7c9e60a189b7ab4812.png" alt="The info panel" style="width: 100%; height: auto;"></p>
 <p><img src="https://moddbcdn.vintagestory.at/looks-1280_a19802286ce12926f0f5ffbae0e09003.png" alt="Disease looks" style="width: 100%; height: auto;"></p>
 <p><img src="https://moddbcdn.vintagestory.at/crops-1280_013abb60e44c75953b81e61fe43e83c6.png" alt="Symptoms on every crop" style="width: 100%; height: auto;"></p>
-<p><img src="UPLOAD-FIRST:irrigation-1280.png" alt="Best irrigation layouts" style="width: 100%; height: auto;"></p>
+<p><img src="https://moddbcdn.vintagestory.at/irrigation-1280_e8cf9f4823a1172d56b0870b2cd4352c.png" alt="Best irrigation layouts" style="width: 100%; height: auto;"></p>
 
 <h2>Installation</h2>
 <p>Drop the zip, unzipped, into <code>VintagestoryData/Mods</code>. Needed on the server <strong>and</strong> on every player's game. Requires Vintage Story 1.22.</p>
