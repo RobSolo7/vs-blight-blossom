@@ -19,7 +19,7 @@
     "height": 3,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-2-verylow-ns"
+      "code": "blightblossom:dike-2-verylow-ns-none"
     }
   },
   {
@@ -42,7 +42,7 @@
     "height": 3,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-2-low-ns"
+      "code": "blightblossom:dike-2-low-ns-none"
     }
   },
   {
@@ -65,7 +65,7 @@
     "height": 3,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-2-medium-ns"
+      "code": "blightblossom:dike-2-medium-ns-none"
     }
   },
   {
@@ -88,7 +88,7 @@
     "height": 3,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-2-compost-ns"
+      "code": "blightblossom:dike-2-compost-ns-none"
     }
   },
   {
@@ -111,7 +111,7 @@
     "height": 3,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-2-high-ns"
+      "code": "blightblossom:dike-2-high-ns-none"
     }
   },
   {
@@ -134,7 +134,7 @@
     "height": 2,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-1-verylow-ns"
+      "code": "blightblossom:dike-1-verylow-ns-none"
     }
   },
   {
@@ -157,7 +157,7 @@
     "height": 2,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-1-low-ns"
+      "code": "blightblossom:dike-1-low-ns-none"
     }
   },
   {
@@ -180,7 +180,7 @@
     "height": 2,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-1-medium-ns"
+      "code": "blightblossom:dike-1-medium-ns-none"
     }
   },
   {
@@ -203,7 +203,7 @@
     "height": 2,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-1-compost-ns"
+      "code": "blightblossom:dike-1-compost-ns-none"
     }
   },
   {
@@ -226,7 +226,7 @@
     "height": 2,
     "output": {
       "type": "block",
-      "code": "blightblossom:dike-1-high-ns"
+      "code": "blightblossom:dike-1-high-ns-none"
     }
   }
 ]

@@ -606,8 +606,16 @@ static class Program
             Check(conns.Length == 15 && conns.Distinct().Count() == 15, $"15 joining patterns ({conns.Length})");
             var missing = new[] { "1", "2" }.SelectMany(d => conns.Select(c => $"dike-{d}-{c}")
                 .Concat(States(crossing, "conn").Select(c => $"dikecrossing-{d}-{c}")))
+                .SelectMany(n => Enumerable.Range(1, 4).Select(alt => $"{n}-{alt}"))
                 .Where(n => !File.Exists(Path.Combine(assets, "shapes/block/dike", n + ".json"))).ToList();
-            Check(missing.Count == 0, "a shape for every dike and crossing variant" + (missing.Count > 0 ? ": missing " + string.Join(", ", missing) : ""));
+            Check(missing.Count == 0, "four looks for every dike and crossing variant" + (missing.Count > 0 ? ": missing " + string.Join(", ", missing) : ""));
+            Check(States(dike, "grass").SequenceEqual(BlightBlossom.Dike.DikeGrass.Levels) && States(crossing, "grass").SequenceEqual(BlightBlossom.Dike.DikeGrass.Levels),
+                "grass levels match the growth steps");
+            var shapeText = File.ReadAllText(Path.Combine(assets, "shapes/block/dike/dikecrossing-1-ns-1.json"));
+            var crossShape = Newtonsoft.Json.Linq.JObject.Parse(shapeText);
+            double plankBottom = crossShape["elements"].Where(e => ((string)e["name"]).StartsWith("Plank")).Min(e => (double)e["from"][1]);
+            double ridgeTop = crossShape["elements"].Where(e => ((string)e["name"]).StartsWith("Lip")).Max(e => (double)e["to"][1]);
+            Check(plankBottom > ridgeTop, $"crossing planks rest on top of the banks ({plankBottom:0.0} over {ridgeTop:0.0})");
 
             bool OverCentre(Vintagestory.API.MathTools.Cuboidf c) => c.X2 > 5f / 16 && c.X1 < 11f / 16 && c.Z2 > 5f / 16 && c.Z1 < 11f / 16;
             Check(conns.All(c => !BlightBlossom.Dike.BlockDike.BankBoxes(c, 1).Any(OverCentre)), "hit boxes leave the middle open for a bucket, every pattern");
@@ -619,7 +627,7 @@ static class Program
             var recipes = Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(Path.Combine(assets, "recipes/grid/dike.json")));
             var soils = new[] { "verylow", "low", "medium", "compost", "high" };
             var outputs = recipes.Select(r => (string)r["output"]["code"]).ToList();
-            Check(recipes.Count == 10 && new[] { "1", "2" }.All(d => soils.All(s => outputs.Contains($"blightblossom:dike-{d}-{s}-ns"))),
+            Check(recipes.Count == 10 && new[] { "1", "2" }.All(d => soils.All(s => outputs.Contains($"blightblossom:dike-{d}-{s}-ns-none"))),
                 "a recipe for each depth and soil");
             Check(recipes.All(r => ((string)r["ingredientPattern"]).Count(ch => ch == 'S') == int.Parse(((string)r["output"]["code"]).Split('-')[1])),
                 "one soil per block of depth");

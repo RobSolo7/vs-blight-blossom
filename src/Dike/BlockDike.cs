@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Client;
@@ -13,6 +14,7 @@ namespace BlightBlossom.Dike
     /// names the open sides in n, s, w, e order, and a side is open towards another dike or towards
     /// an open trench with water in it. Hit and collision boxes cover the banks only, so a bucket
     /// reaches the water through the middle. Three planks on a straight dike make a crossing.
+    /// Grass grows on the banks over time, like on soil (<see cref="DikeGrass"/>).
     /// </summary>
     public class BlockDike : Block
     {
@@ -136,7 +138,7 @@ namespace BlightBlossom.Dike
                 return false;
             }
             var crossing = world.GetBlock(new AssetLocation(Code.Domain,
-                $"dikecrossing-{Variant["depth"]}-{Variant["soil"]}-{held.Variant["wood"]}-{Conn}"));
+                $"dikecrossing-{Variant["depth"]}-{Variant["soil"]}-{held.Variant["wood"]}-{Conn}-{Variant["grass"]}"));
             if (crossing == null) return false;
 
             var pos = blockSel.Position;
@@ -160,9 +162,15 @@ namespace BlightBlossom.Dike
 
         public override ItemStack OnPickBlock(IWorldAccessor world, BlockPos pos)
         {
-            var straight = world.GetBlock(CodeWithVariant("conn", "ns"));
+            var straight = world.GetBlock(CodeWithVariants(new[] { "conn", "grass" }, new[] { "ns", "none" }));
             return straight == null ? base.OnPickBlock(world, pos) : new ItemStack(straight);
         }
+
+        public override bool ShouldReceiveServerGameTicks(IWorldAccessor world, BlockPos pos, Random offThreadRandom, out object extra)
+            => DikeGrass.ShouldTick(this, offThreadRandom, out extra);
+
+        public override void OnServerGameTick(IWorldAccessor world, BlockPos pos, object extra = null)
+            => DikeGrass.Tick(this, world, pos);
     }
 
     /// <summary>
@@ -173,8 +181,8 @@ namespace BlightBlossom.Dike
     {
         public string Conn => Variant["conn"];
 
-        Block Dike(IWorldAccessor world, string conn)
-            => world.GetBlock(new AssetLocation(Code.Domain, $"dike-{Variant["depth"]}-{Variant["soil"]}-{conn}"));
+        Block Dike(IWorldAccessor world, string conn, string grass)
+            => world.GetBlock(new AssetLocation(Code.Domain, $"dike-{Variant["depth"]}-{Variant["soil"]}-{conn}-{grass}"));
 
         ItemStack Planks(IWorldAccessor world)
         {
@@ -185,7 +193,7 @@ namespace BlightBlossom.Dike
         public override void OnBlockBroken(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1)
         {
             if (world.Side != EnumAppSide.Server) return;
-            var dike = Dike(world, Conn);
+            var dike = Dike(world, Conn, Variant["grass"]);
             if (dike == null)
             {
                 base.OnBlockBroken(world, pos, byPlayer, dropQuantityMultiplier);
@@ -202,7 +210,7 @@ namespace BlightBlossom.Dike
         public override ItemStack[] GetDrops(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1)
         {
             var drops = new List<ItemStack>();
-            var dike = Dike(world, "ns");
+            var dike = Dike(world, "ns", "none");
             if (dike != null) drops.Add(new ItemStack(dike));
             var planks = Planks(world);
             if (planks != null) drops.Add(planks);
@@ -211,8 +219,60 @@ namespace BlightBlossom.Dike
 
         public override ItemStack OnPickBlock(IWorldAccessor world, BlockPos pos)
         {
-            var dike = Dike(world, "ns");
+            var dike = Dike(world, "ns", "none");
             return dike == null ? base.OnPickBlock(world, pos) : new ItemStack(dike);
+        }
+
+        public override bool ShouldReceiveServerGameTicks(IWorldAccessor world, BlockPos pos, Random offThreadRandom, out object extra)
+            => DikeGrass.ShouldTick(this, offThreadRandom, out extra);
+
+        public override void OnServerGameTick(IWorldAccessor world, BlockPos pos, object extra = null)
+            => DikeGrass.Tick(this, world, pos);
+    }
+
+    /// <summary>
+    /// Grass on a dike's banks, a step at a time (none, verysparse, sparse, normal), like soil:
+    /// it creeps in where the bank gets sun and it's warm enough, faster on richer soil, and dies
+    /// back when the bank is covered or kept dark. A block gets a random tick every few in-game
+    /// hours; at 1 in 8 a bare bank is fully grassed in about a week in good weather.
+    /// </summary>
+    public static class DikeGrass
+    {
+        public static readonly string[] Levels = { "none", "verysparse", "sparse", "normal" };
+        const double TickChance = 0.125;
+        const int SunNeeded = 12, DarkBelow = 5;
+        const float MinTemperature = 4;
+
+        static double SoilFactor(string soil) => soil switch
+        {
+            "verylow" => 0.35, "low" => 0.7, "compost" => 1.2, "high" => 1.3, _ => 1.0
+        };
+
+        public static bool ShouldTick(Block block, Random rand, out object extra)
+        {
+            extra = null;
+            return rand.NextDouble() < TickChance * SoilFactor(block.Variant["soil"]);
+        }
+
+        public static void Tick(Block block, IWorldAccessor world, BlockPos pos)
+        {
+            int level = Array.IndexOf(Levels, block.Variant["grass"]);
+            if (level < 0) return;
+            var ba = world.BlockAccessor;
+            var above = ba.GetBlock(pos.UpCopy());
+            bool covered = above.SideSolid[BlockFacing.DOWN.Index];
+            int sun = ba.GetLightLevel(pos, EnumLightLevelType.OnlySunLight);
+
+            int next = level;
+            if (covered || sun < DarkBelow) next = level - 1;
+            else if (sun >= SunNeeded && level < Levels.Length - 1)
+            {
+                var climate = ba.GetClimateAt(pos, EnumGetClimateMode.NowValues);
+                if (climate != null && climate.Temperature >= MinTemperature) next = level + 1;
+            }
+            if (next == level || next < 0) return;
+            var to = world.GetBlock(block.CodeWithVariant("grass", Levels[next]));
+            if (to != null) ba.ExchangeBlock(to.Id, pos);
         }
     }
 }

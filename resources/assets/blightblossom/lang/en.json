@@ -150,7 +150,7 @@
   "block-dike-2-medium-*": "Dike (2 deep, medium fertility)",
   "block-dike-2-compost-*": "Dike (2 deep, high fertility)",
   "block-dike-2-high-*": "Dike (2 deep, terra preta)",
-  "blockdesc-dike-*": "Earth banks for a channel. Dig the channel, fill it with water, then place this at soil level over the water. Dikes join up around corners and at junctions, and open onto a dug channel. Only changes how the channel looks: the water waters your field as usual. Use 3 planks on a straight dike to lay a crossing. Craft with soil stacked above a shovel in one column: one soil for 1 deep, two for 2 deep. The banks look like the soil used.",
+  "blockdesc-dike-*": "Earth banks for a channel. Dig the channel, fill it with water, then place this at soil level over the water. Dikes join up around corners and at junctions, and open onto a dug channel. Only changes how the channel looks: the water waters your field as usual. Grass grows on the banks over time, like on soil. Use 3 planks on a straight dike to lay a crossing. Craft with soil stacked above a shovel in one column: one soil for 1 deep, two for 2 deep. The banks look like the soil used.",
   "block-dikecrossing-*": "Dike crossing",
   "blockdesc-dikecrossing-*": "Planks across a dike, to walk over. Break it to take the planks back up; the dike stays.",
   "blockhelp-dike-crossing": "Lay planks across",
