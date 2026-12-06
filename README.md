@@ -38,7 +38,7 @@ Download the zip from the [Vintage Story mod database](https://mods.vintagestory
 ## Compatibility
 
 - **Modded crops** are sorted into families by name, so most crop mods work with no setup. Checked against Long-term Food; a crop that isn't recognised can be added under `Crops` in the config. See [docs/MODDED_CROPS.md](docs/MODDED_CROPS.md).
-- **Primitive Survival** irrigation vessels and furrows change farmland moisture as normal, and count towards waterlogging.
+- **Primitive Survival** irrigation works and counts towards waterlogging. A furrow holds water level with the soil, so like a level channel it makes a paddy; sink it a block for a moist field. A buried irrigation vessel waterlogs about a 5x5 patch. See the *Wet soil and waterlogging* handbook page.
 - **Other mods that change how water wets farmland** will fight with the realistic irrigation. Set `Irrigation.RealisticWater` to `false` to hand water back to vanilla (or to the other mod); diseases, waterlogging and the growing bonuses still work.
 - Adds no new blocks or items, so it can be removed from a world: crops and farmland go back to vanilla, and the disease data is ignored.
 
