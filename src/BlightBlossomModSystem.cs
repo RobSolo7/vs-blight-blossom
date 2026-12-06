@@ -59,6 +59,8 @@ namespace BlightBlossom
         {
             this.api = api;
             Config = LoadConfig(api);
+            api.RegisterBlockClass("BlightBlossom.BlockDike", typeof(Dike.BlockDike));
+            api.RegisterBlockClass("BlightBlossom.BlockDikeCrossing", typeof(Dike.BlockDikeCrossing));
 
             lock (liveLock)
             {
@@ -428,6 +430,11 @@ namespace BlightBlossom
                 // The floor ground water keeps the soil at; above it is rain or watering that dries off over ~4 days.
                 float? floor = Irrigation.WaterModel.FloorAt(be, Config.Irrigation);
                 sb.Append(", ground water keeps it at ").Append(floor == null ? "? (chunk not loaded)" : (floor.Value * 100).ToString("0") + "%");
+            }
+            if (Config.Irrigation.SubsoilDrainage)
+            {
+                var drainage = Irrigation.Subsoil.Scan(be.Api.World.BlockAccessor, be.Pos);
+                sb.Append(", drainage ").Append(drainage == null ? "? (chunk not loaded)" : drainage.Value.ToString().ToLowerInvariant());
             }
             if (st.Waterlogged) sb.Append(" (waterlogged)");
             else if (st.Saturated) sb.Append(" (saturated ").Append((be.Api.World.Calendar.TotalDays - st.WetSinceDays).ToString("0.0")).Append(" of ").Append(Config.Disease.WaterloggedAfterDays.ToString("0.#")).Append(" days)");

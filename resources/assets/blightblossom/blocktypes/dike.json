@@ -1,0 +1,54 @@
+{
+	code: "dike",
+	// Purely for looks: earth banks over a channel dug 1 or 2 blocks deep. Place it at soil level,
+	// directly over the water. The model reaches down to the water; the water itself stays ordinary
+	// water, so irrigation works exactly as it would without the dike.
+	// The banks take the texture of the soil it was crafted from (recipes/grid/dike.json).
+	// Dikes join up like fences (BlockDike): {conn} names the open sides, in n, s, w, e order.
+	// Hit and collision boxes cover the banks only, so a bucket reaches the water through the middle.
+	// Planks on a straight dike turn it into a crossing (dikecrossing.json).
+	// Grass grows on the banks over time like on soil ({grass}, BlockDike); each shape carries a
+	// grass layer that shows through the {grass} texture. Four looks per shape, picked by position.
+	class: "BlightBlossom.BlockDike",
+	// Placed blocks are saved by code: never rename, remove or reorder these groups or their
+	// states, or every placed one turns into an unknown block. Only add states (tests check this).
+	variantgroups: [
+		{ code: "depth", states: ["1", "2"] },
+		{ code: "soil", loadFromProperties: "abstract/fertility" },
+		{ code: "conn", states: ["ns", "we", "n", "s", "w", "e", "nw", "ne", "sw", "se", "nsw", "nse", "nwe", "swe", "nswe"] },
+		{ code: "grass", states: ["none", "verysparse", "sparse", "normal"] }
+	],
+	creativeinventory: { "general": ["dike-*-ns-none"], "construction": ["dike-*-ns-none"] },
+	drops: [ { type: "block", code: "dike-{depth}-{soil}-ns-none" } ],
+	shape: { base: "block/dike/dike-{depth}-{conn}-1", alternates: [
+		{ base: "block/dike/dike-{depth}-{conn}-2" }, { base: "block/dike/dike-{depth}-{conn}-3" }, { base: "block/dike/dike-{depth}-{conn}-4" }
+	] },
+	textures: {
+		bank: { base: "game:block/soil/fert{soil}" },
+		grass: { base: "game:block/plant/grasscoverage/{grass}" },
+		tuft: { baseByType: {
+				"*-normal": "game:block/plant/tallgrass/free/medium-north",
+				"*": "game:block/plant/grasscoverage/none"
+			}
+		}
+	},
+	blockmaterial: "Soil",
+	drawtype: "json",
+	lightAbsorption: 0,
+	sideOpaque: { all: false },
+	sideSolid: { all: false },
+	sideAo: { all: false },
+	emitSideAo: { all: false },
+	replaceable: 200,
+	resistance: 1,
+	sounds: {
+		place: "game:block/dirt",
+		break: "game:block/dirt",
+		hit: "game:block/dirt",
+		walk: "game:walk/grass"
+	},
+	guiTransform: {
+		origin: { x: 0.5, y: 0, z: 0.5 },
+		scale: 0.75
+	}
+}

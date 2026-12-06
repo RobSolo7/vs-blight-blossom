@@ -435,6 +435,9 @@ def main():
     # ---- 6. Wet soil and waterlogging
     wet_line = round(dis["WaterloggedAbove"] * 100)
     wet_days = dis["WaterloggedAfterDays"]
+    irr = config_defaults("IrrigationSettings")
+    fc = round(irr["FieldCapacity"] * 100)
+    free_hours = round((1 - irr["FieldCapacity"]) * 96 / irr["FreeDrainingRate"])
     boosted = [p for p in pathogens if p.get("waterloggedMul", 1) > 1]
     very_wet = [p for p in pathogens if soil_moisture_min(p) >= 0.75]
     dry_lovers = [p for p in pathogens if not uses_air(p) and p.get("trigger", {}).get("moistureMax", 1) < 1]
@@ -449,7 +452,7 @@ def main():
         "Some diseases thrive in soggy ground. How you water a field decides which crops can grow there safely.\n\n"
         "<strong>Moisture</strong>\n"
         "Farmland moisture shows when you look at it. Rain raises it on open ground, and it dries by about a quarter a day. "
-        "Water in the ground nearby keeps a floor under it, and two things decide how much:\n"
+        "Water in the ground nearby keeps a floor under it, and three things decide how much:\n"
         "• <strong>How much water, and how far.</strong> Every water block within 8 blocks adds moisture, fading slowly with distance: "
         "soil water seeps sideways for metres. Water spreading from a single block thins out in every direction, so a lone block only wets a little, "
         "while a long channel feeds a wide strip, and two channels up to 10 blocks apart water the whole field between them evenly.\n"
@@ -457,12 +460,27 @@ def main():
         "Water level with the soil puts it in the root zone: about 90%, waterlogged, a rice paddy. "
         "Water one block below the soil (a sunken ditch, the way real arable land is drained): about 65%, a <strong>moist field</strong>. "
         "Water two blocks below: about 45%, a <strong>drained field</strong>, which leans on rain.\n"
+        "• <strong>What's in between.</strong> Water seeps through earth, gravel, sand and natural rock, but not through masonry you build. "
+        "A wall of cobble, stone bricks, brick or fired clay between the water and the field (one block thick is enough) holds the water in: "
+        "a pond raised behind a stone retaining wall won't waterlog the field below it, and a channel lined with brick or fired clay keeps its water to itself. "
+        "An earth bank lets it through, and so does the rock under a field.\n"
         "A watering can tops soil up by hand. Crops grow faster in moist soil, and stop below 10%.\n\n"
         "<strong>Saturated and waterlogged</strong>\n"
         f"Above {wet_line}% moisture, soil is <font color=\"#8fb8de\"><strong>saturated</strong></font>. "
         f"If it stays saturated for {wet_days:g} days without a break, it becomes <font color=\"#5b9bd5\"><strong>waterlogged</strong></font>. "
         "A single downpour won't do it; a long wet spell will, and it happens soonest beside level water, where the soil never drops below 90%. Both show in the farmland's info. "
         "As soon as it dries below the line, the count starts again.\n\n"
+        "<strong>What's under the field</strong>\n"
+        f"Soil holds about {fc}% water against gravity (field capacity); anything wetter drains down, and the block under the farmland decides how fast:\n"
+        "• <font color=\"#8fbf6a\"><strong>Free-draining</strong></font>: a layer of <strong>gravel or sand</strong> right under the farmland, with soil, more gravel or sand, or air below it. "
+        f"The coarse layer holds the soil at field capacity but sheds anything wetter, so soaked soil is back to {fc}% in about {free_hours} hours and rain alone almost never waterlogs it. "
+        "Real growers build golf greens the same way.\n"
+        "• <strong>Normal</strong>: soil underneath, as most fields have. Dries by about a quarter a day.\n"
+        "• <font color=\"#e8873a\"><strong>Poorly drained</strong></font>: farmland straight on <strong>stone, bricks, ceramic, metal, glass or raw clay</strong>. "
+        f"Water perches on it and drains at {irr['PoorlyDrainedRate']:g}x speed, so a wet spell waterlogs sooner.\n"
+        "The gravel needs somewhere to drain to: on rock it does nothing (normal). "
+        "And it can't beat a water table: gravel under a field beside level water still waterlogs, since that water comes in from the side. "
+        f"Below {fc}% every field dries the same. Free and poor drainage show in the farmland's info.\n\n"
         "<strong>What waterlogging does</strong>\n" +
         "\n".join(f"• {page_link('disease-' + p['code'], lang_name(lang, p['code']))}: {p['waterloggedMul']:g}x more likely" for p in boosted) + "\n"
         "Some diseases only start in very wet soil, waterlogged or not:\n" +
@@ -484,7 +502,8 @@ def main():
         f"• Which field for which crop, and rotations for each: {page_link('irrigation', 'Irrigation layouts')}.\n"
         "• In rainy climates, a roof over sensitive beds keeps the rain off; you can water them yourself.\n"
         f"• Sow sensitive seedlings once the weather warms, or keep seed beds out of the wettest spots, to dodge {lang_name(lang, 'dampingoff')}.\n"
-        "• If a bed is waterlogged, the fastest fix is moving the crop, not the water.\n"
+        "• In a wet climate, dig the bed out two blocks deep, lay a block of gravel or sand, and put the soil back on top: the bed sheds heavy rain. Don't make fields straight on rock or a brick floor.\n"
+        "• If a bed is waterlogged, the fastest fix is moving the crop, not the water. Or wall the water off: a row of stone or brick between them, at the water's level.\n"
         "• Waterlogging can help too: an empty field kept flooded for a month or two drowns white rot and Fusarium wilt in the soil.\n\n"
         "<strong>Primitive Survival</strong>\n"
         "If you play with Primitive Survival, its irrigation is very wet, so plan for it:\n"

@@ -1,0 +1,232 @@
+[
+  {
+    "ingredientPattern": "S,S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-verylow-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 3,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-2-verylow-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-low-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 3,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-2-low-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-medium-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 3,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-2-medium-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-compost-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 3,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-2-compost-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-high-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 3,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-2-high-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-verylow-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 2,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-1-verylow-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-low-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 2,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-1-low-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-medium-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 2,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-1-medium-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-compost-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 2,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-1-compost-ns-none"
+    }
+  },
+  {
+    "ingredientPattern": "S,H",
+    "ingredients": {
+      "S": {
+        "type": "block",
+        "code": "game:soil-high-*"
+      },
+      "H": {
+        "type": "item",
+        "tags": [
+          "tool-shovel"
+        ],
+        "isTool": true,
+        "toolDurabilityCost": 1
+      }
+    },
+    "width": 1,
+    "height": 2,
+    "output": {
+      "type": "block",
+      "code": "blightblossom:dike-1-high-ns-none"
+    }
+  }
+]

@@ -53,6 +53,21 @@ New farmland starting at or near 100% is vanilla, not a bug: on its first update
 | 2.7 | Load a chunk edge next to water (farmland on a chunk border) | No errors; moisture correct once both chunks are loaded |
 | 2.8 | Even fields: a 10x10 patch of farmland between two straight channels 11 apart (10 rows between them), each running 8 blocks past both ends. Build it three times: water level, one block lower, two blocks lower | Every block within a few points: level ~89-92%, one lower ~64-66%, two lower ~44-46% |
 
+| 2.9 | A pond raised a block above a field, with a one-block **cobble or brick** wall between them (dig down so the wall reaches below the water) | The field ignores the pond's water. The same with a soil or natural rock wall: the field is waterlogged as before. `Irrigation.WallsBlockWater` false: masonry lets it through too |
+| 2.10 | Open-sky farmland on **gravel or sand** (dig 2 deep, gravel at the bottom, farmland on top) next to farmland on soil; soak both in a rain storm (`/weather`) | The gravel one is back to ~70% in about half a day and its info panel says *Free-draining*; the soil one takes longer. Farmland straight on stone or clay says *Poorly drained* and stays wet longer |
+
+## 2b. Dikes
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 2b.1 | Craft: soil above a shovel (1 deep), two soil above a shovel (2 deep) | A dike of that depth, banks in that soil's look; the shovel loses 1 durability |
+| 2b.2 | Dig a channel 1 deep (or 2), fill with water, place dikes at soil level along it | Banks reach down to the water. Straight runs, corners, T-junctions and crossroads join up; a dead end closes off; a dike next to an open dug channel opens onto it |
+| 2b.3 | Look at the water through the middle with a bucket | The bucket fills; the banks are the hit box |
+| 2b.4 | Leave a dike in the sun for a week (`/time`) above 4°C | Grass creeps over the banks; covering a dike kills it back |
+| 2b.5 | Use 3 planks on a straight dike, then break the crossing | Planks laid on top, walkable; breaking gives the planks back and leaves the dike. On a corner: "Planks only go across a straight dike" |
+| 2b.6 | Save, update the mod, reload | Placed dikes and crossings are still there (no unknown "?" blocks) |
+| 2b.7 | Farmland beside the channel, with and without dikes | Same moisture: dikes are only decoration |
+
 ## 3. Waterlogging and growth speed
 
 | # | Do | Expect |
@@ -186,7 +201,7 @@ Use the save copied with `-CopySave`.
 
 ## 14. Before publishing
 
-- [ ] `modinfo.json` version and changelog version match (0.2.2), `dependencies.game` is the version you tested on.
+- [ ] `modinfo.json` version and changelog version match (0.2.3), `dependencies.game` is the version you tested on.
 - [ ] Zip contents: `modinfo.json`, `modicon.png`, `BlightBlossom.dll`, `assets/` only.
 - [ ] README, CONFIG.md, IRRIGATION.md and the handbook agree with the numbers you saw.
 - [ ] Mod database page: images in `docs/moddb/`, the AI tag, a note that it changes farmland water for existing worlds.

@@ -256,6 +256,31 @@ namespace BlightBlossom.Data
         /// drained nearby takes about this long to show, as a real water table takes hours to respond.
         /// </summary>
         public float RecheckHours = 3f;
+
+        /// <summary>
+        /// Watertight blocks hold ground water back: water whose straight path to the farmland, at the
+        /// water's own level, crosses a full block of built masonry (cobble, stone bricks, polished rock,
+        /// brick, fired clay, metal, glass) doesn't count. One block of wall is enough. Natural rock
+        /// and ore, soil, gravel, sand, wood and plants let it through. False = water seeps through anything.
+        /// </summary>
+        public bool WallsBlockWater = true;
+
+        /// <summary>
+        /// What's under the farmland decides how fast water above field capacity drains away.
+        /// Gravel or sand with an outlet below drains freely; farmland straight on stone, masonry
+        /// or raw clay drains poorly. Never lowers the ground-water floor. False = every field
+        /// drains like soil (vanilla drying).
+        /// </summary>
+        public bool SubsoilDrainage = true;
+
+        /// <summary>Moisture the soil holds against drainage (field capacity). Only water above this (and above the ground-water floor) drains faster or slower.</summary>
+        public float FieldCapacity = 0.7f;
+
+        /// <summary>How fast excess water drains from free-draining farmland (gravel or sand below, with an outlet), relative to vanilla drying. 2.5 = 100% to 70% in about half a day.</summary>
+        public float FreeDrainingRate = 2.5f;
+
+        /// <summary>How fast excess water drains from farmland straight on a watertight block (stone, masonry, raw clay), relative to vanilla drying. 0.5 = half speed.</summary>
+        public float PoorlyDrainedRate = 0.5f;
     }
 
     public class GrowingSettings

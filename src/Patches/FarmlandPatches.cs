@@ -109,13 +109,21 @@ namespace BlightBlossom.Patches
     /// <summary>
     /// Every vanilla moisture update, including catch-up: the prefix swaps vanilla's water rule for
     /// the mod's (see Irrigation.WaterModel); the postfix tracks how long farmland stays saturated
-    /// (waterlogging).
+    /// (waterlogging) after subsoil drainage has shed water above field capacity (see Irrigation.Subsoil).
     /// </summary>
     [HarmonyPatch(typeof(BlockEntitySoilNutrition), "updateMoistureLevel", new[] { typeof(double), typeof(float), typeof(bool), typeof(ClimateCondition) })]
     public static class Patch_SoilNutrition_UpdateMoisture
     {
-        public static void Prefix(BlockEntitySoilNutrition __instance, ref float waterDistance)
+        static readonly AccessTools.FieldRef<BlockEntitySoilNutrition, float> moistureRef = AccessTools.FieldRefAccess<BlockEntitySoilNutrition, float>("moistureLevel");
+        static readonly AccessTools.FieldRef<BlockEntitySoilNutrition, double> lastUpdateRef = AccessTools.FieldRefAccess<BlockEntitySoilNutrition, double>("lastMoistureLevelUpdateTotalDays");
+        static readonly AccessTools.FieldRef<BlockEntitySoilNutrition, float> retentionRef = AccessTools.FieldRefAccess<BlockEntitySoilNutrition, float>("totalHoursWaterRetention");
+
+        /// <summary>Moisture and last update time before vanilla's update, for the drainage in the postfix.</summary>
+        public struct Before { public float Moisture; public double LastDays; }
+
+        public static void Prefix(BlockEntitySoilNutrition __instance, ref float waterDistance, out Before __state)
         {
+            __state = new Before { Moisture = moistureRef(__instance), LastDays = lastUpdateRef(__instance) };
             if (__instance.Api?.Side != EnumAppSide.Server) return;
             var irrigation = BlightBlossomModSystem.Instance?.Config?.Irrigation;
             if (irrigation == null || !irrigation.RealisticWater) return;
@@ -123,10 +131,35 @@ namespace BlightBlossom.Patches
             if (floor != null) waterDistance = BlightBlossom.Irrigation.WaterModel.FloorToVanillaDistance(floor.Value);
         }
 
-        public static void Postfix(BlockEntitySoilNutrition __instance, double totalDays)
+        public static void Postfix(BlockEntitySoilNutrition __instance, double totalDays, float waterDistance, Before __state, ref bool __result)
         {
             if (!(__instance is BlockEntityFarmland be) || be.Api?.Side != EnumAppSide.Server) return;
+            if (Drain(be, waterDistance, __state)) __result = true;
             BlightBlossomModSystem.Engine?.OnMoistureUpdated(be, totalDays);
+        }
+
+        /// <summary>
+        /// Subsoil drainage over the hours vanilla just counted (none if vanilla skipped the update).
+        /// The target is field capacity or the ground-water floor (waterDistance, as the prefix set
+        /// it), whichever is higher. Returns true if the moisture changed.
+        /// </summary>
+        static bool Drain(BlockEntityFarmland be, float waterDistance, Before before)
+        {
+            var irrigation = BlightBlossomModSystem.Instance?.Config?.Irrigation;
+            if (irrigation == null || !irrigation.SubsoilDrainage) return false;
+            double hours = (lastUpdateRef(be) - before.LastDays) * be.Api.World.Calendar.HoursPerDay;
+            if (hours <= 0) return false;
+            var cls = BlightBlossom.Irrigation.Subsoil.At(be, irrigation);
+            if (cls == null || cls == BlightBlossom.Irrigation.Drainage.Normal) return false;
+
+            float floor = GameMath.Clamp(1 - waterDistance / 4f, 0, 1);
+            float target = Math.Max(irrigation.FieldCapacity, floor);
+            float after = moistureRef(be);
+            float drained = BlightBlossom.Irrigation.Subsoil.Drain(before.Moisture, after, hours, retentionRef(be), target,
+                BlightBlossom.Irrigation.Subsoil.Rate(cls.Value, irrigation));
+            if (Math.Abs(drained - after) < 1e-5f) return false;
+            moistureRef(be) = drained;
+            return true;
         }
     }
 

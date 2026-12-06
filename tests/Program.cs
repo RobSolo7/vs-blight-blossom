@@ -482,6 +482,85 @@ static class Program
             Check(Due(0) == 1.5 && Due(1) == 4.5 && gaps.Min() >= 1.5 && gaps.Max() <= 4.5 && Math.Abs(gaps.Average() - 3) < 0.1
                   && gaps.Select(g => Math.Round(g, 1)).Distinct().Count() > 20,
                 $"water rescans come every 3 in-game hours on average, each block 1.5-4.5 h apart so a farm's blocks don't rescan together (mean {gaps.Average():0.00} h)");
+
+            // Watertight walls: water whose straight path to the farmland crosses masonry doesn't count.
+            bool Blk(int dx, int dz, params (int, int)[] wall) => BlightBlossom.Irrigation.WaterModel.Blocked(dx, dz, (x, z) => wall.Contains((x, z)));
+            List<(int, int)> Path(int dx, int dz) { var seen = new List<(int, int)>(); BlightBlossom.Irrigation.WaterModel.Blocked(dx, dz, (x, z) => { seen.Add((x, z)); return false; }); return seen; }
+            Check(w.WallsBlockWater, "walls block ground water by default");
+            Check(Blk(3, 0, (1, 0)) && Blk(3, 0, (2, 0)) && Blk(0, -4, (0, -2)) && !Blk(3, 0, (3, 0), (0, 0)) && !Blk(1, 0) && !Blk(1, 1),
+                "one block of wall between water and farmland stops it; the water's and the farmland's own cells don't count");
+            var gapWall = Enumerable.Range(-8, 17).Where(z => z != 0).Select(z => (2, z)).ToArray();
+            Check(!Blk(4, 0, gapWall) && Blk(4, 1, gapWall) && Blk(4, -3, gapWall), "a gap in the wall lets water through along its line, not elsewhere");
+            Check(Path(4, 1).SequenceEqual(new[] { (1, 0), (2, 0), (2, 1), (3, 1) }) && Path(-4, -1).SequenceEqual(new[] { (-1, 0), (-2, 0), (-2, -1), (-3, -1) })
+                  && Path(1, 3).SequenceEqual(new[] { (0, 1), (1, 1), (1, 2) }) && Path(-8, 0).SequenceEqual(Enumerable.Range(1, 7).Select(i => (-i, 0))),
+                "a slanting line steps edge to edge through the cells it crosses");
+            Check(Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(-8, 17).Select(z => (x, z))).All(t => Path(t.Item1, t.Item2).Count <= Math.Max(0, Math.Abs(t.Item1) + Math.Abs(t.Item2) - 1)),
+                "at most |dx| + |dz| - 1 cells are looked at per water block");
+            Check(!Blk(2, 2, (1, 0)) && !Blk(2, 2, (0, 1)) && Blk(2, 2, (1, 0), (0, 1))
+                  && Blk(3, 3, Enumerable.Range(-8, 17).Select(k => (k, 3 - k)).ToArray()) && Blk(-5, 5, Enumerable.Range(-8, 17).Select(k => (k, k + 3)).ToArray()),
+                "an exact diagonal goes round a lone corner block, but not through a wall of blocks touching at the corners");
+            bool Tight(Vintagestory.API.Common.EnumBlockMaterial m, string code) => BlightBlossom.Irrigation.WaterModel.IsWatertight(m, code);
+            Check(Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "cobblestone-granite") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "stonebricks-granite") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "polishedrockold-cobbled-granite")
+                  && Tight(Vintagestory.API.Common.EnumBlockMaterial.Brick, "claybricks-fire") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Ceramic, "clayshingle") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Metal, "metalblock-new-riveted-iron") && Tight(Vintagestory.API.Common.EnumBlockMaterial.Glass, "glass-plain"),
+                "built masonry is watertight: cobble, stone bricks, polished rock, clay brick, fired clay, metal, glass");
+            Check(!Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "rock-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "crackedrock-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Ore, "ore-poor-nativecopper-granite")
+                  && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "rocktyped-rubble-free") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "regolith-granite") && !Tight(Vintagestory.API.Common.EnumBlockMaterial.Stone, "mantle"),
+                "natural rock and ore let ground water through: a field on a rock base still gets its ditch water");
+            Check(new[] { Vintagestory.API.Common.EnumBlockMaterial.Soil, Vintagestory.API.Common.EnumBlockMaterial.Gravel, Vintagestory.API.Common.EnumBlockMaterial.Sand, Vintagestory.API.Common.EnumBlockMaterial.Wood, Vintagestory.API.Common.EnumBlockMaterial.Plant, Vintagestory.API.Common.EnumBlockMaterial.Air, Vintagestory.API.Common.EnumBlockMaterial.Leaves }.All(m => !Tight(m, "x")),
+                "soil, gravel, sand, wood and plants aren't watertight");
+            // A pond raised one block behind a stone retaining wall at x = -1, the field from x = 0.
+            var pond = Enumerable.Range(2, 7).SelectMany(x => Enumerable.Range(-8, 17).Select(z => (-x, 1, z))).ToList();
+            var held = pond.Where(t => !BlightBlossom.Irrigation.WaterModel.Blocked(t.Item1, t.Item3, (x, z) => x == -1)).ToList();
+            var bank = pond.Where(t => !BlightBlossom.Irrigation.WaterModel.Blocked(t.Item1, t.Item3, (x, z) => false)).ToList();
+            Check(F(bank) > 0.8f && held.Count == 0 && F(held) == 0, $"a raised pond behind an earth bank waterlogs the field beside it ({F(bank):0.00}); behind a stone wall, nothing");
+        }
+
+        Console.WriteLine("8b. Subsoil drainage");
+        {
+            var w = new IrrigationSettings();
+            var L = (Func<Vintagestory.API.Common.EnumBlockMaterial, string, BlightBlossom.Irrigation.SubsoilLayer>)BlightBlossom.Irrigation.Subsoil.Layer;
+            var C = (Func<BlightBlossom.Irrigation.SubsoilLayer, BlightBlossom.Irrigation.SubsoilLayer, BlightBlossom.Irrigation.Drainage>)BlightBlossom.Irrigation.Subsoil.Classify;
+            const BlightBlossom.Irrigation.SubsoilLayer perm = BlightBlossom.Irrigation.SubsoilLayer.Permeable, coarse = BlightBlossom.Irrigation.SubsoilLayer.Coarse, tight = BlightBlossom.Irrigation.SubsoilLayer.Watertight;
+            Check(L(Vintagestory.API.Common.EnumBlockMaterial.Gravel, "gravel-granite") == coarse && L(Vintagestory.API.Common.EnumBlockMaterial.Sand, "sand-granite") == coarse
+                  && L(Vintagestory.API.Common.EnumBlockMaterial.Stone, "rock-granite") == tight && L(Vintagestory.API.Common.EnumBlockMaterial.Brick, "claybricks") == tight
+                  && L(Vintagestory.API.Common.EnumBlockMaterial.Soil, "rawclay-blue-none") == tight && L(Vintagestory.API.Common.EnumBlockMaterial.Soil, "soil-medium-none") == perm
+                  && L(Vintagestory.API.Common.EnumBlockMaterial.Air, "air") == perm,
+                "gravel and sand are coarse; rock, bricks and raw clay are watertight; soil and air let water through");
+            Check(C(coarse, perm) == BlightBlossom.Irrigation.Drainage.Free && C(coarse, coarse) == BlightBlossom.Irrigation.Drainage.Free,
+                "gravel or sand over soil (or more gravel) drains freely");
+            Check(C(coarse, tight) == BlightBlossom.Irrigation.Drainage.Normal, "gravel on rock has no outlet: normal");
+            Check(C(tight, perm) == BlightBlossom.Irrigation.Drainage.Poor && C(tight, tight) == BlightBlossom.Irrigation.Drainage.Poor, "farmland straight on rock or clay drains poorly");
+            Check(C(perm, tight) == BlightBlossom.Irrigation.Drainage.Normal && C(perm, perm) == BlightBlossom.Irrigation.Drainage.Normal, "soil below: normal, today's behaviour");
+
+            float free = BlightBlossom.Irrigation.Subsoil.Rate(BlightBlossom.Irrigation.Drainage.Free, w), poor = BlightBlossom.Irrigation.Subsoil.Rate(BlightBlossom.Irrigation.Drainage.Poor, w);
+            Check(BlightBlossom.Irrigation.Subsoil.Rate(BlightBlossom.Irrigation.Drainage.Normal, w) == 1 && free == 2.5f && poor == 0.5f, "rates: normal 1, free 2.5, poor 0.5 of vanilla drying");
+
+            // Hour by hour, as vanilla does it: dry 1/96 an hour, floor at the ground water, then drainage.
+            float Run(float start, float floor, float rate, int hours)
+            {
+                float m = start;
+                for (int h = 0; h < hours; h++)
+                {
+                    float before = m;
+                    float after = Math.Max(floor, m - 1 / 96f);
+                    m = BlightBlossom.Irrigation.Subsoil.Drain(before, after, 1, 96, Math.Max(w.FieldCapacity, floor), rate);
+                }
+                return m;
+            }
+            int HoursTo(float start, float floor, float rate, float below) { for (int h = 0; h < 2000; h++) if (Run(start, floor, rate, h) <= below) return h; return -1; }
+            int tFree = HoursTo(1f, 0f, free, 0.71f), tNorm = HoursTo(1f, 0f, 1f, 0.71f), tPoor = HoursTo(1f, 0f, poor, 0.71f);
+            Check(tFree <= 13 && tNorm >= 27 && tPoor >= 50, $"soaked soil back to field capacity: free {tFree} h, normal {tNorm} h, poor {tPoor} h");
+            Check(HoursTo(1f, 0f, free, 0.8f) <= 9 && HoursTo(1f, 0f, poor, 0.8f) >= 36, "free-draining soil is below saturation within 9 h of a soaking; poorly drained takes over a day and a half");
+            float below = Run(0.6f, 0f, free, 10), belowN = Run(0.6f, 0f, 1f, 10);
+            Check(Math.Abs(below - belowN) < 1e-5 && Math.Abs(Run(0.6f, 0f, poor, 10) - belowN) < 1e-5, "below field capacity every subsoil dries like vanilla");
+            Check(Math.Abs(Run(1f, 0f, free, 48) - 0.7f) < 1e-4 || Run(1f, 0f, free, 48) < 0.7f, "free drainage stops at field capacity, then vanilla drying carries on");
+            Check(Math.Abs(BlightBlossom.Irrigation.Subsoil.Drain(0.95f, 0.94f, 1, 96, 0.7f, free) - 0.7f) > 0.2f && BlightBlossom.Irrigation.Subsoil.Drain(0.72f, 0.71f, 5, 96, 0.7f, free) == 0.7f,
+                "faster drainage never takes the soil below field capacity");
+            Check(Run(0.95f, 0.9f, free, 72) >= 0.9f - 1e-5 && Run(0.95f, 0.9f, free, 72) > w.FieldCapacity, "never below the ground-water floor: gravel beside a level channel still waterlogs");
+            Check(BlightBlossom.Irrigation.Subsoil.Drain(0.5f, 0.9f, 1, 96, 0.7f, poor) == 0.9f, "rain landing on dry soil isn't topped up by slow drainage");
+            Check(BlightBlossom.Irrigation.Subsoil.Drain(0.9f, 0.85f, 0, 96, 0.7f, free) == 0.85f, "no time passed: no drainage");
+            Check(w.SubsoilDrainage && ConfigLoader.Parse("{ \"Irrigation\": { \"SubsoilDrainage\": false } }").Irrigation.FieldCapacity == 0.7f
+                  && !ConfigLoader.Parse("{ \"Irrigation\": { \"SubsoilDrainage\": false } }").Irrigation.SubsoilDrainage, "on by default; an old config without the keys gets the defaults");
         }
 
         Console.WriteLine("9. Growing well");
@@ -593,6 +672,70 @@ static class Program
             Check(new[] { "title", "water", "growth", "fix", "admin" }.All(k => en.ContainsKey("existingworld-" + k)), "warning text exists");
             Check(en["existingworld-fix"].Contains("handbook://blightblossom:wetsoil") && en["existingworld-fix"].Contains("handbook://blightblossom:growingwell"),
                 "warning links to the handbook pages");
+        }
+
+        Console.WriteLine("10b. Dike");
+        {
+            string assets = Path.Combine(root, "resources/assets/blightblossom");
+            var dike = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(assets, "blocktypes/dike.json")));
+            var crossing = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(assets, "blocktypes/dikecrossing.json")));
+            string[] States(Newtonsoft.Json.Linq.JObject b, string group) =>
+                b["variantgroups"].First(g => (string)g["code"] == group)["states"].Select(s => (string)s).ToArray();
+            // Worlds save placed blocks by code: renaming, removing or reordering a variant group or
+            // state turns every placed dike into an unknown block. New states may only be added.
+            var frozen = new (Newtonsoft.Json.Linq.JObject block, string name, (string group, string[] states)[] groups)[]
+            {
+                (dike, "dike", new[] {
+                    ("depth", new[] { "1", "2" }),
+                    ("soil", (string[])null),
+                    ("conn", new[] { "ns", "we", "n", "s", "w", "e", "nw", "ne", "sw", "se", "nsw", "nse", "nwe", "swe", "nswe" }),
+                    ("grass", new[] { "none", "verysparse", "sparse", "normal" }) }),
+                (crossing, "dikecrossing", new[] {
+                    ("depth", new[] { "1", "2" }),
+                    ("soil", (string[])null),
+                    ("wood", new[] { "aged", "veryaged" }),
+                    ("conn", new[] { "ns", "we" }),
+                    ("grass", new[] { "none", "verysparse", "sparse", "normal" }) }),
+            };
+            foreach (var (block, name, groups) in frozen)
+            {
+                var actual = block["variantgroups"].Select(g => (string)g["code"]).ToArray();
+                bool sameGroups = actual.SequenceEqual(groups.Select(g => g.group));
+                var lost = groups.Where(g => g.states != null)
+                    .SelectMany(g => g.states.Except(States(block, g.group)).Select(s => g.group + ":" + s)).ToList();
+                Check(sameGroups && lost.Count == 0 && (string)block["code"] == name,
+                    $"{name} codes unchanged, so placed blocks still load" + (lost.Count > 0 ? ": lost " + string.Join(", ", lost) : sameGroups ? "" : ": groups now " + string.Join("-", actual)));
+            }
+
+            var conns = States(dike, "conn");
+            Check(conns.Length == 15 && conns.Distinct().Count() == 15, $"15 joining patterns ({conns.Length})");
+            var missing = new[] { "1", "2" }.SelectMany(d => conns.Select(c => $"dike-{d}-{c}")
+                .Concat(States(crossing, "conn").Select(c => $"dikecrossing-{d}-{c}")))
+                .SelectMany(n => Enumerable.Range(1, 4).Select(alt => $"{n}-{alt}"))
+                .Where(n => !File.Exists(Path.Combine(assets, "shapes/block/dike", n + ".json"))).ToList();
+            Check(missing.Count == 0, "four looks for every dike and crossing variant" + (missing.Count > 0 ? ": missing " + string.Join(", ", missing) : ""));
+            Check(States(dike, "grass").SequenceEqual(BlightBlossom.Dike.DikeGrass.Levels) && States(crossing, "grass").SequenceEqual(BlightBlossom.Dike.DikeGrass.Levels),
+                "grass levels match the growth steps");
+            var shapeText = File.ReadAllText(Path.Combine(assets, "shapes/block/dike/dikecrossing-1-ns-1.json"));
+            var crossShape = Newtonsoft.Json.Linq.JObject.Parse(shapeText);
+            double plankBottom = crossShape["elements"].Where(e => ((string)e["name"]).StartsWith("Plank")).Min(e => (double)e["from"][1]);
+            double ridgeTop = crossShape["elements"].Where(e => ((string)e["name"]).StartsWith("Lip")).Max(e => (double)e["to"][1]);
+            Check(plankBottom > ridgeTop, $"crossing planks rest on top of the banks ({plankBottom:0.0} over {ridgeTop:0.0})");
+
+            bool OverCentre(Vintagestory.API.MathTools.Cuboidf c) => c.X2 > 5f / 16 && c.X1 < 11f / 16 && c.Z2 > 5f / 16 && c.Z1 < 11f / 16;
+            Check(conns.All(c => !BlightBlossom.Dike.BlockDike.BankBoxes(c, 1).Any(OverCentre)), "hit boxes leave the middle open for a bucket, every pattern");
+            var ns = BlightBlossom.Dike.BlockDike.BankBoxes("ns", 1);
+            Check(!ns.Any(c => c.X2 > 5f / 16 && c.X1 < 11f / 16), "straight dike: the whole channel is open, banks are hit boxes");
+            Check(BlightBlossom.Dike.BlockDike.BankBoxes("nswe", 1).Length == 4 && BlightBlossom.Dike.BlockDike.BankBoxes("n", 1).Length == 7,
+                "crossroads keeps only its 4 corners, a dead end closes 3 sides");
+
+            var recipes = Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(Path.Combine(assets, "recipes/grid/dike.json")));
+            var soils = new[] { "verylow", "low", "medium", "compost", "high" };
+            var outputs = recipes.Select(r => (string)r["output"]["code"]).ToList();
+            Check(recipes.Count == 10 && new[] { "1", "2" }.All(d => soils.All(s => outputs.Contains($"blightblossom:dike-{d}-{s}-ns-none"))),
+                "a recipe for each depth and soil");
+            Check(recipes.All(r => ((string)r["ingredientPattern"]).Count(ch => ch == 'S') == int.Parse(((string)r["output"]["code"]).Split('-')[1])),
+                "one soil per block of depth");
         }
 
         Console.WriteLine("11. Harmony patch targets");

@@ -1,0 +1,50 @@
+{
+	code: "dikecrossing",
+	// A straight dike with three planks laid on top of it, to walk over. Made by using planks on a
+	// dike (BlockDike); breaking it takes the planks back up and leaves the dike (BlockDikeCrossing).
+	class: "BlightBlossom.BlockDikeCrossing",
+	// Placed blocks are saved by code: never rename, remove or reorder these groups or their
+	// states, or every placed one turns into an unknown block. Only add states (tests check this).
+	variantgroups: [
+		{ code: "depth", states: ["1", "2"] },
+		{ code: "soil", loadFromProperties: "abstract/fertility" },
+		{ code: "wood", states: ["aged", "veryaged"], loadFromProperties: "block/wood" },
+		{ code: "conn", states: ["ns", "we"] },
+		{ code: "grass", states: ["none", "verysparse", "sparse", "normal"] }
+	],
+	shape: { base: "block/dike/dikecrossing-{depth}-{conn}-1", alternates: [
+		{ base: "block/dike/dikecrossing-{depth}-{conn}-2" }, { base: "block/dike/dikecrossing-{depth}-{conn}-3" }, { base: "block/dike/dikecrossing-{depth}-{conn}-4" }
+	] },
+	textures: {
+		bank: { base: "game:block/soil/fert{soil}" },
+		grass: { base: "game:block/plant/grasscoverage/{grass}" },
+		tuft: { baseByType: {
+				"*-normal": "game:block/plant/tallgrass/free/medium-north",
+				"*": "game:block/plant/grasscoverage/none"
+			}
+		},
+		wood: { baseByType: {
+				"*-aged-*-*": "game:block/wood/planks/aged/aged1",
+				"*-veryaged-*-*": "game:block/wood/planks/aged/veryaged1",
+				"*": "game:block/wood/planks/{wood}1"
+			}
+		}
+	},
+	blockmaterial: "Wood",
+	drawtype: "json",
+	lightAbsorption: 0,
+	sideOpaque: { all: false },
+	sideSolid: { all: false },
+	sideAo: { all: false },
+	emitSideAo: { all: false },
+	replaceable: 200,
+	resistance: 1.5,
+	collisionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 1.125, z2: 1 },
+	selectionbox: { x1: 0, y1: 0, z1: 0, x2: 1, y2: 1.125, z2: 1 },
+	sounds: {
+		place: "game:block/planks",
+		break: "game:block/planks",
+		hit: "game:block/planks",
+		walk: "game:walk/wood"
+	}
+}
