@@ -100,10 +100,53 @@ def plate(side, a, b, y, y1, foot, lean, inset):
 FRONT = {"w": "east", "e": "west", "n": "south", "s": "north"}
 
 
+def fringe_face(side, width, v0, v1, rng):
+    """Grass hanging from the top of a bank, the way vanilla draws grass on the side of a grass
+    block: the left half of a coverage sheet, top edge up (only flipped sideways). v0..v1 is how
+    far down from the top of the bank this piece starts and ends, in 1/16 of the sheet's height;
+    the sheet's grass reaches about 6 of 16 down, more as coverage grows."""
+    u0, u1 = 0.0, min(width, 16) / 2
+    if rng.random() < 0.5:
+        u0, u1 = u1, u0
+    return {FRONT[side]: {"texture": "#grass", "uv": [r4(u0), r4(v0), r4(u1), r4(v1)]}}
+
+
+def fringe(depth, side, a, b, rng, length=None, l0=None, l1=None, name="Fringe"):
+    """A grass sheet over the top of a bank (the part of the slope within 16 px of its top edge),
+    or over the stretch l0..l1 of it, measured along the slope from the water's edge."""
+    foot, _, full, lean = slope(depth)
+    length = full if length is None else length
+    l0 = max(0.0, length - 16) if l0 is None else l0
+    l1 = length if l1 is None else l1
+    top0, top1 = length - l1, length - l0          # distance from the top edge
+    if top0 >= 16 - 1e-6:
+        return []
+    l0 = max(l0, length - 16)
+    f, t, rot = plate(side, a, b, foot + l0, foot + l1, foot, lean, GRASS)
+    return [element(f"{name}{side.upper()}{int(a)}_{int(l0)}", f, t,
+                    fringe_face(side, b - a, top0, min(16.0, length - l0), rng), **rot, **GRASSY)]
+
+
+def waterline_tuft(depth, side, a, b, rng):
+    """Now and then a tuft of tall grass where the bank meets the water (shown when fully grassed)."""
+    if rng.random() >= 0.35:
+        return []
+    foot, rise, _, _ = slope(depth)
+    y = -16.0 * depth + 14.0
+    x = RUN * (1 - (y - foot) / rise) + 0.6       # out from the bank face at the water line
+    along = rng.uniform(a + 1.5, b - 1.5) if b - a > 3 else (a + b) / 2
+    cx, cz = {"w": (x, along), "e": (16 - x, along), "n": (along, x), "s": (along, 16 - x)}[side]
+    h = rng.uniform(3.0, 5.0)
+    return [element(f"WaterTuft{side.upper()}{int(a)}_{k}", [cx - 2, y, cz], [cx + 2, y + h, cz],
+                    {"north": face(0, 0, 16, 16, "#tuft"), "south": face(0, 0, 16, 16, "#tuft")},
+                    rotationOrigin=[cx, y, cz], rotationY=rot, **GRASSY)
+            for k, rot in enumerate((45.0, -45.0))]
+
+
 def bank(depth, side, a, b, rng):
     """One sloping bank along `side`, covering a..b along that edge, in plates of at most 16 px
-    turned about the same foot so they line up, with a grass sheet over each. A plate stands
-    upright at the water's edge and leans back until its top meets the field edge."""
+    turned about the same foot so they line up, with grass hanging from its top edge. A plate
+    stands upright at the water's edge and leans back until its top meets the field edge."""
     foot, rise, length, lean = slope(depth)
     els, y, n = [], foot, 0
     while y < foot + length - 1e-6:
@@ -111,15 +154,9 @@ def bank(depth, side, a, b, rng):
         f, t, rot = plate(side, a, b, y, y + s, foot, lean, 0)
         els.append(element(f"Bank{side.upper()}{int(a)}_{n}", f, t,
                            box_faces(t[0] - f[0], t[1] - f[1], t[2] - f[2], rng=rng), **rot))
-        # Grass over the face; the top halves of the coverage sheets are the bits that grow on top.
-        f, t, rot = plate(side, a, b, y, y + s, foot, lean, GRASS)
-        w = b - a
-        els.append(element(f"Grass{side.upper()}{int(a)}_{n}", f, t,
-                           {FRONT[side]: face(8, 0, 8 + min(w, 16) / 2, min(s, 16), "#grass", rng)},
-                           **rot, **GRASSY))
         y += s
         n += 1
-    return els
+    return els + fringe(depth, side, a, b, rng) + waterline_tuft(depth, side, a, b, rng)
 
 
 def fill(depth, side, a, b):
@@ -177,11 +214,11 @@ def lip(side, a, b, rng):
         if side in "we":
             x = t[0] + GRASS if side == "w" else f[0] - GRASS
             s = ([x, 14, f[2]], [x, top, t[2]])
-            fc = face(0, 0, dz / 2, dy * 2, "#grass")
+            fc = face(0, 0, min(dz, 16) / 2, 1.0, "#grass")
         else:
             z = t[2] + GRASS if side == "n" else f[2] - GRASS
             s = ([f[0], 14, z], [t[0], top, z])
-            fc = face(0, 0, dx / 2, dy * 2, "#grass")
+            fc = face(0, 0, min(dx, 16) / 2, 1.0, "#grass")
         els.append(element(f"LipSide{side.upper()}{int(a)}_{n}", *s, {FRONT[side]: fc}, **GRASSY))
         # Now and then a tuft of tall grass, only shown once the bank is fully grassed.
         if rng.random() < 0.3:
@@ -227,14 +264,10 @@ def corner_bank(depth, side, at_low, rng):
         h = min(2.0, length - l)
         reach = max(0.1, RUN * (1 - (l + h / 2) / length))
         a, b = (0.0, reach) if at_low else (16 - reach, 16.0)
-        for inset, tex in ((0, "#bank"), (GRASS, "#grass")):
-            f, t, rot = plate(side, a, b, foot + l, foot + l + h, foot, lean, inset)
-            if inset:
-                fc = {FRONT[side]: face(8, 0, 8 + (b - a) / 2, h, "#grass", rng)}
-                els.append(element(f"CornerGrass{side.upper()}{int(a)}_{n}", f, t, fc, **rot, **GRASSY))
-            else:
-                els.append(element(f"Corner{side.upper()}{int(a)}_{n}", f, t,
-                                   box_faces(t[0] - f[0], t[1] - f[1], t[2] - f[2], rng=rng), **rot))
+        f, t, rot = plate(side, a, b, foot + l, foot + l + h, foot, lean, 0)
+        els.append(element(f"Corner{side.upper()}{int(a)}_{n}", f, t,
+                           box_faces(t[0] - f[0], t[1] - f[1], t[2] - f[2], rng=rng), **rot))
+        els += fringe(depth, side, a, b, rng, l0=l, l1=l + h, name="CornerFringe")
         l += h
         n += 1
     return els
