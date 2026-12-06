@@ -256,6 +256,14 @@ namespace BlightBlossom.Data
         /// drained nearby takes about this long to show, as a real water table takes hours to respond.
         /// </summary>
         public float RecheckHours = 3f;
+
+        /// <summary>
+        /// Watertight blocks hold ground water back: water whose straight path to the farmland, at the
+        /// water's own level, crosses a full block of stone, brick, fired clay, metal, glass or ore
+        /// doesn't count. One block of wall is enough. Soil, gravel, sand, wood and plants let it
+        /// through. False = water seeps through anything.
+        /// </summary>
+        public bool WallsBlockWater = true;
     }
 
     public class GrowingSettings
