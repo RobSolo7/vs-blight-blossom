@@ -153,6 +153,78 @@ def page_link(code, text):
     return f'<a href="handbook://{DOMAIN}:{code}">{text}</a>'
 
 
+# ---- Climate guide: the irrigation study's results, read per climate (tools/irrigation-summary.json)
+
+SUITS = 70  # a crop "suits" a climate when its best rotation there gives at least this % of a full harvest
+
+# Study climate name -> page code, growing-season temperature (irrigation_study.py CLIMATES), what it looks like, tips.
+CLIMATES = {
+    "Cool and wet": dict(code="climate-cool", temp=13, title="Farming: cool and wet",
+        looks="Summers around 13°C, rain most weeks and long, snowy winters. Conifers such as pine and larch, and birch.",
+        intro="Cool-season crops do best here: grains, roots, cabbage, onions and flax. Heat-lovers grow slowly, and tropical crops die.",
+        tips=["Damping-off kills seedlings in cold, soaking soil (below 18°C): a drained field keeps it away.",
+              "White mold (10-25°C) likes wet soil and hits beans, carrots, parsnips, cabbage and sunflowers alike: keep them apart, and put a grain between them in a rotation.",
+              "Clubroot only infects above 12°C, so brassicas get a break in cool spells. Lime their beds anyway."]),
+    "Temperate": dict(code="climate-temperate", temp=18, title="Farming: temperate",
+        looks="Summers around 18°C, rain every few days and cold winters. Broadleaf woods of oak, maple and birch.",
+        intro="Most crops grow here. The best rotations mix grains with roots, onions, flax and legumes.",
+        tips=["Most diseases are active at these temperatures, so rotation matters more here than anywhere.",
+              "White rot (8-24°C) on onions: bait it out with onions on empty farmland, or flood the fallow field.",
+              "Take-all builds up when grain follows grain on one block: put a root crop, onion, flax or legume in between, as every rotation here does.",
+              "Grain rust spreads in damp weather: break up big blocks of one grain."]),
+    "Warm and dry": dict(code="climate-warm", temp=25, title="Farming: warm and dry",
+        looks="Summers around 25°C, long dry spells and mild winters with little snow. Open grassland and acacia.",
+        intro="Warm-season crops do best here: amaranth, legumes, sunflower, pumpkin, peppers, cassava and pineapple. Rye and turnip die in the heat. Water is the limit: dig your channels.",
+        tips=["Dry weather keeps the leaf diseases quiet: rust and blight need damp air.",
+              "Powdery mildew likes it dry: keep pumpkins in a rotation, not a block of their own.",
+              "Phytophthora rots pumpkins, peppers and beans in warm, wet soil: grow them in a drained field."]),
+    "Hot and humid": dict(code="climate-hot", temp=27, title="Farming: hot and humid",
+        looks="Around 27°C all year, rain most days and no real winter. Jungle, with kapok and palms.",
+        intro="Tropical crops do best here: cassava, pineapple, amaranth, legumes, sunflower and rice. Cool-season crops die in the heat, and pumpkins and peppers rot in the wet.",
+        tips=["Cassava mosaic is carried by whitefly in the heat: pull sick cassava as soon as it shows.",
+              "Rice blast spreads in damp weather, worse with too much nitrogen: don't overfeed rice.",
+              "Heart rot attacks pineapple in soaking soil: a drained field, or a moist one, never a paddy.",
+              "Pumpkins and peppers lose most of their harvest to disease here: grow them somewhere drier."]),
+}
+
+
+def crop_label(c):
+    return {"bellpepper": "Bell pepper"}.get(c, c.capitalize())
+
+
+def climate_guide(irr):
+    """Per climate, with and without fertiliser: each crop's best rotation, which crops suit the climate,
+    and the rotations whose four crops all suit it (best first, each crop order once)."""
+    out = {}
+    for clim in irr.get("cover", {}):
+        out[clim] = {}
+        for key, tag in (("cover", "fert"), ("cover_unfert", "unfert")):
+            rows = irr.get(key, {}).get(clim, [])
+            best = {}
+            for r in rows:
+                for c, v in r["crop"].items():
+                    best[c] = dict(v, crops=r["crops"], layout=r["layout"], rotated_vs=r["rotated_vs"], note=r.get("note", ""))
+            order = sorted(best, key=lambda c: -best[c]["yield_pct"])
+            suited = [c for c in order if best[c]["yield_pct"] >= SUITS]
+            recs, seen = [], set()
+            for r in sorted(rows, key=lambda r: -r["rotated_vs"]):
+                if tuple(r["crops"]) in seen or not all(c in suited for c in r["crops"]):
+                    continue
+                seen.add(tuple(r["crops"]))
+                recs.append(r)
+            out[clim][tag] = dict(best=best, order=order, suited=suited, avoid=[c for c in order if c not in suited], recs=recs)
+    return out
+
+
+def and_list(items):
+    items = list(items)
+    return ", ".join(items[:-1]) + " and " + items[-1] if len(items) > 1 else "".join(items)
+
+
+def rotation_text(crops):
+    return " → ".join(crop_label(c) for c in crops)
+
+
 def main():
     pathogens = load_json5ish(os.path.join(ASSETS, "config", "pathogens.json"))["pathogens"]
     fam_file = load_json5ish(os.path.join(ASSETS, "config", "families.json"))
@@ -185,7 +257,7 @@ def main():
             }, f, indent=2)
             f.write("\n")
 
-    # ---- 1. Field health guide (start here)
+    # ---- 1. Field health guide
     sev = "\n".join(f'<font color="{c}"><strong>{w}</strong></font>: {d}' for (w, c), d in zip(SEV_COLORS.items(), [
         "infected but no symptoms yet; only shows in the soil line",
         "first symptoms: the plant starts to change colour",
@@ -193,7 +265,8 @@ def main():
         "withered; about to die (lethal diseases) or yielding very little",
     ]))
     disease_links = "\n".join("• " + page_link(f"disease-{p['code']}", lang_name(lang, p['code'])) for p in pathogens)
-    add_page(1, "fieldhealth", "Field health: start here",
+    add_page(1, "fieldhealth", "Field health",
+        f"New here? {page_link('gettingstarted', 'Getting started')} explains what to grow, where and in what order. This page is about disease.\n\n"
         "Crops can catch diseases. Each disease attacks one or a few plant families, flares up in particular weather, "
         "and many leave their mark in the soil after the crop is gone.\n\n"
         "<strong>Effects</strong>\n"
@@ -311,7 +384,7 @@ def main():
         f"The strain then loses its protection in that area for {fat['years']:g} years, and the info panel says \"worn out here\".\n"
         "\u2022 Hardy strains resist in many small ways at once, so diseases can't adapt to them: they never wear out. That's true of real crops too: broad resistance lasts, single-gene resistance tends to break down.\n"
         "\u2022 Rotation and mixed planting are still your main defence. Use strains as an extra layer, and spread them across more than one field.\n\n"
-        f"See also: {page_link('fieldhealth', 'Field health: start here')}")
+        f"See also: {page_link('fieldhealth', 'Field health')}")
 
     # ---- 5. How disease spreads
     dis = config_defaults("DiseaseSettings")
@@ -419,7 +492,7 @@ def main():
         "Grow wet-tolerant crops there. The next ring out is moist but not saturated, which suits sensitive crops.\n"
         "• <strong>Furrows</strong> keep the row right beside them at about 85-95% moisture (waterlogged) and the row two blocks away at about 60% (ideal). "
         "A good layout is furrow, wet-tolerant row, sensitive row.\n\n"
-        f"See also: {page_link('spread', 'How disease spreads')} · {page_link('fieldhealth', 'Field health: start here')}")
+        f"See also: {page_link('spread', 'How disease spreads')} · {page_link('fieldhealth', 'Field health')}")
 
     # ---- 7. Growing well (bands from families.json, bonuses from ModConfig.cs)
     grow = config_defaults("GrowingSettings")
@@ -537,13 +610,13 @@ def main():
             "Split the field into four quarters and move each crop on one step every time you replant. Every crop in a rotation passes through "
             "the same ground, so pick crops that suit the same field. The best rotation found for each field:\n" + mixed_lines + "\n\n"
             + ("<strong>A rotation for every crop</strong>\n"
-               "Whatever you want to grow, here is the rotation where it does best in each climate. The percentage is what "
-               "that crop gives per planting, against a full, healthy harvest. Some crops just don't suit some climates: "
-               "rye and turnip die in the heat, rice and peanut in the cold.\n" + cover_lines + "\n\n" if cover_lines else "")
+               "Whatever you want to grow, each climate page lists the rotation where it does best there, with and without fertiliser, "
+               "and which crops to leave out: " + " · ".join(page_link(c["code"], clim) for clim, c in CLIMATES.items()) + ".\n\n"
+               if cover_lines else "")
             + ("<strong>Without fertiliser</strong>\n"
                "The numbers above assume you keep the soil fed. On medium soil that is never fertilised, crops slow as the nutrient they use "
                f"runs low, so take turns between nutrients and put a legume (which leaves {irr.get('legume_n', 0):g} nitrogen) before a hungry grain. "
-               + nut_line + " The rotation where each crop does best without fertiliser:\n" + cover_u_lines + "\n\n" if cover_u_lines else "")
+               + nut_line + "\n\n" if cover_u_lines else "")
             + f"<strong>Which field for each crop</strong> (grown alone, never moved: the worst case for disease)\n" + best_lines + "\n\n"
             "<strong>Things the numbers show</strong>\n"
             f"• Growing one crop in one place loses to vanilla: diseases build up. With rain only it averages {top['rain_vs']:.2f}x.\n"
@@ -555,7 +628,106 @@ def main():
             "• Rotating between crops that share a disease (turnip, soybean and carrot all catch white mold) barely helps. Put a grain in between.\n"
             "• Uneven watering makes blocks ripen at different times, so sick plants are always standing somewhere to infect young ones "
             "(a green bridge). Harvesting and replanting a field all at once breaks it.\n\n"
-            f"See also: {page_link('growingwell', 'Growing well')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')}")
+            f"See also: {page_link('gettingstarted', 'Getting started')} · {page_link('growingwell', 'Growing well')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('rotation', 'Rotation chart')}")
+
+        # ---- 0. Getting started, and 9-12. one farming page per climate
+        guide = climate_guide(irr)
+        fields = irr["fields"]
+        mono = top["vs"]
+        tops = {clim: guide[clim]["fert"]["recs"][0] for clim in CLIMATES if guide.get(clim, {}).get("fert", {}).get("recs")}
+        lo, hi = min(r["rotated_vs"] for r in tops.values()), max(r["rotated_vs"] for r in tops.values())
+        def pct(f):
+            return f"about {round((f['moisture'][0] + f['moisture'][1]) / 2 / 5) * 5}%"
+        def rot_line(r, show_note=True):
+            return (f"{rotation_text(r['crops'])}, {r['layout'].lower()}: <strong>{r['rotated_vs']:.2f}x vanilla</strong>"
+                    + (f" ({r['note']})" if show_note and r.get("note") else ""))
+        climate_lines = "\n".join(
+            f"• {page_link(c['code'], clim)}: {c['looks']}" for clim, c in CLIMATES.items())
+        best_lines_gs = "\n".join(
+            f"• {page_link(CLIMATES[clim]['code'], clim)}: {rot_line(r, False)}" for clim, r in tops.items())
+        add_page(0, "gettingstarted", "Getting started: start here",
+            "Blight & Blossom rewards farming the way real farmers do. Grow crops that suit your climate, in a field watered to suit them, "
+            f"and move them on every harvest: in a simulation of {seasons} seasons, the best rotation in each climate beat an unmodded game by "
+            f"<strong>{lo:.2f}x to {hi:.2f}x</strong>. Grow one crop in the same place and you get about {mono:.2f}x, as disease and tired soil build up. "
+            "Five steps:\n\n"
+            "<strong>1. Find your climate</strong>\n"
+            "What counts is how warm the growing season is, spring to autumn, and how wet. Look around you:\n" + climate_lines + "\n"
+            "Wild crops growing near you are usually ones the climate suits. To be sure, plant a few different crops and look at them as they grow: "
+            "the info panel says \"The climate here suits it\", \"is a little off for it\" or \"is wrong for it\". "
+            "Your climate's page lists what to grow, what to leave out and how to rotate.\n\n"
+            "<strong>2. Build an even field</strong>\n"
+            "Dig two straight water channels along opposite sides of the field, 10 blocks apart, running a few blocks past both ends. "
+            "How deep the water sits sets the moisture of the whole field:\n"
+            f"• Two blocks below the soil: a <strong>drained field</strong>, {pct(fields['drained'])}. Suits most crops: start here.\n"
+            f"• One block below: a <strong>moist field</strong>, {pct(fields['moist'])}, for crops that like it wetter ({and_list(crop_label(c).lower() for c in fields['moist']['crops'])}) and the rotations that include them.\n"
+            f"• Level with the soil: a <strong>paddy</strong>, {pct(fields['lvlsides'])}, for rice only. Anything else drowns.\n"
+            "For a bigger farm, repeat the pattern: channel, 10 rows, channel, 10 rows.\n\n"
+            "<strong>3. Plant a rotation in four quarters</strong>\n"
+            "Split the field into four quarters and plant one crop of a four-crop rotation in each. Every time you harvest a quarter, "
+            "replant it with the next crop in the rotation. Each crop then follows a different family, often a good one "
+            "(a legume before a grain, a grain before roots), the soil never tires, and soil diseases fade before their crop comes back. "
+            "The best rotation found for each climate:\n" + best_lines_gs + "\n"
+            "Each climate page has more, and the best rotation for every single crop.\n\n"
+            "<strong>4. Read the info panel</strong>\n"
+            "Look at a growing crop. It shows its ideal moisture and whether the soil is in it, how well the climate suits it, "
+            "whether it follows a good crop, and any tired soil. If it says too dry, the water is too deep for that crop: grow it in a moist field. "
+            "If it says waterlogged, the water is too high: dig the channel a block deeper.\n\n"
+            "<strong>5. Keep disease down</strong>\n"
+            "Pull up sick plants early, don't grow one family in a big block, and keep sensitive crops out of waterlogged ground. "
+            f"The first time you see a disease, a message links to its page. {page_link('fieldhealth', 'Field health')} covers the rest: lime, baiting, flooding.\n\n"
+            "<strong>No fertiliser?</strong>\n"
+            "Rotations still beat vanilla on medium soil that is never fertilised, if they take turns between the soil's nutrients and include a legume, "
+            f"which leaves {irr.get('legume_n', 0):g} nitrogen when harvested ripe. Each climate page lists the best ones.\n\n"
+            f"See also: {page_link('growingwell', 'Growing well')} · {page_link('irrigation', 'Irrigation layouts')} · {page_link('wetsoil', 'Wet soil and waterlogging')} · {page_link('fieldhealth', 'Field health')}")
+
+        def temp_mid(crop):
+            for pat, band in fam_file.get("idealTemp", {}).items():
+                if pat.strip("*") and (pat == crop or (pat.endswith("*") and crop.startswith(pat[:-1]))):
+                    return sum(band) / 2
+            for fam in families.values():
+                if fam.get("idealTemp") and any(p.strip("*") == crop for p in fam["patterns"]):
+                    return sum(fam["idealTemp"]) / 2
+            return None
+
+        for n, (clim, c) in enumerate(CLIMATES.items()):
+            if clim not in guide:
+                continue
+            g, gu = guide[clim]["fert"], guide[clim]["unfert"]
+            def why(crop, e):
+                mid = temp_mid(crop)
+                what = "cold" if mid is not None and mid > c["temp"] else "heat"
+                if e.get("temp_dead", 0) >= 20:
+                    return f"the {what} kills it"
+                if e.get("temp_dead", 0) >= 5:
+                    return f"loses plants to the {what}"
+                return "disease and the climate hold it back"
+            grow = ", ".join(f"{crop_label(x)} ({g['best'][x]['yield_pct']:.0f}%)" for x in g["suited"])
+            avoid = "\n".join(f"• {crop_label(x)}: {g['best'][x]['yield_pct']:.0f}% at best, {why(x, g['best'][x])}" for x in g["avoid"])
+            def every(gg):
+                return "\n".join(
+                    f"• <strong>{crop_label(x)}</strong>{'' if x in gg['suited'] else ' (poor here)'}: {gg['best'][x]['yield_pct']:.0f}%, "
+                    f"{gg['best'][x]['vs']:.2f}x vanilla, in {rotation_text(gg['best'][x]['crops'])} ({gg['best'][x]['layout'].lower()})"
+                    for x in gg["order"])
+            others = " · ".join(page_link(o["code"], k) for k, o in CLIMATES.items() if k != clim)
+            add_page(9 + n, c["code"], c["title"],
+                c["looks"] + " " + c["intro"] + "\n\n"
+                "Numbers come from the study behind " + page_link("irrigation", "Irrigation layouts") + f": {seasons} seasons of this climate's weather, "
+                "disease, heat and cold. A crop's percentage is what it gives per planting against a full, healthy harvest; "
+                "\"x vanilla\" compares the same crops grown in an unmodded game.\n\n"
+                "<strong>Grow these</strong> (per planting, in their best rotation here)\n" + grow + "\n\n"
+                + ("<strong>Leave these out</strong>\n" + avoid + "\n\n" if avoid else "")
+                + "<strong>Rotations that work here</strong> (all four crops suit the climate)\n"
+                + "\n".join("• " + rot_line(r) for r in g["recs"][:6]) + "\n"
+                "Plant one crop per quarter of an even field and move each quarter on one step every harvest.\n\n"
+                "<strong>A rotation for every crop</strong>\n"
+                "Want to grow something in particular? The rotation where it does best here:\n" + every(g) + "\n\n"
+                "<strong>Without fertiliser</strong>\n"
+                "On medium soil that is never fertilised, these rotations work best:\n"
+                + "\n".join("• " + rot_line(r) for r in gu["recs"][:4]) + "\n"
+                "And for each crop:\n" + every(gu) + "\n\n"
+                "<strong>Tips for this climate</strong>\n" + "\n".join("• " + t for t in c["tips"]) + "\n\n"
+                f"Other climates: {others}\n"
+                f"See also: {page_link('gettingstarted', 'Getting started')} · {page_link('irrigation', 'Irrigation layouts')} · {page_link('growingwell', 'Growing well')}")
 
     # ---- 8. One page per disease
     for i, p in enumerate(pathogens):
@@ -574,7 +746,7 @@ def main():
             f"<strong>Symptoms</strong>\n" + "\n".join(sym) + "\n\n"
             f"<strong>How to stop it</strong>\n{fixes}\n\n"
             f"<i>{t.get('real', '')}</i>\n\n"
-            f"{page_link('fieldhealth', 'Field health: start here')}"
+            f"{page_link('fieldhealth', 'Field health')}"
         )
         add_page(20 + i, f"disease-{p['code']}", lang_name(lang, p["code"]), text)
         if t.get("summary"):

@@ -153,12 +153,12 @@ Each crop has an ideal moisture band, set per family (and for a few crops, such 
 | `RotationBonus` | 0.1 | Extra produce for a crop that follows a different family on that farmland. Halves each time the same family is grown again. |
 | `AfterLegumeBonus` | 0 | Further bonus when the previous family was legumes. 0: the crop order below covers legumes. |
 | `OrderMultiplier` | 1 | Multiplies the crop order: `after` per family in `families.json`, the extra (or lost) produce for a crop that follows a given family. A legume before a grain, brassica, squash, pepper or cassava is +15%; a grain before roots, onions, flax or sunflower +10%; sunflower after legumes, or beans after onions, -10%. 0 = any order is as good. |
-| `FatigueStep` | 0.1 | Soil fatigue: produce lost per earlier crop of the same family in a row on that farmland (the second -10%, the third -20%...). A crop of another family resets it. |
-| `FatigueMax` | 0.4 | Most soil fatigue can cost. |
-| `ClimateBonus` | 0.1 | Region: extra produce for a crop whose growth stages all fell in its ideal air temperature (`idealTemp` per family, and for some crops, in `families.json`). |
-| `ClimatePenalty` | 0.2 | Produce lost by a crop whose stages all fell far outside its ideal temperature. |
+| `FatigueStep` | 0.05 | Soil fatigue: produce lost per earlier crop of the same family in a row on that farmland (the second -5%, the third -10%...). A crop of another family resets it. |
+| `FatigueMax` | 0.3 | Most soil fatigue can cost. |
+| `ClimateBonus` | 0.15 | Region: extra produce for a crop whose growth stages all fell in its ideal air temperature (`idealTemp` per family, and for some crops, in `families.json`). |
+| `ClimatePenalty` | 0.25 | Produce lost by a crop whose stages all fell far outside its ideal temperature. |
 | `ClimateFade` | 4 | Degrees outside the ideal temperature at which a stage stops counting for the crop; at twice this it counts fully against. |
-| `MaxHarvestBonus` | 0.4 | Most all of the above can add together (0.4 = +40%). |
+| `MaxHarvestBonus` | 0.5 | Most all of the above can add together (0.5 = +50%). |
 | `MaxHarvestLoss` | 0.6 | Most all of the above can take away together (disease losses come on top). |
 | `NutrientReturnMultiplier` | 1 | Multiplies the nutrients a ripe harvest leaves in the soil: `nutrientReturn` per family in `families.json`. Legumes (soybean, peanut, licorice, modded beans and peas) leave 15 nitrogen, as their root nodules fix it from the air. It goes into the soil's slow-release pool like fertiliser and seeps in over about a month. 0 = off (vanilla legumes add nothing). |
 

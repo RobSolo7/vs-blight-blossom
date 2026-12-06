@@ -1,6 +1,6 @@
 {
   "_readme": "Blight & Blossom settings. Every option is explained at https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/CONFIG.md . Restart the game (or server) after editing. Delete this file to restore all defaults; delete one entry under Pathogens or StrainTypes to reset just that one.",
-  "ConfigVersion": 4,
+  "ConfigVersion": 5,
   "Disease": {
     "RateMultiplier": 1.0,
     "ProgressionMultiplier": 1.0,
@@ -12,6 +12,7 @@
     "MinProgressionInBadWeather": 0.3,
     "TemperatureFadeDegrees": 5.0,
     "WaterloggedAbove": 0.8,
+    "WaterloggedAfterDays": 3.0,
     "HighNitrogenAbove": 75.0,
     "NeighbourSpreadMultiplier": 1.0,
     "NeighbourMinSeverity": 0.1,
@@ -78,19 +79,19 @@
     "DroughtSlowdown": 0.2,
     "WaterloggedGrowth": 0.5,
     "MinGrowth": 0.25,
-    "IdealMoistureBonus": 0,
+    "IdealMoistureBonus": 0.0,
     "OutOfBandYieldLoss": 0.2,
     "RotationBonus": 0.1,
-    "AfterLegumeBonus": 0,
-    "OrderMultiplier": 1,
+    "AfterLegumeBonus": 0.0,
+    "OrderMultiplier": 1.0,
     "FatigueStep": 0.05,
     "FatigueMax": 0.3,
     "ClimateBonus": 0.15,
     "ClimatePenalty": 0.25,
-    "ClimateFade": 4,
+    "ClimateFade": 4.0,
     "MaxHarvestBonus": 0.5,
     "MaxHarvestLoss": 0.6,
-    "NutrientReturnMultiplier": 1
+    "NutrientReturnMultiplier": 1.0
   },
   "Crops": {
     "ExtraFamilyPatterns": {},
@@ -121,6 +122,11 @@
       "SpillToNeighbours": 0.3,
       "HostSpecific": false,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 5.0,
@@ -146,17 +152,22 @@
       },
       "Effect": "Lethal",
       "MaxYieldLoss": 0.5,
-      "BaseChance": 0.006,
+      "BaseChance": 0.004,
       "Progression": 0.15,
       "NeighbourRadius": 1,
       "NeighbourWeight": 0.15,
       "SoilBorne": true,
       "SoilWeight": 0.6,
-      "SoilHalfLifeMonths": 18.0,
-      "SoilDeposit": 0.6,
+      "SoilHalfLifeMonths": 12.0,
+      "SoilDeposit": 0.3,
       "SpillToNeighbours": 0.25,
       "HostSpecific": false,
       "WaterloggedMul": 1.5,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 12.0,
@@ -182,17 +193,27 @@
       },
       "Effect": "Lethal",
       "MaxYieldLoss": 0.5,
-      "BaseChance": 0.004,
+      "BaseChance": 0.002,
       "Progression": 0.2,
-      "NeighbourRadius": 2,
-      "NeighbourWeight": 0.2,
+      "NeighbourRadius": 1,
+      "NeighbourWeight": 0.1,
       "SoilBorne": true,
       "SoilWeight": 0.7,
-      "SoilHalfLifeMonths": 60.0,
-      "SoilDeposit": 0.8,
-      "SpillToNeighbours": 0.35,
+      "SoilHalfLifeMonths": 12.0,
+      "SoilDeposit": 0.3,
+      "SpillToNeighbours": 0.15,
       "HostSpecific": false,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 1.0,
+      "Bait": {
+        "Items": [
+          "game:vegetable-onion",
+          "*:vegetable-garlic*",
+          "*:vegetable-leek*",
+          "*:vegetable-shallot*"
+        ],
+        "Kill": 0.6
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 8.0,
@@ -218,17 +239,22 @@
       },
       "Effect": "Lethal",
       "MaxYieldLoss": 0.5,
-      "BaseChance": 0.006,
+      "BaseChance": 0.004,
       "Progression": 0.18,
       "NeighbourRadius": 1,
       "NeighbourWeight": 0.12,
       "SoilBorne": true,
       "SoilWeight": 0.6,
-      "SoilHalfLifeMonths": 30.0,
-      "SoilDeposit": 0.7,
+      "SoilHalfLifeMonths": 12.0,
+      "SoilDeposit": 0.3,
       "SpillToNeighbours": 0.25,
       "HostSpecific": false,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 2.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 15.0,
@@ -273,6 +299,11 @@
       "SpillToNeighbours": 0.2,
       "HostSpecific": false,
       "WaterloggedMul": 1.5,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 10.0,
@@ -312,6 +343,11 @@
       "SpillToNeighbours": 0.4,
       "HostSpecific": false,
       "WaterloggedMul": 3.0,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 20.0,
@@ -349,6 +385,11 @@
       "SpillToNeighbours": 0.25,
       "HostSpecific": false,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 10.0,
@@ -391,6 +432,11 @@
       "SpillToNeighbours": 0.25,
       "HostSpecific": true,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 15.0,
@@ -428,6 +474,11 @@
       "SpillToNeighbours": 0.25,
       "HostSpecific": false,
       "WaterloggedMul": 0.5,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 3.0,
       "Trigger": {
         "TempMin": 20.0,
@@ -464,6 +515,11 @@
       "SpillToNeighbours": 0.25,
       "HostSpecific": false,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 20.0,
@@ -500,6 +556,11 @@
       "SpillToNeighbours": 0.25,
       "HostSpecific": false,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 20.0,
@@ -536,6 +597,11 @@
       "SpillToNeighbours": 0.2,
       "HostSpecific": false,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": 15.0,
@@ -582,6 +648,11 @@
       "SpillToNeighbours": 0.1,
       "HostSpecific": false,
       "WaterloggedMul": 1.0,
+      "FloodHalfLifeMonths": 0.0,
+      "Bait": {
+        "Items": [],
+        "Kill": 0.0
+      },
       "HighNitrogenMul": 1.0,
       "Trigger": {
         "TempMin": -5.0,

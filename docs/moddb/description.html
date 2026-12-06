@@ -9,6 +9,9 @@
   The editor keeps the headings, bold text, lists, tables, links and images.
   Images load from the mod database's own image server (moddbcdn.vintagestory.at): they are
   the page's uploaded screenshots. Simple VS Manager only shows images from that server.
+  BEFORE PASTING: any src="UPLOAD-FIRST:<file>" is a picture that isn't on the mod page yet.
+  Upload that file as a screenshot, copy its moddbcdn.vintagestory.at link, and put it in place
+  of UPLOAD-FIRST:<file> (see UPLOAD.md).
 -->
 <style>
   body { font-family: Georgia, serif; max-width: 860px; margin: 2em auto; line-height: 1.5; color: #222; }
@@ -27,20 +30,66 @@
 <ul>
   <li><strong>13 diseases</strong>: take-all, clubroot, onion white rot, Fusarium wilt, white mold, Phytophthora blight, late blight, grain rust, rice blast, powdery mildew, cassava mosaic, heart rot and damping-off. Some kill the crop, others cut its yield (seeds are never reduced).</li>
   <li><strong>Spread by family</strong>: diseases jump between related crops nearby. Airborne ones travel several blocks.</li>
-  <li><strong>Soil memory</strong>: soil-borne diseases stay in the farmland, from one season (take-all) to many years (white rot).</li>
+  <li><strong>Soil memory</strong>: soil-borne diseases stay in the farmland, from one season (take-all) to a few years (clubroot, white rot, Fusarium wilt).</li>
   <li><strong>Weather and soil triggers</strong>: temperature, waterlogging, nitrogen and pH all matter. Root diseases answer to wet soil; leaf diseases answer to damp weather. Lime fights clubroot but makes take-all worse.</li>
   <li><strong>Visible symptoms</strong>: wilt, white dusting, blight blotches, orange rust, mosaic mottling and dieback that worsen from Light to Dying. Leaf diseases give off spores; root diseases show nothing above ground, just like real life. Works with texture packs.</li>
-  <li><strong>Farm well, harvest more</strong>: each crop has an ideal soil moisture. Keep it there for up to +25% produce, and rotate families for up to +30% more. A well-run, rotated field yields 1.15&ndash;1.7&times; vanilla; a neglected monoculture about half.</li>
+  <li><strong>Farm well, harvest more</strong>: each crop has an ideal soil moisture and an ideal climate. Rotate in a good order (a legume before a hungry grain, a grain before roots), grow crops where the climate suits them, and a field yields <strong>1.13&ndash;1.44&times; vanilla</strong>. Grow one crop in the same place and tired soil and disease bring it down to about 0.66&times;. See <em>The crop study</em> below.</li>
+  <li><strong>Fight back</strong>: lime against clubroot, onions on empty farmland to bait white rot out of the soil, a flooded fallow field to drown white rot and Fusarium wilt, and legumes that leave nitrogen behind when harvested.</li>
   <li><strong>Realistic irrigation</strong>: water adds up and seeps sideways, so two channels water a whole field evenly, and its height is the water table: level water makes a paddy, a block down a moist field, two blocks down a drained field. Can be switched back to vanilla.</li>
   <li><strong>Rare wild seed strains</strong>: about 1 in 105 wild crop patches carries Resistant, Hardy, Bountiful or Heirloom seed. Traders never sell them.</li>
-  <li><strong>Handbook</strong>: a <em>Crop Diseases</em> category with a start-here guide, rotation chart, irrigation layouts and a page for every disease. First sightings link straight to it.</li>
+  <li><strong>Handbook</strong>: a <em>Crop Diseases</em> category with a <strong>Getting started</strong> guide (find your climate, build an even field, plant a rotation), a farming page for each climate with a rotation for every crop, irrigation layouts, a rotation chart and a page for every disease. First sightings link straight to it.</li>
   <li><strong>Works with modded crops</strong> and is <strong>fully configurable</strong>.</li>
 </ul>
+
+<h2>The crop study: out-grow vanilla</h2>
+<p>Does farming well actually pay? To find out, every number in this mod was run through a simulation of the game's own rain, drying, growth, heat and cold damage, plus this mod's water, diseases, soil and harvest rules. Each test is a 10&times;10 field farmed for <strong>8 seasons</strong> (two full four-crop rotations, long enough for tired soil and soil disease to show), repeated over 8 different runs of weather, for all 17 vanilla crops in 4 climates. The yardstick is the same crops in an unmodded game, watered the best vanilla way, with no disease at all.</p>
+<p><img src="UPLOAD-FIRST:climates-1600.png" alt="The best rotation in each climate" style="width: 100%; height: auto;"></p>
+<h3>The best rotation for each climate</h3>
+<p>Split an even field into four quarters, plant one crop of the rotation in each, and move every quarter on one step each time you harvest. These are the best rotations where all four crops suit the climate:</p>
+<table>
+  <tr><th>Climate</th><th>Rotation</th><th>Field</th><th>vs vanilla</th><th>Same crops, never moved</th></tr>
+  <tr><td><strong>Cool and wet</strong></td><td>Spelt &rarr; Parsnip &rarr; Rye &rarr; Flax</td><td>Drained field</td><td><strong>1.26&times;</strong></td><td>0.66&times;</td></tr>
+  <tr><td><strong>Temperate</strong></td><td>Rye &rarr; Carrot &rarr; Spelt &rarr; Onion</td><td>Moist field</td><td><strong>1.21&times;</strong></td><td>0.54&times;</td></tr>
+  <tr><td><strong>Warm and dry</strong></td><td>Spelt &rarr; Sunflower &rarr; Amaranth &rarr; Peanut</td><td>Drained field</td><td><strong>1.44&times;</strong></td><td>0.76&times;</td></tr>
+  <tr><td><strong>Hot and humid</strong></td><td>Rice &rarr; Peanut &rarr; Cassava &rarr; Pineapple</td><td>Moist field</td><td><strong>1.13&times;</strong></td><td>0.61&times;</td></tr>
+</table>
+<p>A <strong>drained field</strong> has water channels along two sides, 10 blocks apart, with the water two blocks below the soil (about 45% moisture); a <strong>moist field</strong> has it one block below (about 65%). Never fertilising? The best rotations still beat vanilla: 1.14&ndash;1.52&times;, as long as they take turns between nutrients and include a legume.</p>
+<h3>Every crop beats vanilla at home</h3>
+<p><img src="UPLOAD-FIRST:vs-vanilla-1600.png" alt="Every crop vs vanilla, farmed well in its own climate" style="width: 100%; height: auto;"></p>
+<p>Each crop in the climate it's usually grown in, in the rotation where it does best, against the same crop in an unmodded game. The last column is the same crop grown alone on its best field, never moved: the price of not rotating.</p>
+<table>
+  <tr><th>Crop</th><th>Home climate</th><th>Its best rotation</th><th>Field</th><th>vs vanilla</th><th>Grown alone</th></tr>
+  <tr><td>Rye</td><td>Cool and wet</td><td>Spelt &rarr; Peanut &rarr; Rye &rarr; Flax</td><td>Moist field</td><td><strong>1.35&times;</strong></td><td>0.92&times;</td></tr>
+  <tr><td>Amaranth</td><td>Warm and dry</td><td>Cassava &rarr; Peanut &rarr; Amaranth &rarr; Pineapple</td><td>Drained field</td><td><strong>1.33&times;</strong></td><td>0.96&times;</td></tr>
+  <tr><td>Peanut</td><td>Warm and dry</td><td>Spelt &rarr; Peanut &rarr; Rye &rarr; Flax</td><td>Drained field</td><td><strong>1.32&times;</strong></td><td>0.87&times;</td></tr>
+  <tr><td>Spelt</td><td>Temperate</td><td>Spelt &rarr; Sunflower &rarr; Amaranth &rarr; Peanut</td><td>Drained field</td><td><strong>1.31&times;</strong></td><td>0.57&times;</td></tr>
+  <tr><td>Soybean</td><td>Warm and dry</td><td>Rye &rarr; Parsnip &rarr; Spelt &rarr; Soybean</td><td>Drained field</td><td><strong>1.30&times;</strong></td><td>0.87&times;</td></tr>
+  <tr><td>Cassava</td><td>Hot and humid</td><td>Rice &rarr; Peanut &rarr; Cassava &rarr; Pineapple</td><td>Moist field</td><td><strong>1.29&times;</strong></td><td>0.81&times;</td></tr>
+  <tr><td>Sunflower</td><td>Warm and dry</td><td>Spelt &rarr; Sunflower &rarr; Amaranth &rarr; Peanut</td><td>Drained field</td><td><strong>1.28&times;</strong></td><td>0.80&times;</td></tr>
+  <tr><td>Flax</td><td>Cool and wet</td><td>Spelt &rarr; Peanut &rarr; Rye &rarr; Flax</td><td>Drained field</td><td><strong>1.27&times;</strong></td><td>0.57&times;</td></tr>
+  <tr><td>Parsnip</td><td>Cool and wet</td><td>Spelt &rarr; Parsnip &rarr; Rye &rarr; Flax</td><td>Drained field</td><td><strong>1.19&times;</strong></td><td>0.59&times;</td></tr>
+  <tr><td>Carrot</td><td>Temperate</td><td>Rye &rarr; Carrot &rarr; Spelt &rarr; Onion</td><td>Moist field</td><td><strong>1.19&times;</strong></td><td>0.65&times;</td></tr>
+  <tr><td>Pumpkin</td><td>Warm and dry</td><td>Spelt &rarr; Peanut &rarr; Pumpkin &rarr; Sunflower</td><td>Drained field</td><td><strong>1.18&times;</strong></td><td>0.71&times;</td></tr>
+  <tr><td>Pineapple</td><td>Hot and humid</td><td>Rice &rarr; Sunflower &rarr; Cassava &rarr; Pineapple</td><td>Drained field</td><td><strong>1.15&times;</strong></td><td>0.57&times;</td></tr>
+  <tr><td>Rice</td><td>Hot and humid</td><td>Rice &rarr; Sunflower &rarr; Cassava &rarr; Pineapple</td><td>Moist field</td><td><strong>1.12&times;</strong></td><td>0.77&times;</td></tr>
+  <tr><td>Onion</td><td>Temperate</td><td>Spelt &rarr; Onion &rarr; Amaranth &rarr; Cassava</td><td>Moist field</td><td><strong>1.11&times;</strong></td><td>0.23&times;</td></tr>
+  <tr><td>Cabbage</td><td>Cool and wet</td><td>Rye &rarr; Cabbage &rarr; Spelt &rarr; Amaranth</td><td>Moist field</td><td><strong>1.09&times;</strong></td><td>0.41&times;</td></tr>
+  <tr><td>Bell pepper</td><td>Warm and dry</td><td>Spelt &rarr; Bell pepper &rarr; Rye &rarr; Peanut</td><td>Drained field</td><td><strong>1.08&times;</strong></td><td>0.60&times;</td></tr>
+  <tr><td>Turnip</td><td>Cool and wet</td><td>Spelt &rarr; Turnip &rarr; Amaranth &rarr; Peanut</td><td>Drained field</td><td><strong>1.04&times;</strong></td><td>0.42&times;</td></tr>
+</table>
+<h3>What the study shows</h3>
+<ul>
+  <li><strong>One crop in one place loses.</strong> Diseases build up in the soil and the soil tires: the best a single crop does, never moved, is about 0.66&times; vanilla on average, and 0.33&times; with rain only.</li>
+  <li><strong>Climate matters.</strong> Crops outside their climate fail however they're farmed: rye and turnip die in the tropical heat, rice and peanut in the cool. Each climate's handbook page lists what to grow and what to leave out.</li>
+  <li><strong>Most crops want a drained field.</strong> 45% moisture is inside nearly every crop's ideal band, and root diseases stay quiet. Cabbage, turnip, onion, flax and cassava like a moist field; rice a paddy.</li>
+  <li><strong>Order matters.</strong> A legume before a hungry grain leaves nitrogen and adds 15%; a grain before roots and onions leaves a clean bed. Rotating between crops that share a disease barely helps.</li>
+</ul>
+<p><em>Assumptions to know:</em> the study uses a &plusmn;4&deg;C day and night swing, and gives crops whose game files set no damage multiplier half yield after heat or cold damage. The full method and every table are in <a href="https://github.com/RobSolo7/vs-blight-blossom/blob/main/docs/IRRIGATION.md">IRRIGATION.md</a>; in game, see <em>Getting started</em> and the climate pages in the handbook.</p>
 
 <h2>Screenshots</h2>
 <p><img src="https://moddbcdn.vintagestory.at/looks-1280_a19802286ce12926f0f5ffbae0e09003.png" alt="Disease looks" style="width: 100%; height: auto;"></p>
 <p><img src="https://moddbcdn.vintagestory.at/crops-1280_013abb60e44c75953b81e61fe43e83c6.png" alt="Symptoms on every crop" style="width: 100%; height: auto;"></p>
-<p><img src="https://moddbcdn.vintagestory.at/irrigation-1280_7fcbba1dd242a379fe3bf2384ee70c1b.png" alt="Best irrigation layouts" style="width: 100%; height: auto;"></p>
+<p><img src="UPLOAD-FIRST:irrigation-1280.png" alt="Best irrigation layouts" style="width: 100%; height: auto;"></p>
 
 <h2>Installation</h2>
 <p>Drop the zip, unzipped, into <code>VintagestoryData/Mods</code>. Needed on the server <strong>and</strong> on every player's game. Requires Vintage Story 1.22.</p>
