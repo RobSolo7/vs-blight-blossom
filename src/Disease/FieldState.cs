@@ -46,6 +46,8 @@ namespace BlightBlossom.Disease
         // Soil's crop history
         /// <summary>Family of the last crop this farmland grew, how many in a row, and what came before that run.</summary>
         public string PrevFamily;
+        /// <summary>Type of that last crop, e.g. "spelt" (null = none, or recorded before 0.2.3).</summary>
+        public string PrevCrop;
         public int FamilyRun;
         public bool RunAfterBreak, RunAfterLegume;
 
@@ -85,6 +87,7 @@ namespace BlightBlossom.Disease
         public void RecordCropHistory()
         {
             if (CropFamily == null) return;
+            PrevCrop = CropType;
             if (PrevFamily == CropFamily) FamilyRun++;
             else
             {
@@ -209,6 +212,7 @@ namespace BlightBlossom.Disease
             if (PrevFamily != null)
             {
                 t.SetString("pf", PrevFamily);
+                if (PrevCrop != null) t.SetString("pc", PrevCrop);
                 t.SetInt("fr", FamilyRun);
                 if (RunAfterBreak) t.SetBool("rb", true);
                 if (RunAfterLegume) t.SetBool("rl", true);
@@ -225,7 +229,7 @@ namespace BlightBlossom.Disease
         {
             Inoculum.Clear();
             ClearCrop();
-            PrevFamily = null; FamilyRun = 0; RunAfterBreak = false; RunAfterLegume = false;
+            PrevFamily = null; PrevCrop = null; FamilyRun = 0; RunAfterBreak = false; RunAfterLegume = false;
             Ph = float.NaN;
             LastSoilUpdateHours = -1;
             WetSinceDays = -1;
@@ -256,6 +260,7 @@ namespace BlightBlossom.Disease
             ClimateStages = t.GetInt("cn");
             Order = t.GetFloat("oe");
             PrevFamily = t.GetString("pf");
+            PrevCrop = t.GetString("pc");
             FamilyRun = t.GetInt("fr");
             RunAfterBreak = t.GetBool("rb");
             RunAfterLegume = t.GetBool("rl");

@@ -64,6 +64,7 @@ New farmland starting at or near 100% is vanilla, not a bug: on its first update
 | 2b.2 | Dig a channel 1 deep (or 2), fill with water, place dikes at soil level along it | Banks reach down to the water. Straight runs, corners, T-junctions and crossroads join up; a dead end closes off; a dike next to an open dug channel opens onto it |
 | 2b.3 | Look at the water through the middle with a bucket | The bucket fills; the banks are the hit box |
 | 2b.4 | Leave a dike in the sun for a week (`/time`) above 4°C | Grass creeps over the banks; covering a dike kills it back |
+| 2b.4b | Break a grassy dike, keeping the button held; then let go and break it again | The grass goes and the bare dike stays, even while holding; the second break takes the dike. A knife on full grown grass drops 1 dry grass. Grass grows back over the following days |
 | 2b.5 | Use 3 planks on a straight dike, then break the crossing | Planks laid on top, walkable; breaking gives the planks back and leaves the dike. On a corner: "Planks only go across a straight dike" |
 | 2b.6 | Save, update the mod, reload | Placed dikes and crossings are still there (no unknown "?" blocks) |
 | 2b.7 | Farmland beside the channel, with and without dikes | Same moisture: dikes are only decoration |
@@ -122,6 +123,7 @@ Survival mode for drop counts. Sunken channel plot.
 | --- | --- | --- |
 | 6.1 | Plant spelt on fresh farmland in a temperate spot (12-22°C), grow to ripe in its band | Info: "Grown in ideal moisture 100% of the time. Harvest so far: +15%", "The climate here suits it (+15%)"; no rotation line |
 | 6.2 | Harvest; compare grain with a vanilla-identical bed (`MaxHarvestBonus` and `MaxHarvestLoss` 0) | About 15% more grain; **seeds not changed** |
+| 6.2b | Look at the empty farmland after that harvest, then plant and look again; repeat after a save and reload | "Last crop here: Spelt (Grasses)" each time |
 | 6.3 | Replant turnip on that block | Info: "Rotated: follows Grasses"; +10% rotation; climate line by the season's temperature (turnip likes 8-18°C) |
 | 6.4 | Harvest, replant turnip again | "Rotation bonus fading: crop 2 of this family in a row" and "Tired soil: crop 2 of this family in a row here (-5%)" |
 | 6.5 | Soybean, harvest, then spelt | "Rotated: follows Legumes" and "Good follow-up to Legumes (+15%)" |
