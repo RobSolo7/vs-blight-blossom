@@ -626,8 +626,14 @@ static class Program
             Check(f2.ClimateStages == 4 && Math.Abs(f2.ClimateSum - 3f) < 1e-5, "climate record survives save/load");
             Check(f2.CropType == "spelt" && f2.IdealStages == 2 && f2.Stages == 4 && f2.AfterLegume && f2.PrevFamily == "legumes" && Math.Abs(f2.IdealMax - 0.75f) < 1e-5,
                 "growing record and crop history survive save/load and sync to clients");
+            Check(f.PrevCrop == "soybean" && f2.PrevCrop == "soybean", "the last crop is remembered by name and survives save/load");
+            Check(DiseaseEngine.ReadableType("spelt") == "Spelt" && DiseaseEngine.ReadableType("sweetPotato") == "Sweet potato" && DiseaseEngine.ReadableType("sweet_potato") == "Sweet potato",
+                "modded crop types read as names in the info panel");
             f.ClearCrop();
             Check(f.PrevFamily == "legumes" && !f.HasBand && f.CropType == null, "clearing the plant keeps the soil's history");
+            f.Planted("rye", "grasses", 0.35f, 0.7f); f.RecordCropHistory(); f.ClearCrop();
+            f.Planted("spelt", "grasses", 0.4f, 0.75f); f.RecordCropHistory(); f.ClearCrop();
+            Check(f.PrevCrop == "spelt" && f.PrevFamily == "grasses" && f.FamilyRun == 2, "same family, different crop: the latest crop is the one remembered");
 
             // Soil fatigue: the same family again and again tires the soil, up to FatigueMax; another family resets it.
             var tired = new FieldState();

@@ -122,6 +122,7 @@ Survival mode for drop counts. Sunken channel plot.
 | --- | --- | --- |
 | 6.1 | Plant spelt on fresh farmland in a temperate spot (12-22°C), grow to ripe in its band | Info: "Grown in ideal moisture 100% of the time. Harvest so far: +15%", "The climate here suits it (+15%)"; no rotation line |
 | 6.2 | Harvest; compare grain with a vanilla-identical bed (`MaxHarvestBonus` and `MaxHarvestLoss` 0) | About 15% more grain; **seeds not changed** |
+| 6.2b | Look at the empty farmland after that harvest, then plant and look again; repeat after a save and reload | "Last crop here: Spelt (Grasses)" each time |
 | 6.3 | Replant turnip on that block | Info: "Rotated: follows Grasses"; +10% rotation; climate line by the season's temperature (turnip likes 8-18°C) |
 | 6.4 | Harvest, replant turnip again | "Rotation bonus fading: crop 2 of this family in a row" and "Tired soil: crop 2 of this family in a row here (-5%)" |
 | 6.5 | Soybean, harvest, then spelt | "Rotated: follows Legumes" and "Good follow-up to Legumes (+15%)" |

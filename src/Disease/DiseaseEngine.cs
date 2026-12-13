@@ -625,6 +625,29 @@ namespace BlightBlossom.Disease
             { "trace", "#a0a0a0" }, { "light", "#e8c547" }, { "heavy", "#e8873a" }, { "dying", "#d9534f" }
         };
 
+        /// <summary>
+        /// Display name for a crop type: the "crop-&lt;type&gt;" lang entry if there is one, otherwise
+        /// the type itself made readable ("sweetPotato" or "sweet_potato" -> "Sweet potato").
+        /// </summary>
+        public static string CropName(string type)
+        {
+            string name = Lang.GetIfExists("blightblossom:crop-" + type);
+            return string.IsNullOrEmpty(name) ? ReadableType(type) : name;
+        }
+
+        public static string ReadableType(string type)
+        {
+            if (string.IsNullOrEmpty(type)) return "";
+            var sb = new StringBuilder();
+            foreach (char c in type)
+            {
+                if (c == '-' || c == '_') { sb.Append(' '); continue; }
+                if (char.IsUpper(c) && sb.Length > 0 && char.IsLower(sb[sb.Length - 1])) sb.Append(' ');
+                sb.Append(sb.Length == 0 ? char.ToUpperInvariant(c) : char.ToLowerInvariant(c));
+            }
+            return sb.ToString();
+        }
+
         /// <summary>Client and server: extra lines for the block info panel.</summary>
         public static void AppendInfo(BlockEntityFarmland be, StringBuilder dsc, BlightConfig config)
         {
@@ -669,6 +692,15 @@ namespace BlightBlossom.Disease
                         Lang.Get("blightblossom:family-" + st.PrevFamily)) + "</font>");
                 else if (st.PrevFamily != null && st.PrevFamily == st.CropFamily && st.Fatigue == 0)
                     dsc.AppendLine("<font color=\"#e8873a\">" + Lang.Get("blightblossom:info-not-rotated") + "</font>");
+            }
+
+            // What grew here last, with or without a crop in the ground: the reminder for planning the next one.
+            if (st?.PrevFamily != null)
+            {
+                string family = Lang.Get("blightblossom:family-" + st.PrevFamily);
+                dsc.AppendLine(st.PrevCrop == null
+                    ? Lang.Get("blightblossom:info-last-family", family)
+                    : Lang.Get("blightblossom:info-last-crop", CropName(st.PrevCrop), family));
             }
 
             // Plant: only visible once symptoms show.
