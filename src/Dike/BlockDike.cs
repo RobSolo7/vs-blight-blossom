@@ -14,7 +14,8 @@ namespace BlightBlossom.Dike
     /// names the open sides in n, s, w, e order, and a side is open towards another dike or towards
     /// an open trench with water in it. Hit and collision boxes cover the banks only, so a bucket
     /// reaches the water through the middle. Three planks on a straight dike make a crossing.
-    /// Grass grows on the banks over time, like on soil (<see cref="DikeGrass"/>).
+    /// Grass grows on the banks over time, like on soil (<see cref="DikeGrass"/>). Breaking a grassy
+    /// dike only clears the grass; breaking it again takes the dike.
     /// </summary>
     public class BlockDike : Block
     {
@@ -160,6 +161,43 @@ namespace BlightBlossom.Dike
                 ? base.GetPlacedBlockInteractionHelp(world, selection, forPlayer)
                 : interactions.Concat(base.GetPlacedBlockInteractionHelp(world, selection, forPlayer) ?? new WorldInteraction[0]).ToArray();
 
+        bool Grassy => DikeGrass.IsGrassy(Variant["grass"]);
+
+        public override float GetResistance(IBlockAccessor blockAccessor, BlockPos pos)
+            => Grassy ? DikeGrass.CutSeconds : base.GetResistance(blockAccessor, pos);
+
+        // Client side only, every 40 ms while the button is held.
+        public override float OnGettingBroken(IPlayer player, BlockSelection blockSel, ItemSlot itemslot, float remainingResistance, float dt, int counter)
+            => !Grassy && DikeGrass.Guard.StillHeld(Environment.TickCount64)
+                ? remainingResistance
+                : base.OnGettingBroken(player, blockSel, itemslot, remainingResistance, dt, counter);
+
+        /// <summary>A player breaking a grassy dike clears the grass and leaves the dike bare.</summary>
+        public override void OnBlockBroken(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, float dropQuantityMultiplier = 1)
+        {
+            if (byPlayer == null || !ClearGrass(world, pos, byPlayer, byPlayer.InventoryManager?.ActiveTool,
+                byPlayer.WorldData?.CurrentGameMode == EnumGameMode.Creative))
+            {
+                base.OnBlockBroken(world, pos, byPlayer, dropQuantityMultiplier);
+            }
+        }
+
+        /// <summary>Takes the grass off, leaving the bare dike. False if there's none to take.</summary>
+        public bool ClearGrass(IWorldAccessor world, BlockPos pos, IPlayer byPlayer, EnumTool? tool, bool creative)
+        {
+            var bare = Grassy ? world.GetBlock(CodeWithVariant("grass", "none")) : null;
+            if (bare == null) return false;
+            if (world.Side == EnumAppSide.Client) DikeGrass.Guard.Cut(Environment.TickCount64);
+            else if (!creative && DikeGrass.GivesDryGrass(Variant["grass"], tool))
+            {
+                var hay = world.GetItem(new AssetLocation("game", "drygrass"));
+                if (hay != null) world.SpawnItemEntity(new ItemStack(hay), pos.ToVec3d().Add(0.5, 1.1, 0.5));
+            }
+            world.PlaySoundAt(new AssetLocation("game", "sounds/block/plant"), pos.X + 0.5, pos.Y + 0.5, pos.Z + 0.5, byPlayer);
+            world.BlockAccessor.ExchangeBlock(bare.Id, pos);
+            return true;
+        }
+
         public override ItemStack OnPickBlock(IWorldAccessor world, BlockPos pos)
         {
             var straight = world.GetBlock(CodeWithVariants(new[] { "conn", "grass" }, new[] { "ns", "none" }));
@@ -242,6 +280,36 @@ namespace BlightBlossom.Dike
         const double TickChance = 0.125;
         const int SunNeeded = 12, DarkBelow = 5;
         const float MinTemperature = 4;
+
+        /// <summary>How long clearing the grass off takes, by hand.</summary>
+        public const float CutSeconds = 0.25f;
+        public static readonly HoldGuard Guard = new HoldGuard();
+
+        public static bool IsGrassy(string level) => Array.IndexOf(Levels, level) > 0;
+
+        /// <summary>Full grown grass gives dry grass to a blade, like the game's tall grass.</summary>
+        public static bool GivesDryGrass(string level, EnumTool? tool)
+            => level == "normal" && (tool == EnumTool.Knife || tool == EnumTool.Scythe || tool == EnumTool.Sickle);
+
+        /// <summary>
+        /// Keeps a held button from going straight on from the grass into the dike: after a cut,
+        /// bare dikes don't start breaking until the button has been let go for a moment.
+        /// </summary>
+        public class HoldGuard
+        {
+            const long AfterCutMs = 700, ReleasedMs = 250;
+            long until = long.MinValue;
+
+            public void Cut(long nowMs) => until = nowMs + AfterCutMs;
+
+            /// <summary>Asked on every hit on a bare dike; each ask while held extends the hold.</summary>
+            public bool StillHeld(long nowMs)
+            {
+                if (nowMs >= until) return false;
+                until = nowMs + ReleasedMs;
+                return true;
+            }
+        }
 
         static double SoilFactor(string soil) => soil switch
         {

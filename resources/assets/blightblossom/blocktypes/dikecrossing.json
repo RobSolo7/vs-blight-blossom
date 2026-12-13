@@ -17,9 +17,25 @@
 	] },
 	textures: {
 		bank: { base: "game:block/soil/fert{soil}" },
-		grass: { base: "game:block/plant/grasscoverage/{grass}" },
-		tuft: { baseByType: {
-				"*-normal": "game:block/plant/tallgrass/free/medium-north",
+		// Down at the water: damp earth, and stones set in the bank.
+		wet: { base: "game:block/soil/fertcompost" },
+		stone: { base: "game:block/stone/rock/chert1" },
+		// The game's own tall grass, at its normal size: more and longer as it grows in.
+		blades: { baseByType: {
+				"*-verysparse": "game:block/plant/tallgrass/free/veryshort-north",
+				"*-sparse": "game:block/plant/tallgrass/free/veryshort-north",
+				"*-normal": "game:block/plant/tallgrass/free/short-north",
+				"*": "game:block/plant/grasscoverage/none"
+			}
+		},
+		more: { baseByType: {
+				"*-sparse": "game:block/plant/tallgrass/free/veryshort-north",
+				"*-normal": "game:block/plant/tallgrass/free/short-north",
+				"*": "game:block/plant/grasscoverage/none"
+			}
+		},
+		tall: { baseByType: {
+				"*-normal": "game:block/plant/tallgrass/free/mediumshort-north",
 				"*": "game:block/plant/grasscoverage/none"
 			}
 		},

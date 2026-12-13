@@ -10,8 +10,13 @@ dead end), named by its open sides in n, s, w, e order: dike-1-ns, dike-2-nwe, .
 
 Each pattern comes in ALTERNATES looks, which the game picks between by position, so a run of
 dikes doesn't repeat: textures are flipped at random, and tufts of grass (once grown) fall in
-different places. The ridge along the top is kept smooth and even. Every shape also carries a grass layer (texture #grass, tufts
-#tuft), tinted like grass; the blocktype points those at a transparent texture until grass grows.
+different places. The ridge along the top is kept smooth and even, and stays earth: a strip of the
+game's flat grass texture that narrow only reads as a painted stripe. Grass is the game's tall grass
+at its normal size (never shrunk to fit), in clumps leaning over the water and the field. Three
+texture slots (#blades, #more, #tall) let it thicken as it grows; the blocktype points them at a
+transparent texture until then. Down at the water the earth is damp (#wet) with stones (#stone) set
+in the bank. Changing the look never changes block codes: those come from the blocktype's variant
+groups only.
 
 A crossing is a straight dike with planks laid on top: dikecrossing-1-ns, dikecrossing-1-we.
 
@@ -33,7 +38,8 @@ LIP = 2.5        # width of the low ridge along the top of a bank
 LIP_TOP = 16.0   # top of the ridge, a pixel above the field; crossing planks rest on it
 PLANK_Y = 16.05  # underside of crossing planks
 ALTERNATES = 4
-GRASS = 0.04     # how far the grass layer sits in front of the earth it covers
+PROUD = 0.02     # how far the damp earth sits in front of the bank it covers
+SHEET = 22.6     # size the game draws a tall grass sheet at (shapes/block/basic/cross)
 
 SIDES = "nswe"   # the order sides are named in
 # Each side's two neighbours, and where along that side's edge they are (low end, high end).
@@ -100,52 +106,111 @@ def plate(side, a, b, y, y1, foot, lean, inset):
 FRONT = {"w": "east", "e": "west", "n": "south", "s": "north"}
 
 
-def fringe_face(side, width, v0, v1, rng):
-    """Grass hanging from the top of a bank, the way vanilla draws grass on the side of a grass
-    block: the left half of a coverage sheet, top edge up (only flipped sideways). v0..v1 is how
-    far down from the top of the bank this piece starts and ends, in 1/16 of the sheet's height;
-    the sheet's grass reaches about 6 of 16 down, more as coverage grows."""
-    u0, u1 = 0.0, min(width, 16) / 2
-    if rng.random() < 0.5:
-        u0, u1 = u1, u0
-    return {FRONT[side]: {"texture": "#grass", "uv": [r4(u0), r4(v0), r4(u1), r4(v1)]}}
-
-
-def fringe(depth, side, a, b, rng, length=None, l0=None, l1=None, name="Fringe"):
-    """A grass sheet over the top of a bank (the part of the slope within 16 px of its top edge),
-    or over the stretch l0..l1 of it, measured along the slope from the water's edge."""
-    foot, _, full, lean = slope(depth)
-    length = full if length is None else length
-    l0 = max(0.0, length - 16) if l0 is None else l0
-    l1 = length if l1 is None else l1
-    top0, top1 = length - l1, length - l0          # distance from the top edge
-    if top0 >= 16 - 1e-6:
-        return []
-    l0 = max(l0, length - 16)
-    f, t, rot = plate(side, a, b, foot + l0, foot + l1, foot, lean, GRASS)
-    return [element(f"{name}{side.upper()}{int(a)}_{int(l0)}", f, t,
-                    fringe_face(side, b - a, top0, min(16.0, length - l0), rng), **rot, **GRASSY)]
-
-
-def waterline_tuft(depth, side, a, b, rng):
-    """Now and then a tuft of tall grass where the bank meets the water (shown when fully grassed)."""
-    if rng.random() >= 0.35:
-        return []
-    foot, rise, _, _ = slope(depth)
+def waterline(depth):
+    """Where the water meets a bank: (distance up the slope from its foot, height, distance of the
+    bank's face from the block edge)."""
+    foot, rise, length, _ = slope(depth)
     y = -16.0 * depth + 14.0
-    x = RUN * (1 - (y - foot) / rise) + 0.6       # out from the bank face at the water line
-    along = rng.uniform(a + 1.5, b - 1.5) if b - a > 3 else (a + b) / 2
-    cx, cz = {"w": (x, along), "e": (16 - x, along), "n": (along, x), "s": (along, 16 - x)}[side]
-    h = rng.uniform(3.0, 5.0)
-    return [element(f"WaterTuft{side.upper()}{int(a)}_{k}", [cx - 2, y, cz], [cx + 2, y + h, cz],
-                    {"north": face(0, 0, 16, 16, "#tuft"), "south": face(0, 0, 16, 16, "#tuft")},
-                    rotationOrigin=[cx, y, cz], rotationY=rot, **GRASSY)
-            for k, rot in enumerate((45.0, -45.0))]
+    return (y - foot) * length / rise, y, RUN * (1 - (y - foot) / rise)
 
 
-def bank(depth, side, a, b, rng):
+def wet_line(depth, side, a, b, rng, name="Wet"):
+    """Damp earth along the bank where the water laps it, creeping higher in places."""
+    foot, _, _, lean = slope(depth)
+    lw, _, _ = waterline(depth)
+    els, pos, n = [], a, 0
+    while pos < b - 1e-6:
+        w = min(rng.choice((1.0, 1.5, 2.0, 3.0)), b - pos)
+        h = rng.choice((1.0, 1.5, 2.0, 2.0, 2.5, 3.0))
+        f, t, rot = plate(side, pos, pos + w, foot + lw - 1.0, foot + lw + h, foot, lean, PROUD)
+        u, v = rng.uniform(0, 16 - w), rng.uniform(0, 16 - h - 1)
+        els.append(element(f"{name}{side.upper()}{int(a)}_{n}", f, t,
+                           {FRONT[side]: face(u, v, u + w, v + h + 1, "#wet")}, **rot))
+        pos += w
+        n += 1
+    return els
+
+
+def stones(depth, side, a, b, rng):
+    """Flat stones set into the bank, mostly low down where the water has washed the earth away."""
+    if b - a < 5.0:
+        return []
+    foot, _, length, lean = slope(depth)
+    lw, _, _ = waterline(depth)
+    els, pos = [], a + rng.uniform(0, 4)
+    while True:
+        w, h = rng.uniform(1.5, 4.0), rng.uniform(1.0, 2.2)
+        if pos + w > b:
+            return els
+        l = lw + (rng.uniform(-0.8, 0.3) if rng.random() < 0.7 else rng.uniform(1.0, (length - lw) * 0.6))
+        f, t, rot = plate(side, pos, pos + w, foot + l, foot + l + h, foot, lean, 0)
+        out = rng.uniform(0.3, 0.7)
+        axis = 0 if side in "we" else 2
+        if side in "wn":
+            t[axis] += out
+        else:
+            f[axis] -= out
+        els.append(element(f"Stone{side.upper()}{int(a)}_{len(els)}", f, t,
+                           box_faces(t[0] - f[0], t[1] - f[1], t[2] - f[2], "#stone", rng), **rot))
+        pos += w + rng.uniform(1.5, 7.0)
+
+
+def blades(side, out, along, y, width, lean, yaw, tex, rng, name):
+    """A sheet of tall grass at the game's own size, rooted `out` from the block edge and leaning
+    `lean` degrees towards the water (negative: towards the field). Unshaded, like the game's,
+    and one face only: the render pass draws both sides, and two faces in one place flicker."""
+    w = width / 2
+    u0 = rng.uniform(0, 16 - width * 16 / SHEET)
+    fc = {"texture": tex, "uv": [r4(u0), 0, r4(u0 + width * 16 / SHEET), 16]}
+    if side in "we":
+        x = out if side == "w" else 16 - out
+        f, t, o = [x, y, along - w], [x, y + SHEET, along + w], [x, y, along]
+        rot = {"rotationY": yaw, "rotationZ": -lean if side == "w" else lean}
+        faces = {"west": fc}
+    else:
+        z = out if side == "n" else 16 - out
+        f, t, o = [along - w, y, z], [along + w, y + SHEET, z], [along, y, z]
+        rot = {"rotationY": yaw, "rotationX": lean if side == "n" else -lean}
+        faces = {"north": fc}
+    return element(name, f, t, faces, rotationOrigin=o, shade=False, **{k: float(v) for k, v in rot.items()}, **GRASSY)
+
+
+def grass(depth, side, a, b, rng, ridge=True):
+    """A few clumps of grass along a bank, so the earth still shows: some standing on the ridge,
+    some drooping from its edge over the water, and now and then one lower down. Under a
+    crossing's planks (ridge=False) only the lower ones."""
+    els = []
+
+    def clump(out, along, y, width, lean, tex):
+        """Two crossed sheets, like the game's own grass, tipped towards the water."""
+        turn = rng.uniform(-15, 15)
+        for yaw in (-40, 40):
+            els.append(blades(side, out, along, y, width, lean, yaw + turn, tex, rng,
+                              f"Grass{side.upper()}{int(a)}_{len(els)}"))
+
+    foot, rise, _, _ = slope(depth)
+    water = waterline(depth)[1]
+    # One spot every 5 px or so along the bank, not all of them taken.
+    pos = a + 2.5
+    while pos <= b - 2.0:
+        along, roll, width = pos + rng.uniform(-1, 1), rng.random(), rng.uniform(3.0, 5.5)
+        if roll < 0.28:
+            if ridge:
+                clump(LIP - 1.0, along, LIP_TOP - 0.3, width, rng.uniform(0, 15), rng.choice(("#blades", "#more", "#tall")))
+        elif roll < 0.5:
+            if ridge:
+                els.append(blades(side, LIP - 0.4, along, LIP_TOP - 0.6, width, rng.uniform(35, 60), rng.uniform(-20, 20),
+                                  rng.choice(("#blades", "#more")), rng, f"Grass{side.upper()}{int(a)}_{len(els)}"))
+        elif roll < 0.7:
+            y = rng.uniform(water + 0.5, TOP - 5)
+            clump(RUN * (1 - (y - foot) / rise), along, y, width * 0.8, rng.uniform(10, 25), rng.choice(("#blades", "#more")))
+        pos += 5.0
+    return els
+
+
+def bank(depth, side, a, b, rng, ridge=True):
     """One sloping bank along `side`, covering a..b along that edge, in plates of at most 16 px
-    turned about the same foot so they line up, with grass hanging from its top edge. A plate
+    turned about the same foot so they line up, dressed with damp earth, stones and grass. A plate
     stands upright at the water's edge and leans back until its top meets the field edge."""
     foot, rise, length, lean = slope(depth)
     els, y, n = [], foot, 0
@@ -156,7 +221,8 @@ def bank(depth, side, a, b, rng):
                            box_faces(t[0] - f[0], t[1] - f[1], t[2] - f[2], rng=rng), **rot))
         y += s
         n += 1
-    return els + fringe(depth, side, a, b, rng) + waterline_tuft(depth, side, a, b, rng)
+    return (els + wet_line(depth, side, a, b, rng) + stones(depth, side, a, b, rng)
+            + grass(depth, side, a, b, rng, ridge))
 
 
 def fill(depth, side, a, b):
@@ -189,48 +255,12 @@ def fill(depth, side, a, b):
 
 def lip(side, a, b, rng):
     """The low earth ridge along the top of a bank: the dike itself. One smooth piece, so a run
-    of dikes reads as one clean edge, with grass on top and hanging over its face."""
-    els, pos, n = [], a, 0
-    while pos < b - 1e-6:
-        ln = b - pos
-        top = LIP_TOP
-        wid = LIP
-        lo, hi = pos, pos + ln
-        if side == "w":
-            f, t = [0, 14, lo], [wid, top, hi]
-        elif side == "e":
-            f, t = [16 - wid, 14, lo], [16, top, hi]
-        elif side == "n":
-            f, t = [lo, 14, 0], [hi, top, wid]
-        else:
-            f, t = [lo, 14, 16 - wid], [hi, top, 16]
-        dx, dy, dz = t[0] - f[0], t[1] - f[1], t[2] - f[2]
-        els.append(element(f"Lip{side.upper()}{int(a)}_{n}", f, t, box_faces(dx, dy, dz, rng=rng)))
-        # Grass: a sheet on top (top half of the coverage sheet) and one on the water side,
-        # using the bottom half's grass that hangs from the top edge.
-        g = [f[0], top + GRASS, f[2]], [t[0], top + GRASS, t[2]]
-        els.append(element(f"LipGrass{side.upper()}{int(a)}_{n}", *g,
-                           {"up": face(8, 0, 8 + dx / 2, dz, "#grass", rng)}, **GRASSY))
-        if side in "we":
-            x = t[0] + GRASS if side == "w" else f[0] - GRASS
-            s = ([x, 14, f[2]], [x, top, t[2]])
-            fc = face(0, 0, min(dz, 16) / 2, 1.0, "#grass")
-        else:
-            z = t[2] + GRASS if side == "n" else f[2] - GRASS
-            s = ([f[0], 14, z], [t[0], top, z])
-            fc = face(0, 0, min(dx, 16) / 2, 1.0, "#grass")
-        els.append(element(f"LipSide{side.upper()}{int(a)}_{n}", *s, {FRONT[side]: fc}, **GRASSY))
-        # Now and then a tuft of tall grass, only shown once the bank is fully grassed.
-        if rng.random() < 0.3:
-            cx, cz = (f[0] + t[0]) / 2 + rng.uniform(-0.5, 0.5), (f[2] + t[2]) / 2 + rng.uniform(-0.5, 0.5)
-            h = rng.uniform(3.0, 5.5)
-            for k, rot in enumerate((45.0, -45.0)):
-                els.append(element(f"Tuft{side.upper()}{int(a)}_{n}_{k}", [cx - 2, top, cz], [cx + 2, top + h, cz],
-                                   {"north": face(0, 0, 16, 16, "#tuft"), "south": face(0, 0, 16, 16, "#tuft")},
-                                   rotationOrigin=[cx, top, cz], rotationY=rot, **GRASSY))
-        pos += ln
-        n += 1
-    return els
+    of dikes reads as one clean edge."""
+    wid, top = LIP, LIP_TOP
+    f, t = {"w": ([0, 14, a], [wid, top, b]), "e": ([16 - wid, 14, a], [16, top, b]),
+            "n": ([a, 14, 0], [b, top, wid]), "s": ([a, 14, 16 - wid], [b, top, 16])}[side]
+    return [element(f"Lip{side.upper()}{int(a)}", f, t,
+                    box_faces(t[0] - f[0], t[1] - f[1], t[2] - f[2], rng=rng))]
 
 
 def segments(side, conn):
@@ -267,7 +297,9 @@ def corner_bank(depth, side, at_low, rng):
         f, t, rot = plate(side, a, b, foot + l, foot + l + h, foot, lean, 0)
         els.append(element(f"Corner{side.upper()}{int(a)}_{n}", f, t,
                            box_faces(t[0] - f[0], t[1] - f[1], t[2] - f[2], rng=rng), **rot))
-        els += fringe(depth, side, a, b, rng, l0=l, l1=l + h, name="CornerFringe")
+        lw = waterline(depth)[0]
+        if l <= lw < l + h:
+            els += wet_line(depth, side, a, b, rng, name="CornerWet")
         l += h
         n += 1
     return els
@@ -294,12 +326,15 @@ def corner_post(depth, xlow, zlow, rng):
     x0, x1 = (0, s) if xlow else (16 - s, 16)
     z0, z1 = (0, s) if zlow else (16 - s, 16)
     els.append(element(f"PostLip{int(x0)}{int(z0)}", [x0, 14, z0], [x1, top, z1], box_faces(x1 - x0, top - 14, z1 - z0, rng=rng)))
-    els.append(element(f"PostGrass{int(x0)}{int(z0)}", [x0, top + GRASS, z0], [x1, top + GRASS, z1],
-                       {"up": face(8, 0, 8 + s / 2, s, "#grass", rng)}, **GRASSY))
+    if rng.random() < 0.5:                          # a clump of grass on top
+        turn = rng.uniform(-15, 15)
+        for k, yaw in enumerate((-40, 40)):
+            els.append(blades("w" if xlow else "e", s / 2, s / 2 if zlow else 16 - s / 2, top - 0.3, 4.0, 5.0,
+                              yaw + turn, "#more", rng, f"PostGrass{int(x0)}{int(z0)}_{k}"))
     return els
 
 
-def dike_elements(depth, conn, rng):
+def dike_elements(depth, conn, rng, ridge=True):
     els = []
     for side in SIDES:
         open_side = side in conn
@@ -310,8 +345,12 @@ def dike_elements(depth, conn, rng):
                 if side in "we":
                     els += corner_post(depth, side == "w", a == 0.0, rng)
                 continue
-            els += lip(side, a, b, rng)
-            els += bank(depth, side, a, b, rng)
+            # Where two closed sides meet, one ridge runs through and the other stops at it:
+            # overlapping tops would flicker.
+            la = LIP if side in "ns" and a == 0 and "w" not in conn else a
+            lb = 16 - LIP if side in "ns" and b == 16 and "e" not in conn else b
+            els += lip(side, la, lb, rng)
+            els += bank(depth, side, a, b, rng, ridge)
             els += fill(depth, side, a, b)
     return els
 
@@ -354,7 +393,7 @@ def main():
                 write(f"dike-{depth}-{conn}-{alt}", dike_elements(depth, conn, rng))
             for conn in ("ns", "we"):
                 rng = random.Random(f"dikecrossing-{depth}-{conn}-{alt}")
-                write(f"dikecrossing-{depth}-{conn}-{alt}", dike_elements(depth, conn, rng) + deck(conn, rng))
+                write(f"dikecrossing-{depth}-{conn}-{alt}", dike_elements(depth, conn, rng, ridge=False) + deck(conn, rng))
     print("wrote", len(list(OUT.glob("*.json"))), "shapes to", OUT)
 
 
