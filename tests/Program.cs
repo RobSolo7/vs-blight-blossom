@@ -19,6 +19,61 @@ static class Program
     static int failures;
     static void Check(bool ok, string what) { Console.WriteLine((ok ? "  PASS " : "  FAIL ") + what); if (!ok) failures++; }
 
+    /// <summary>Stands in for a game interface: answers the calls it's told about, notes every call.</summary>
+    public class Fake : DispatchProxy
+    {
+        public Dictionary<string, Func<object[], object>> On = new();
+        public List<string> Calls = new();
+        protected override object Invoke(MethodInfo m, object[] args)
+        {
+            Calls.Add(m.Name);
+            if (On.TryGetValue(m.Name, out var f)) return f(args);
+            return m.ReturnType.IsValueType && m.ReturnType != typeof(void) ? Activator.CreateInstance(m.ReturnType) : null;
+        }
+        public static (T obj, Fake fake) Of<T>() where T : class { var o = Create<T, Fake>(); return (o, (Fake)(object)o); }
+    }
+
+    static void CheckDikeBreaking()
+    {
+        BlightBlossom.Dike.BlockDike Dike(string grass, int id)
+        {
+            var v = new Vintagestory.API.Datastructures.OrderedDictionary<string, string> { ["depth"] = "1", ["soil"] = "medium", ["conn"] = "ns", ["grass"] = grass };
+            var b = new BlightBlossom.Dike.BlockDike { BlockId = id, Code = new Vintagestory.API.Common.AssetLocation("blightblossom", $"dike-1-medium-ns-{grass}"), Resistance = 1 };
+            b.VariantStrict = v;
+            var variant = typeof(Vintagestory.API.Common.RegistryObject).GetField("Variant");
+            variant.SetValue(b, Activator.CreateInstance(variant.FieldType, v));
+            return b;
+        }
+        var bare = Dike("none", 1);
+        // Which block ends up placed, and what drops, when a player breaks `block` on the server.
+        (bool cleared, int? placed, int drops, string asked) Break(BlightBlossom.Dike.BlockDike block, Vintagestory.API.Common.EnumTool? tool)
+        {
+            bool cleared; int? placed = null; string asked = null; int drops = 0;
+            var (ba, fba) = Fake.Of<Vintagestory.API.Common.IBlockAccessor>();
+            fba.On["ExchangeBlock"] = fba.On["SetBlock"] = a => { placed = (int)a[0]; return null; };
+            var (world, fw) = Fake.Of<Vintagestory.API.Common.IWorldAccessor>();
+            fw.On["get_Side"] = _ => Vintagestory.API.Common.EnumAppSide.Server;
+            fw.On["get_BlockAccessor"] = _ => ba;
+            fw.On["GetBlock"] = a => { asked = a[0].ToString(); return bare; };
+            fw.On["GetItem"] = _ => new Vintagestory.API.Common.Item(7) { Code = new Vintagestory.API.Common.AssetLocation("game", "drygrass") };
+            fw.On["SpawnItemEntity"] = _ => { drops++; return null; };
+            cleared = block.ClearGrass(world, new Vintagestory.API.MathTools.BlockPos(0, 0, 0, 0), null, tool, false);
+            return (cleared, placed, drops, asked);
+        }
+        var cut = new[] { "verysparse", "sparse", "normal" }.Select((g, i) => Break(Dike(g, i + 2), null)).ToList();
+        Check(cut.All(c => c.cleared && c.placed == 1 && c.drops == 0 && c.asked == "blightblossom:dike-1-medium-ns-none"), "breaking a grassy dike clears the grass and leaves the bare dike");
+        var again = Break(bare, null);
+        Check(!again.cleared && again.placed == null, "a bare dike has no grass to clear, so it breaks as usual");
+        Check(Break(Dike("normal", 4), Vintagestory.API.Common.EnumTool.Knife).drops == 1 && Break(Dike("sparse", 3), Vintagestory.API.Common.EnumTool.Knife).drops == 0,
+            "a knife on full grown grass gives one dry grass");
+        Check(Dike("normal", 4).GetResistance(null, null) < bare.GetResistance(null, null), "grass comes off quicker than the dike breaks");
+        var guard = new BlightBlossom.Dike.DikeGrass.HoldGuard();
+        bool before = guard.StillHeld(0);
+        guard.Cut(1000);
+        bool held = Enumerable.Range(1, 100).All(i => guard.StillHeld(1000 + i * 40));
+        Check(!before && held && !guard.StillHeld(1000 + 100 * 40 + 300), "holding the button stops at the bare dike; letting go and breaking again takes it");
+    }
+
     static int Main(string[] args)
     {
         // Preview mode: apply every symptom look to raw textures, for the preview sheets.
@@ -734,6 +789,8 @@ static class Program
             Check(!ns.Any(c => c.X2 > 5f / 16 && c.X1 < 11f / 16), "straight dike: the whole channel is open, banks are hit boxes");
             Check(BlightBlossom.Dike.BlockDike.BankBoxes("nswe", 1).Length == 4 && BlightBlossom.Dike.BlockDike.BankBoxes("n", 1).Length == 7,
                 "crossroads keeps only its 4 corners, a dead end closes 3 sides");
+
+            CheckDikeBreaking();
 
             var recipes = Newtonsoft.Json.Linq.JArray.Parse(File.ReadAllText(Path.Combine(assets, "recipes/grid/dike.json")));
             var soils = new[] { "verylow", "low", "medium", "compost", "high" };

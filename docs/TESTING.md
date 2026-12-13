@@ -64,6 +64,7 @@ New farmland starting at or near 100% is vanilla, not a bug: on its first update
 | 2b.2 | Dig a channel 1 deep (or 2), fill with water, place dikes at soil level along it | Banks reach down to the water. Straight runs, corners, T-junctions and crossroads join up; a dead end closes off; a dike next to an open dug channel opens onto it |
 | 2b.3 | Look at the water through the middle with a bucket | The bucket fills; the banks are the hit box |
 | 2b.4 | Leave a dike in the sun for a week (`/time`) above 4°C | Grass creeps over the banks; covering a dike kills it back |
+| 2b.4b | Break a grassy dike, keeping the button held; then let go and break it again | The grass goes and the bare dike stays, even while holding; the second break takes the dike. A knife on full grown grass drops 1 dry grass. Grass grows back over the following days |
 | 2b.5 | Use 3 planks on a straight dike, then break the crossing | Planks laid on top, walkable; breaking gives the planks back and leaves the dike. On a corner: "Planks only go across a straight dike" |
 | 2b.6 | Save, update the mod, reload | Placed dikes and crossings are still there (no unknown "?" blocks) |
 | 2b.7 | Farmland beside the channel, with and without dikes | Same moisture: dikes are only decoration |
